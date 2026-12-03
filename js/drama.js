@@ -129,7 +129,7 @@
   MM.rumorText = (M, r) => RUM[r.kind][1](M.assets[r.sym].ko);
   const H = 24, fired = e => e.st === 'run' || e.st === 'wait' || e.st === 'done';
   function look(G) {                                     // 같은 시드로 H일 앞까지 미리 돌린 시장(플레이어와 무관하므로 실제 미래와 같다)
-    const { M, P } = G; if (!G.L || G.L.seed !== M.seed || G.L.day < M.day || G.L.day > M.day + H) G.L = MM.createMarket(M.seed, MM.buildOpt(Object.assign({}, P.cfg, { seed: M.seed })), M.day + H);
+    const { M, P } = G; if (!G.L || G.L.seed !== M.seed || G.L.day < M.day || G.L.day > M.day + H) G.L = MM.createMarket(M.seed, MM.buildOpt(Object.assign({}, P.cfg, { seed: M.seed }), P.world && P.world.ov), M.day + H);
     while (G.L.day < M.day + H) MM.stepMarket(G.L); return G.L;
   }
   function rumorDay(G, out) {

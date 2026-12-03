@@ -31,7 +31,7 @@
   const VCS = ['블루오션벤처스', '한강파트너스', '스톤브리지캐피탈', '알토스인베스트', '미래성장펀드', '코너스톤벤처'];
 
   /* 세계 상태: 산업별 제품 시장(모든 회사가 공유), 신규 상장 종목, 라이벌의 계좌 인출 기록, 연대기 */
-  function world(P) { if (!P.world) P.world = { mk: {}, dyn: {}, wd: {}, chron: [], rv: {} }; return P.world; }
+  function world(P) { if (!P.world) P.world = { mk: {}, dyn: {}, wd: {}, chron: [], rv: {} }; if (!P.world.ov) P.world.ov = []; return P.world; }
   MM.world = world;
   function ensure(P) {
     if (!P.biz) P.biz = { cos: [], seq: 0, closed: [] }; const W = world(P);
@@ -109,6 +109,15 @@
     return { un, ps, totU: un.reduce((s, x) => s + x, 0) + ps.reduce((s, x) => s + x.u, 0) };
   }
   const LINK = { new_tech: ['Q', 4, '기술 발표로 제품 경쟁력이 올랐습니다'], contract: ['B', 6, '대형 계약으로 브랜드가 올랐습니다'], fraud: ['B', -15, '회계 의혹으로 브랜드가 흔들립니다'], cyber: ['B', -8, '보안 사고로 브랜드가 깎였습니다'], short_report: ['B', -5, '공매도 보고서로 평판이 흔들립니다'] };
+  /* 역방향 연결: 이 시장에서 플레이어·라이벌 회사가 차지한 몫만큼, 같은 시장의 상장 경쟁사 매출이 줄어든다.
+     상장사 매출에서 이 시장이 차지하는 비중은 40%(두 시장에 걸쳐 있으면 25%씩)로 본다. 0.5% 넘게 달라질 때만 기록하고, 25거래일 뒤에 반영된다 */
+  const LINK_LAG = 25, LINK_EXP = n => (n > 1 ? 0.25 : 0.4);
+  function linkLog(G, K, S) {
+    const { M, P } = G; if (!M.v2 || !M.opt.ov) return; const W = world(P), cp = W.cp || (W.cp = {});
+    for (const n of K.npc) { if (!n.sym || !M.assets[n.sym] || !M.assets[n.sym].active) continue; const r = cp[n.sym] || (cp[n.sym] = { mk: {}, v: 1 }); r.mk[K.k] = +S.toFixed(4);
+      const ks = Object.keys(r.mk), e = LINK_EXP(ks.length), v = +(1 - ks.reduce((s, k) => s + e * r.mk[k], 0)).toFixed(4); if (Math.abs(v - r.v) < 0.005) continue;
+      r.v = v; W.ov.push({ d: M.day + LINK_LAG, sym: n.sym, v, mk: MK(K.k).ko, s: +S.toFixed(4) }); } }
+  MM.linkOf = function (G, sym) { const W = world(G.P), r = (W.cp || {})[sym], co = G.M.cos[sym]; if (!G.M.v2 || !co) return null; const pend = W.ov.filter(e => e.sym === sym && e.d > G.M.day).pop() || null; return { comp: co.comp, mk: r ? Object.keys(r.mk).map(k => ({ k, ko: MK(k).ko, s: r.mk[k] })) : [], target: r ? r.v : 1, pend, exp: r ? LINK_EXP(Object.keys(r.mk).length) : 0.4 }; };
   function marketTick(G, K, out) {
     const { M, P } = G, mk = MK(K.k), mc = M.macro, d = M.day, cs = firms(P, K.k); K.m++; const R = MM.rng(h32(M.seed, K.k, K.m, 'mkt')), say = (t, m, pause) => cs.forEach(c => { log(c, d, t, m); if (c.owner === 'me') out.push({ t, k: 'biz', bid: c.id, m: `[${c.name}] ${m}`, pause: pause ? 1 : 0 }); });
     const RU = MM.bizRules(P); if (K.mat == null) K.mat = 1; K.mat += (0.5 - K.mat) / 180;                // 시장은 성숙할수록 느리게 자란다. 혁신 제품이 나오면 다시 넓어진다
@@ -131,6 +140,7 @@
       const h = p.hist, pk = Math.max(...h), rq = p.Q - K.T; p.st = p.reach < 0.5 && p.age < 10 ? '출시' : rq < -12 || (h.length > 8 && p.rev < pk * 0.6) ? '쇠퇴' : h.length > 5 && p.rev > h[h.length - 5] * 1.08 ? '성장' : '성숙';
       c._res.rev += p.rev; c._res.cogs += p.cost; c._res.units += u; c._res.share += p.share; }
     for (const c of cs) { if (c.owner === 'me') row.me += c._res.share; else row['c' + c.id] = c._res.share; } K.h.push(row); if (K.h.length > 60) K.h.shift();
+    linkLog(G, K, cs.reduce((s, c) => s + c._res.share, 0));
     // 경쟁사의 대응
     const topC = cs.slice().sort((a, b) => b._res.share - a._res.share)[0], topS = topC ? topC._res.share : 0;
     if (K.m % 3 === 0) { for (const n of K.npc) { if (n.sh0 > 0) { const ch = n.share / n.sh0 - 1; if (ch < -0.2) n.adj = Math.max(0.7, n.adj * 0.96); else if (ch > 0.2) n.adj = Math.min(1.12, n.adj * 1.02); } n.sh0 = n.share; }
@@ -295,6 +305,6 @@
     res.lvUp = res.lvUp || P.lv > lv0; return res;
   };
   const w0 = MM.wealth; MM.wealth = function (P, M) { const w = w0(P, M); w.biz = ensure(P).cos.reduce((s, c) => s + (c.owner === 'me' ? MM.bizMyValue(P, M, c) : 0), 0); w.total += w.biz; return w; };
-  const new0 = MM.newGame; MM.newGame = function (cfg) { const G = new0(cfg); inject(G); return G; };
-  const res0 = MM.restore; MM.restore = function (json) { const G = res0(json); inject(G); return G; };
+  const new0 = MM.newGame; MM.newGame = function (cfg) { const G = new0(cfg); G.M.opt.ov = world(G.P).ov; inject(G); return G; };       // 역방향 연결 기록은 시장과 저장 파일이 같은 배열을 본다
+  const res0 = MM.restore; MM.restore = function (json) { const G = res0(json); G.M.opt.ov = world(G.P).ov; inject(G); return G; };
 })(typeof window !== 'undefined' ? window : globalThis);

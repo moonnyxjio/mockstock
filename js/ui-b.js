@@ -72,7 +72,7 @@
   UI.act.report = e => { const co = S.M.cos[S.sym], k = e.dataset.k, r = MM.research(S.G, k, k === 'industry' ? co.sec : S.sym); if (!r.ok) { UI.toast(r.msg, 'bad'); return; } UI.toast('보고서 도착: ' + r.rep.title, 'ok'); r.out.forEach(x => UI.toast(x.m, 'gold')); UI.save(); UI.render(); };
 
   /* ═════════ NEWS ═════════ */
-  const FLT = { all: null, corp: ['corp'], sign: ['sign'], event: ['event', 'mna', 'ipo', 'bankrupt', 'turn', 'offering', 'dividend', 'split'], earn: ['earnings'], macro: ['macro', 'rate'] };
+  const FLT = { all: null, corp: ['corp'], sign: ['sign'], event: ['event', 'mna', 'ipo', 'bankrupt', 'turn', 'offering', 'dividend', 'split', 'compete'], earn: ['earnings'], macro: ['macro', 'rate'] };
   const newsTabs = () => { const P = S.P, open = P.rum.list.filter(r => !r.res).length; return `<section class="pn c12"><div class="tabs"><button class="${S.v.nw.tab !== 'rumor' ? 'on' : ''}" data-act="set" data-k="nw.tab" data-v="news">뉴스</button><button class="${S.v.nw.tab === 'rumor' ? 'on' : ''}" data-act="set" data-k="nw.tab" data-v="rumor">제보함${open ? ` <span class="chip warn">${open}</span>` : ''}</button><span class="t3" style="margin-left:auto;align-self:center;padding-right:12px;font-size:10.5px">뉴스 예측 ${P.st.hit}적중·${P.st.miss}빗나감 · 제보 판단 ${P.st.rumHit}적중·${P.st.rumMiss}빗나감</span></div></section>`; };
   const rumorView = function () {
     const { M, P } = S, A = M.assets, v = S.v.nw, U = P.rum, src = k => MM.SOURCES.find(x => x.k === k), list = U.list.slice().sort((a, b) => (a.res ? 1 : 0) - (b.res ? 1 : 0) || b.d - a.d), r = list.find(x => x.id === v.rsel) || list[0];

@@ -8,12 +8,13 @@
   const PRESET = { boom: { macro: { y: 1.2, pi: 3.2, s: 0.4 } }, recession: { macro: { y: -1.6, pi: 1.6, s: -0.5 } }, highrate: { macro: { r: 5, pi: 4.5 } } };
 
   /* cfg: { seed, camp, diff, cap, monthly, startOff(년), crisis, cond, allOpen } */
-  MM.buildOpt = function (cfg) {
+  MM.buildOpt = function (cfg, ov) {
     const camp = MM.CAMPAIGNS.find(c => c.k === cfg.camp) || MM.CAMPAIGNS[0], df = MM.DIFF[cfg.diff] || MM.DIFF.normal, free = camp.k === 'free', pth = free && MM.PATHS.find(p => p.k === cfg.path);
     return { start: MM.HIST + (free && cfg.diff === 'sandbox' ? clamp(Math.round(cfg.startOff || 0), 0, 8) * 252 : 0), cap: free ? (cfg.diff === 'sandbox' && cfg.cap > 0 ? cfg.cap : (pth && pth.cap && pth.cap[cfg.diff]) || df.cap) : camp.cap, monthly: free ? (cfg.diff === 'sandbox' && cfg.monthly >= 0 ? cfg.monthly : 3e5) : camp.monthly,
-      fee: df.fee, crisis: free ? (cfg.diff === 'sandbox' && cfg.crisis ? cfg.crisis : df.crisis) : (camp.scen && camp.scen.crisis) || df.crisis, bankr: cfg.diff === 'hard' ? 1.6 : 1, scen: free ? (cfg.diff === 'sandbox' && PRESET[cfg.cond]) || null : camp.scen || null };
+      eng: cfg.eng || 1, ov: ov || null, fee: df.fee, crisis: free ? (cfg.diff === 'sandbox' && cfg.crisis ? cfg.crisis : df.crisis) : (camp.scen && camp.scen.crisis) || df.crisis, bankr: cfg.diff === 'hard' ? 1.6 : 1, scen: free ? (cfg.diff === 'sandbox' && PRESET[cfg.cond]) || null : camp.scen || null };
   };
   MM.newGame = function (cfg) {
+    cfg = Object.assign({ eng: 2 }, cfg);                       // 새 게임은 엔진 2(난수 흐름 분리 + 역방향 연결)
     const opt = MM.buildOpt(cfg), M = MM.createMarket(cfg.seed, opt), camp = MM.CAMPAIGNS.find(c => c.k === cfg.camp) || MM.CAMPAIGNS[0], df = MM.DIFF[cfg.diff] || MM.DIFF.normal;
     const P = Object.assign(MM.newLedger(M, opt.cap), { tid: 0, cfg: Object.assign({ hint: df.hint > 0, pause: { brk: true, hold: true, report: true }, speed: 2 }, cfg), monthly: opt.monthly, feeMul: opt.fee, ban: camp.ban || null,
       xp: 0, lv: 1, sp: 0, sk: {}, ap: df.ap, reports: [], rid: 0, calls: {}, st: { rep: 0, hit: 0, miss: 0, rev: {}, autoM: 0 }, ach: {}, alerts: [], journal: [], result: null,
@@ -24,18 +25,18 @@
     if (camp.port) for (const sym in camp.port) { const a = M.assets[sym], q = Math.floor((opt.cap * camp.port[sym]) / a.last); if (q > 0) MM.placeOrder(P, M, { sym, side: 'buy', type: 'market', qty: q }); }      // 캠페인 시작 포트폴리오
     return { M, P };
   };
-  MM.serialize = G => JSON.stringify({ app: 'MARKET MASTERS', ver: MM.ENGINE_VER, seed: G.M.seed, day: G.M.day, cfg: G.P.cfg, player: G.P });
+  MM.serialize = G => JSON.stringify({ app: 'MARKET MASTERS', ver: MM.ENGINE_VER, seed: G.M.seed, day: G.M.day, cfg: G.P.cfg, rs: MM.rngState(G.M), player: G.P });   // rs: 난수 흐름의 현재 상태 — 불러와 다시 만든 시장이 같은 자리에 와 있는지 확인하는 지점
   MM.restore = function (json) {
     const s = typeof json === 'string' ? JSON.parse(json) : json;
     if (!s || s.app !== 'MARKET MASTERS' || !Number.isFinite(s.seed) || !Number.isFinite(s.day) || !s.player || !s.cfg || !Array.isArray(s.player.eq)) throw new Error('MARKET MASTERS 저장 파일이 아닙니다.');
     if (s.ver !== MM.ENGINE_VER) throw new Error('엔진 버전(' + s.ver + ')이 현재(' + MM.ENGINE_VER + ')와 달라 시장을 동일하게 복원할 수 없습니다.');
     if (s.day < MM.HIST || s.day > MM.HIST + 252 * 70) throw new Error('저장 데이터의 날짜가 올바르지 않습니다.');
-    const cfg = Object.assign({}, s.cfg, { seed: s.seed }), M = MM.createMarket(s.seed, MM.buildOpt(cfg), s.day), P = s.player, dyn = (P.world && P.world.dyn) || {}, ok = k => typeof k === 'string' && (!!M.assets[k] || !!dyn[k]);   // 신규 상장 종목은 저장 파일 안의 가격 기록으로 복원된다
+    const cfg = Object.assign({}, s.cfg, { seed: s.seed }), M = MM.createMarket(s.seed, MM.buildOpt(cfg, s.player.world && s.player.world.ov), s.day), P = s.player, dyn = (P.world && P.world.dyn) || {}, ok = k => typeof k === 'string' && (!!M.assets[k] || !!dyn[k]);   // 신규 상장 종목은 저장 파일 안의 가격 기록으로 복원된다
     for (const k in P.pos) if (!ok(k)) throw new Error('알 수 없는 자산: ' + k);
     if (![P.cash, P.netIn, P.units, P.realized, P.fees, P.taxes, P.income, P.xp, P.lv].every(Number.isFinite)) throw new Error('장부 값이 올바르지 않습니다.');
     P.trades = (P.trades || []).filter(t => ok(t.sym)); P.orders = (P.orders || []).filter(o => ok(o.sym)); P.watch = (P.watch || []).filter(ok); P.incomeLog = (P.incomeLog || []).filter(x => x.sym === 'CASH' || ok(x.sym));
     P.auto.dca = (P.auto.dca || []).filter(x => ok(x.sym)); for (const k in P.auto.reb.w) if (!ok(k)) delete P.auto.reb.w[k];
-    return { M, P };
+    return { M, P, rsOK: s.rs ? JSON.stringify(s.rs) === JSON.stringify(MM.rngState(M)) : null };
   };
 
   /* ── 기본 조회 */

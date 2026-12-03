@@ -4,7 +4,13 @@
   const MK = k => MM.BIZ_MARKETS.find(m => m.k === k), NA = '<span class="t3">N/A</span>', cos = () => MM.ensureBiz(S.P).cos, who = k => (k === 'me' ? '나' : (S.M.rivals.find(r => r.k === k) || {}).ko || k);
   const x1 = v => (v == null ? NA : v.toFixed(1) + '배'), p1 = v => (v == null ? NA : `<span class="${F.cls(v)}">${F.pct(v, 1)}</span>`), q1 = v => (v == null ? NA : (v * 100).toFixed(1) + '%'), bw = v => `<span class="${v < 0 ? 'dn' : ''}">${F.big(v)}</span>`;
   UI.CT = { found: '설립', launch: '신제품', profit1: '흑자 전환', raise: '투자 유치', ipo: '상장', ipofail: '공모 연기', bust: '부도', close: '청산', dev: '제품 개발', div: '배당', fo: '유상증자', earn: '분기 실적', share: '점유율', recall: '리콜', price: '가격', exec: '임원', rehab: '회생', rehabok: '회생 졸업', sold: '매각', innov: '혁신', layoff: '구조조정', debtre: '채무 조정' };
-  UI.NT.corp = '기업';
+  UI.NT.corp = '기업'; UI.NT.compete = '경쟁';
+  /* ───── 기업 ↔ 시장 연결 표시(엔진 2) ───── */
+  UI.linkChip = function (sym) { const L = MM.linkOf(S.G, sym); return L && Math.abs(L.target - 1) >= 0.005 ? ` <span class="chip dn" title="신생 기업에 내준 시장만큼 이 상장사의 매출 전망이 줄어듭니다">매출 ${((L.target - 1) * 100).toFixed(1)}%</span>` : ''; };
+  UI.linkBox = function (sym) { const L = MM.linkOf(S.G, sym); if (!L || !L.mk.length) return ''; const co = S.M.cos[sym];
+    return `<section class="pn c12"><div class="pn-b" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px"><span class="chip acc">제품 시장 경쟁</span>${L.mk.map(m => `<span>${m.ko} — 신생 기업 점유율 <b class="num">${(m.s * 100).toFixed(1)}%</b></span>`).join('<span class="t3">·</span>')}
+      <span>매출에 반영된 영향 <b class="num ${F.cls(co.comp - 1)}">${((co.comp - 1) * 100).toFixed(1)}%</b></span>${Math.abs(L.target - co.comp) >= 0.005 ? `<span class="t3">최근 점유율 기준 ${((L.target - 1) * 100).toFixed(1)}% — 약 한 달 뒤 전망에 반영</span>` : ''}
+      <span class="t3" style="font-size:10.5px;flex-basis:100%">플레이어와 라이벌이 세운 회사가 이 시장에서 가져간 몫만큼 이 회사의 매출이 줄어듭니다(이 시장이 매출의 ${(L.exp * 100).toFixed(0)}%를 차지한다고 봄). 주가는 매출 전망 → 실적 발표 → 성장 기대를 거쳐 움직입니다.</span></div></section>`; };
 
   /* ───── NEWS: 기업 기사 상세 ───── */
   UI.corpDet = function (n) {
@@ -71,7 +77,7 @@
       <section class="pn c12"><div class="tabs">${tb('over', '개요')}${tb('fin', '재무')}${tb('val', '가치·주가')}${tb('ind', '시장·경쟁')}</div>${body}<div class="t3" style="font-size:10.5px;padding:0 12px 10px">기존 상장기업과 같은 정의로 계산합니다. 자료가 모자라 정의되지 않는 값은 N/A로 표시합니다.</div></section></div>`;
   }
   const rs0 = V.research.render;
-  V.research.render = function () { const a = S.M.assets[S.sym]; if (a && a.cls === 'ipo') { const h = ipoView(S.sym); if (h) return h; } const html = rs0.call(this), c = chips(null); return c ? html.replace('<div class="grid">', '<div class="grid">' + c) : html; };
+  V.research.render = function () { const a = S.M.assets[S.sym]; if (a && a.cls === 'ipo') { const h = ipoView(S.sym); if (h) return h; } const html = rs0.call(this), c = chips(null) + (a ? UI.linkBox(S.sym) : ''); return c ? html.replace('<div class="grid">', '<div class="grid">' + c) : html; };
   if (V.research.mount) { const m0 = V.research.mount; V.research.mount = function () { const a = S.M.assets[S.sym]; if (a && a.cls === 'ipo') return; return m0.call(this); }; }
 
   /* ───── LEAGUE: 부문별 순위와 자산 구성 진단 ───── */
