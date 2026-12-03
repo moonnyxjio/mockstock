@@ -29,7 +29,7 @@
     if (!s || s.app !== 'MARKET MASTERS' || !Number.isFinite(s.seed) || !Number.isFinite(s.day) || !s.player || !s.cfg || !Array.isArray(s.player.eq)) throw new Error('MARKET MASTERS 저장 파일이 아닙니다.');
     if (s.ver !== MM.ENGINE_VER) throw new Error('엔진 버전(' + s.ver + ')이 현재(' + MM.ENGINE_VER + ')와 달라 시장을 동일하게 복원할 수 없습니다.');
     if (s.day < MM.HIST || s.day > MM.HIST + 252 * 70) throw new Error('저장 데이터의 날짜가 올바르지 않습니다.');
-    const cfg = Object.assign({}, s.cfg, { seed: s.seed }), M = MM.createMarket(s.seed, MM.buildOpt(cfg), s.day), P = s.player, ok = k => typeof k === 'string' && !!M.assets[k];
+    const cfg = Object.assign({}, s.cfg, { seed: s.seed }), M = MM.createMarket(s.seed, MM.buildOpt(cfg), s.day), P = s.player, dyn = (P.world && P.world.dyn) || {}, ok = k => typeof k === 'string' && (!!M.assets[k] || !!dyn[k]);   // 신규 상장 종목은 저장 파일 안의 가격 기록으로 복원된다
     for (const k in P.pos) if (!ok(k)) throw new Error('알 수 없는 자산: ' + k);
     if (![P.cash, P.netIn, P.units, P.realized, P.fees, P.taxes, P.income, P.xp, P.lv].every(Number.isFinite)) throw new Error('장부 값이 올바르지 않습니다.');
     P.trades = (P.trades || []).filter(t => ok(t.sym)); P.orders = (P.orders || []).filter(o => ok(o.sym)); P.watch = (P.watch || []).filter(ok); P.incomeLog = (P.incomeLog || []).filter(x => x.sym === 'CASH' || ok(x.sym));

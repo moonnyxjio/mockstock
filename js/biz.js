@@ -24,8 +24,24 @@
   const SUR = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오'], GIV = ['도현', '서윤', '민재', '하린', '준우', '지안', '태경', '수아', '현서', '유진', '성민', '채원', '동욱', '예린'];
   const VCS = ['블루오션벤처스', '한강파트너스', '스톤브리지캐피탈', '알토스인베스트', '미래성장펀드', '코너스톤벤처'];
 
-  function ensure(P) { if (!P.biz) P.biz = { cos: [], seq: 0, closed: [] }; return P.biz; }
+  /* 세계 상태: 산업별 제품 시장(모든 회사가 공유), 신규 상장 종목, 라이벌의 계좌 인출 기록, 연대기 */
+  function world(P) { if (!P.world) P.world = { mk: {}, dyn: {}, wd: {}, chron: [], rv: {} }; return P.world; }
+  MM.world = world;
+  function ensure(P) {
+    if (!P.biz) P.biz = { cos: [], seq: 0, closed: [] }; const W = world(P);
+    for (const c of P.biz.cos) { if (!c.owner) c.owner = 'me';
+      if (!W.mk[c.mk] && c.mkt) { const K = c.mkt; K.k = c.mk; if (K.m == null) { K.m = c.m; K.d0 = c.d0; K.h = c.mh || []; K.nseq = c.nseq || K.npc.length; K.nid = 0; } W.mk[c.mk] = K; }   // 이전 저장: 회사별 시장 → 공유 시장으로
+      if (W.mk[c.mk]) c.mkt = W.mk[c.mk];
+      if (c.listed && !W.dyn[c.tick]) { const px = c.listed.px || [c.listed.last]; W.dyn[c.tick] = { sym: c.tick, ko: c.name, cid: c.id, d0: c.listed.d, o: px.slice(), h: px.slice(), l: px.slice(), c: px.slice(), v: px.map(() => 0), last: c.listed.last }; delete c.listed.px; } }
+    return P.biz;
+  }
   MM.ensureBiz = ensure;
+  const rival = (G, k) => G.M.rivals.find(r => r.k === k), navOf = r => (r.nav.length ? r.nav[r.nav.length - 1] : 1000);
+  MM.rivalFin = (G, k) => { const r = rival(G, k), W = world(G.P), raw = r.eq.length ? r.eq[r.eq.length - 1] : G.M.opt.cap; return raw - (W.wd[k] || 0) * navOf(r); };   // 사업에 넣은 돈을 뺀 금융자산
+  const ownerCash = (G, c) => (c.owner === 'me' ? MM.availCash(G.P, G.M) : Math.max(0, MM.rivalFin(G, c.owner)));
+  const pay = (G, owner, amt) => { if (owner === 'me') MM.flow(G.P, G.M, -amt); else { const W = world(G.P); W.wd[owner] = (W.wd[owner] || 0) + amt / navOf(rival(G, owner)); } };   // 소유자 → 회사 (음수면 회사 → 소유자)
+  const emit = (G, c, type, data) => (G.wev = G.wev || []).push(Object.assign({ cid: c.id, owner: c.owner, type, d: G.M.day }, data || {}));
+  const lvOf = (P, c) => (c.owner === 'me' ? P.lv : 10);
   const eff = (c, role) => { const e = c.execs[role]; return e ? e.ab : 35; };       // 임원이 없으면 능력 35 수준으로 돌아간다
   const log = (c, d, t, m) => { c.log.push({ d, t, m }); if (c.log.length > 60) c.log.shift(); };
   const infl = (c, M) => c.mkt.pref / MK(c.mk).pref;
@@ -40,7 +56,7 @@
   MM.bizValue = function (P, M, c, forInvestor) {
     if (c.dead) return 0; const eq = c.paidIn + c.retained, mk = MK(c.mk), rev = ttm(c, 'rev'), ni = ttm(c, 'ni'), n = c.fin.length;
     if (rev < 2e8 || n < 6) { if (!forInvestor) return rnd(Math.max(eq, c.mark || 0, 0));        // 매출 전: 장부가 또는 마지막 투자 유치 가격
-      const dev = c.dev ? c.dev.prog : 0, launched = active(c).length ? 0.6 : 0; return rnd(Math.max(eq, 0) + (3e8 + 3e7 * P.lv) * (0.5 + dev + launched) * (1 + c.know) * Math.pow(mk.minCap / 3e7, 0.75)); }
+      const dev = c.dev ? c.dev.prog : 0, launched = active(c).length ? 0.6 : 0; return rnd(Math.max(eq, 0) + (3e8 + 3e7 * lvOf(P, c)) * (0.5 + dev + launched) * (1 + c.know) * Math.pow(mk.minCap / 3e7, 0.75)); }
     const p12 = n >= 24 ? ttm(c, 'rev', 12, 12) : 0, p6 = n >= 12 ? ttm(c, 'rev', 6, 6) : 0, gr = p12 > 0 ? clamp(rev / p12 - 1, -0.3, 1) : p6 > 0 ? clamp((ttm(c, 'rev', 6) / p6 - 1) * 0.8, -0.3, 1) : 0.4, rate = Math.pow(4.5 / (M.macro.r + 1.5), 0.35), fin = 1 + (eff(c, 'CFO') - 35) / 600;
     const g2 = 0.6 * gr + 0.4 * mk.g, e12 = n >= 24 ? 0.6 * ni + 0.4 * ttm(c, 'ni', 12, 12) : ni, psr = clamp(1.0 + 2 * g2, 0.7, 3) * Math.pow(mk.g / 0.08, 0.3), pe = clamp(9 + 20 * g2, 7, 24);
     return rnd(Math.max(eq * 0.8, (0.5 * psr * rev + 0.5 * (e12 > 0 ? pe * e12 : 0.4 * psr * rev)) * rate * fin));
@@ -49,17 +65,25 @@
   MM.bizMyValue = (P, M, c) => (c.dead ? 0 : c.listed ? c.own * c.listed.last : MM.bizStake(c) * MM.bizValue(P, M, c));
 
   /* ═════════ 창업 ═════════ */
-  function newNpc(c, R, name, strat, T) { const S = STRAT[strat], mk = MK(c.mk); return { id: ++c.nseq, name, strat, Q: T + S.dq + R.n() * 3 * mk.hit, adj: 1, B: clamp(S.b + R.n() * 8, 10, 95), next: c.m + 4 + Math.floor(R.u() * S.hi), low: 0, sh0: 0, war: 0 }; }
+  const SECMAP = { soft: 'TECH', game: 'TECH', food: 'CONSUMER', health: 'BIO', semi: 'SEMI', batt: 'INDUS' };
+  function newNpc(K, R, name, strat, T) { const S = STRAT[strat], mk = MK(K.k); return { id: ++K.nseq, name, strat, Q: T + S.dq + R.n() * 3 * mk.hit, adj: 1, B: clamp(S.b + R.n() * 8, 10, 95), next: K.m + 4 + Math.floor(R.u() * S.hi), low: 0, sh0: 0, war: 0 }; }
+  /* 산업별 시장은 한 번 만들어지면 모든 회사가 함께 쓴다. 경쟁사 일부는 MARKET에 상장된 실제 종목이다 */
+  function market(G, k) {
+    const { M, P } = G, W = world(P); if (W.mk[k]) return W.mk[k]; const mk = MK(k), R = MM.rng(h32(M.seed, k, 'mkt')), strs = ['premium', 'value', 'brand', 'fast'];
+    const K = (W.mk[k] = { k, d0: M.day, m: 0, T: 50, size: mk.size * Math.pow(1 + mk.g, (M.day - M.start) / 252), pref: mk.pref, npc: [], used: [], h: [], nseq: 0, nid: M.nid || 0 });
+    const listed = M.stocks.filter(s => M.assets[s].active && M.cos[s].sec === SECMAP[k]).sort(() => R.u() - 0.5).slice(0, k === 'game' ? 1 : 2), names = mk.npc.slice().sort(() => R.u() - 0.5);
+    strs.forEach((st, i) => { const sym = listed[i], nm = sym ? M.assets[sym].ko : names.shift(), n = newNpc(K, R, nm, st, 50); if (sym) n.sym = sym; else K.used.push(nm); K.npc.push(n); });
+    return K;
+  }
+  MM.bizMarket = market;
   MM.bizFound = function (G, o) {
-    const { M, P } = G, B = ensure(P), mk = MK(o.mk), cap = rnd(o.cap), name = String(o.name || '').trim().slice(0, 14), tick = String(o.tick || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-    if (!mk) return no('시장을 고르세요.'); if (P.tier < 1 && !P.cfg.allOpen) return no('전문 투자자 단계부터 창업할 수 있습니다.'); if (!name) return no('회사 이름을 입력하세요.'); if (tick.length < 2 || M.assets[tick] || B.cos.some(x => x.tick === tick && !x.dead)) return no('티커는 영문·숫자 2~5자로, 기존 종목과 겹치지 않아야 합니다.');
-    if (B.cos.filter(x => !x.dead).length >= 3) return no('동시에 운영할 수 있는 회사는 3개까지입니다.'); if (!(cap >= mk.minCap)) return no(`이 시장의 최소 출자금은 ${big(mk.minCap)}원입니다.`); if (cap > MM.availCash(P, M)) return no('투자 계좌의 주문 가능 현금이 부족합니다.');
-    MM.flow(P, M, -cap); const id = ++B.seq, R = MM.rng(h32(M.seed, id, 'found')), names = mk.npc.slice().sort(() => R.u() - 0.5), strs = ['premium', 'value', 'brand', 'fast'];
-    const c = { id, name, tick, mk: mk.k, d0: M.day, m: 0, cash: cap, ppe: 0, debt: 0, paidIn: cap, retained: 0, lossCF: 0, shares: 1e6, own: 1e6, inv: [], pub: 0, listed: null, ipo: null, B: 0, mktg: 0, cap: 0, capQ: [], prods: [], pseq: 0, dev: null, know: 0, execs: { CTO: null, CMO: null, COO: null, CFO: null }, cands: [], cseq: 0, fin: [], mh: [], log: [], neg: 0, dead: 0, put: cap, got: 0, lastRound: -99, lastDiv: -99, nseq: 0, cmd0: {}, st: { launched: 0, profitQ: 0 },
-      mkt: { T: 50, size: mk.size * Math.pow(1 + mk.g, (M.day - M.start) / 252), pref: mk.pref * (M.macro.infl || 1), npc: [], used: names.slice(0, 4) } };
-    for (const s in mk.cmd || {}) c.cmd0[s] = M.assets[s].last;
-    c.mkt.pref = mk.pref; names.slice(0, 4).forEach((nm, i) => c.mkt.npc.push(newNpc(c, R, nm, strs[i], 50))); refreshCands(c, M, R);
-    B.cos.push(c); log(c, M.day, 'gold', `${name} 설립 — 자본금 ${big(cap)}원, ${mk.ko} 시장`); const out = []; MM.grant(G, 'found', out);
+    const { M, P } = G, B = ensure(P), mk = MK(o.mk), cap = rnd(o.cap), owner = o.owner || 'me', me = owner === 'me', name = String(o.name || '').trim().slice(0, 14), tick = String(o.tick || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    if (!mk) return no('시장을 고르세요.'); if (me && P.tier < 1 && !P.cfg.allOpen) return no('전문 투자자 단계부터 창업할 수 있습니다.'); if (!name) return no('회사 이름을 입력하세요.'); if (tick.length < 2 || M.assets[tick] || B.cos.some(x => x.tick === tick)) return no('티커는 영문·숫자 2~5자로, 기존 종목과 겹치지 않아야 합니다.');
+    if (B.cos.filter(x => !x.dead && x.owner === owner).length >= (me ? 3 : 1)) return no('동시에 운영할 수 있는 회사는 3개까지입니다.'); if (me && !(cap >= mk.minCap)) return no(`이 시장의 최소 출자금은 ${big(mk.minCap)}원입니다.`); if (!(cap > 0) || cap > ownerCash(G, { owner })) return no('투자 계좌의 주문 가능 현금이 부족합니다.');
+    pay(G, owner, cap); const id = ++B.seq, K = market(G, mk.k), R = MM.rng(h32(M.seed, id, 'found'));
+    const c = { id, owner, name, tick, mk: mk.k, d0: M.day, m: 0, cash: cap, ppe: 0, debt: 0, paidIn: cap, retained: 0, lossCF: 0, shares: 1e6, own: 1e6, inv: [], pub: 0, listed: null, ipo: null, B: 0, mktg: 0, cap: 0, capQ: [], prods: [], pseq: 0, dev: null, know: 0, execs: { CTO: null, CMO: null, COO: null, CFO: null }, cands: [], cseq: 0, fin: [], log: [], neg: 0, dead: 0, put: cap, got: 0, lastRound: -99, lastDiv: -99, cmd0: {}, st: { launched: 0, profitQ: 0 }, mkt: K };
+    for (const s in mk.cmd || {}) c.cmd0[s] = M.assets[s].last; refreshCands(c, M, R);
+    B.cos.push(c); log(c, M.day, 'gold', `${name} 설립 — 자본금 ${big(cap)}원, ${mk.ko} 시장`); const out = []; if (me) MM.grant(G, 'found', out); emit(G, c, 'found', { cap });
     return { ok: true, msg: `${name}을(를) 설립했습니다`, c, out };
   };
   function refreshCands(c, M, R) {
@@ -67,69 +91,86 @@
   }
 
   /* ═════════ 월간 진행 ═════════ */
-  function shares(c, U) {                              // 매력도 → 점유율 → 판매량(설비 한도 반영). 반환: 시장 전체 판매량 대비 비중의 합은 1
-    const mk = MK(c.mk), T = c.mkt.T, pref = c.mkt.pref, A = (Q, B, Pr, reach) => reach * Math.exp(mk.w.q * (Q - T) / 10 + mk.w.b * Math.log(1 + B / 20) - mk.w.p * 4 * Math.log(Pr / pref));
-    const ps = active(c), an = c.mkt.npc.map(n => A(n.Q, n.B, pref * STRAT[n.strat].p * n.adj * (n.war > 0 ? 0.9 : 1), 1)), ap = ps.map(p => A(p.Q, c.B, p.price, p.reach)), tot = an.reduce((s, x) => s + x, 0) + ap.reduce((s, x) => s + x, 0);
-    let un = an.map(a => (a / tot) * U), up = ap.map(a => (a / tot) * U); const want = up.reduce((s, x) => s + x, 0); let lost = 0;
-    if (want > c.cap) { const k = want > 0 ? c.cap / want : 0, spill = want - c.cap, tn = un.reduce((s, x) => s + x, 0); lost = spill; up = up.map(x => x * k); un = un.map(x => x + (tn > 0 ? (spill * x) / tn : 0)); }   // 못 판 수요는 경쟁사가 가져간다
-    return { un, up, want, lost };
+  const firms = (P, k) => P.biz.cos.filter(c => c.mk === k && !c.dead);
+  /* 매력도 → 점유율 → 판매량. 한 시장의 모든 회사와 경쟁사를 함께 계산하므로 점유율 합은 항상 1 */
+  function allot(P, K, U, over) {
+    const mk = MK(K.k), T = K.T, pref = K.pref, A = (Q, B, Pr, reach) => reach * Math.exp(mk.w.q * (Q - T) / 10 + mk.w.b * Math.log(1 + B / 20) - mk.w.p * 4 * Math.log(Pr / pref));
+    const an = K.npc.map(n => A(n.Q, n.B, pref * STRAT[n.strat].p * n.adj * (n.war > 0 ? 0.9 : 1), 1)), cs = firms(P, K.k), ps = []; cs.forEach(c => active(c).forEach(p => ps.push({ c, p, a: A(p.Q, c.B, over && over.p === p ? over.price : p.price, p.reach) })));
+    const tot = an.reduce((s, x) => s + x, 0) + ps.reduce((s, x) => s + x.a, 0); let un = an.map(a => (tot > 0 ? (a / tot) * U : 0)); ps.forEach(x => (x.u = tot > 0 ? (x.a / tot) * U : 0)); let spill = 0;
+    for (const c of cs) { const mine = ps.filter(x => x.c === c), want = mine.reduce((s, x) => s + x.u, 0); c._want = want; c._lost = 0; if (want > c.cap) { const k = want > 0 ? c.cap / want : 0; mine.forEach(x => (x.u *= k)); spill += want - c.cap; c._lost = (want - c.cap) / want; } }
+    const tn = un.reduce((s, x) => s + x, 0); if (spill > 0 && tn > 0) un = un.map(x => x + (spill * x) / tn);        // 설비가 모자라 못 판 수요는 경쟁사가 가져간다
+    return { un, ps, totU: un.reduce((s, x) => s + x, 0) + ps.reduce((s, x) => s + x.u, 0) };
   }
-  function month(G, c, out) {
-    const { M, P } = G, mk = MK(c.mk), mc = M.macro, d = M.day, K = c.mkt; c.m++; const R = MM.rng(h32(M.seed, c.id, c.m, 'biz')), push = (t, m, pause) => { log(c, d, t, m); out.push({ t, k: 'biz', bid: c.id, m: `[${c.name}] ${m}`, pause: pause ? 1 : 0 }); };
-    // 1) 시장: 기술 수준·규모·물가
-    K.T += mk.tech / 12; K.size *= Math.pow(1 + mk.g, 1 / 12); K.pref *= 1 + clamp(mc.pi, 0, 8) / 100 / 12; const dm = clamp(1 + mk.cyc * mc.y * 0.05, 0.7, 1.3), U = (K.size / 12 / K.pref) * dm;
-    // 2) 경쟁사
-    const ex = K.npc.find(n => n.low >= 12); if (ex && K.npc.length > 3) { K.npc = K.npc.filter(n => n !== ex); push('ok', `경쟁사 ${ex.name} 시장 철수`); }
-    for (const n of K.npc) { const S = STRAT[n.strat]; n.B += (S.b - n.B) * 0.05 + R.n() * 1.2; n.B = clamp(n.B, 5, 98); if (n.war > 0) n.war--;
-      if (c.m >= n.next) { const q0 = n.Q; n.Q = K.T + S.dq + R.n() * 3 * mk.hit; n.next = c.m + S.lo + Math.floor(R.u() * (S.hi - S.lo)); if (n.Q - q0 > 6) log(c, d, '', `경쟁사 ${n.name} 신제품 출시 — 품질이 크게 올랐습니다`); } }
-    if (K.npc.length < 5 && R.chance(K.npc.length < 3 ? 0.12 : 0.025)) { const nm = mk.npc.find(x => !K.used.includes(x)); if (nm) { K.used.push(nm); const n = newNpc(c, R, nm, R.pick(Object.keys(STRAT)), K.T); n.next = c.m + 18; K.npc.push(n); push('', `새 경쟁사 ${nm} 진입 (${STRAT[n.strat].ko} 전략)`); } }
-    // 3) 내 회사: 설비 완공·브랜드·유통
-    const done = c.capQ.filter(q => q.m <= c.m); if (done.length) { const u = done.reduce((s, q) => s + q.u, 0); c.cap += u; c.capQ = c.capQ.filter(q => q.m > c.m); push('ok', `증설 완료 — 생산능력 +${won(u)} ${mk.unit}/월`); }
-    const m0 = MM.bizM0(c), cmo = 0.8 + eff(c, 'CMO') / 175, mx = c.mktg / (c.mktg + m0); c.B = clamp(c.B * 0.95 + 5 * mx * cmo, 0, 100);
-    for (const p of active(c)) { p.reach = clamp(p.reach + (1 - p.reach) * (0.012 + 0.1 * mx * cmo), 0, 1); p.age++; }
-    // 4) 판매
-    const sh = shares(c, U), ps = active(c); let rev = 0, cogs = 0, units = 0; const totU = sh.un.reduce((s, x) => s + x, 0) + sh.up.reduce((s, x) => s + x, 0);
-    ps.forEach((p, i) => { const u = Math.floor(sh.up[i]), uc = MM.bizUnitCost(c, M, p); p.units = u; p.rev = rnd(u * p.price); p.cost = rnd(u * uc); p.uc = uc; p.share = totU > 0 ? sh.up[i] / totU : 0; p.cum += u; rev += p.rev; cogs += p.cost; units += u; p.hist.push(p.rev); if (p.hist.length > 36) p.hist.shift();
-      const h = p.hist, pk = Math.max(...h), rq = p.Q - K.T; p.st = p.reach < 0.5 && p.age < 10 ? '출시' : rq < -12 || (h.length > 8 && p.rev < pk * 0.6) ? '쇠퇴' : h.length > 5 && p.rev > h[h.length - 5] * 1.08 ? '성장' : '성숙'; });
-    K.npc.forEach((n, i) => { n.share = totU > 0 ? sh.un[i] / totU : 0; n.low = n.share < 0.02 ? n.low + 1 : 0; });
-    const myShare = ps.reduce((s, p) => s + p.share, 0); c.lost = sh.want > 0 ? sh.lost / sh.want : 0;
-    if (c.m % 3 === 0) for (const n of K.npc) { if (n.sh0 > 0) { const ch = n.share / n.sh0 - 1; if (ch < -0.2) n.adj = Math.max(0.7, n.adj * 0.96); else if (ch > 0.2) n.adj = Math.min(1.12, n.adj * 1.02); } n.sh0 = n.share; }
-    if (c.m % 3 === 0 && myShare >= 0.3) { for (const n of K.npc) { n.adj = Math.max(0.7, n.adj * 0.95); n.next = Math.max(c.m + 1, n.next - 3); } if (c.m - (c.lastHit || -99) >= 12) { c.lastHit = c.m; push('bad', `점유율 ${(myShare * 100).toFixed(0)}% — 경쟁사들이 가격을 내리고 신제품을 앞당기며 반격합니다`); } }
-    const val = K.npc.find(n => n.strat === 'value' && n.war === 0); if (val && myShare >= 0.22 && R.chance(0.05)) { val.war = 6; push('bad', `${val.name}이(가) 가격을 10% 내리며 공세를 시작했습니다 (6개월)`); }
-    // 5) 개발
+  const LINK = { new_tech: ['Q', 4, '기술 발표로 제품 경쟁력이 올랐습니다'], contract: ['B', 6, '대형 계약으로 브랜드가 올랐습니다'], fraud: ['B', -15, '회계 의혹으로 브랜드가 흔들립니다'], cyber: ['B', -8, '보안 사고로 브랜드가 깎였습니다'], short_report: ['B', -5, '공매도 보고서로 평판이 흔들립니다'] };
+  function marketTick(G, K, out) {
+    const { M, P } = G, mk = MK(K.k), mc = M.macro, d = M.day, cs = firms(P, K.k); K.m++; const R = MM.rng(h32(M.seed, K.k, K.m, 'mkt')), say = (t, m, pause) => cs.forEach(c => { log(c, d, t, m); if (c.owner === 'me') out.push({ t, k: 'biz', bid: c.id, m: `[${c.name}] ${m}`, pause: pause ? 1 : 0 }); });
+    K.T += mk.tech / 12; K.size *= Math.pow(1 + mk.g, 1 / 12); K.pref *= 1 + clamp(mc.pi, 0, 8) / 100 / 12; const dm = clamp(1 + mk.cyc * mc.y * 0.05, 0.7, 1.3), U = (K.size / 12 / K.pref) * dm; K.dm = dm;
+    // 상장 경쟁사: MARKET에서 일어난 일이 제품 시장으로 넘어온다
+    for (const n of K.npc.filter(x => x.sym)) { const a = M.assets[n.sym]; if (!a.active) { K.npc = K.npc.filter(x => x !== n); say('ok', `${n.name}이(가) 상장폐지되어 시장에서 사라졌습니다`); continue; } }
+    for (const nw of M.news) { if (nw.id <= K.nid) continue; const L = LINK[nw.k], n = L && !nw.sign && K.npc.find(x => x.sym && nw.syms[0] === x.sym); if (n) { if (L[0] === 'Q') n.Q += L[1]; else n.B = clamp(n.B + L[1], 5, 98); say('', `경쟁사 ${n.name}: ${L[2]}`); } } K.nid = M.nid || K.nid;
+    const ex = K.npc.find(n => n.low >= 12 && !n.sym); if (ex && K.npc.length > 3) { K.npc = K.npc.filter(n => n !== ex); say('ok', `경쟁사 ${ex.name} 시장 철수`); }
+    for (const n of K.npc) { const S = STRAT[n.strat]; n.B = clamp(n.B + (S.b - n.B) * 0.05 + R.n() * 1.2, 5, 98); if (n.war > 0) n.war--;
+      if (K.m >= n.next) { const q0 = n.Q; n.Q = K.T + S.dq + R.n() * 3 * mk.hit; n.next = K.m + S.lo + Math.floor(R.u() * (S.hi - S.lo)); if (n.Q - q0 > 6) cs.forEach(c => log(c, d, '', `경쟁사 ${n.name} 신제품 출시 — 품질이 크게 올랐습니다`)); } }
+    if (K.npc.length < 5 - Math.min(2, cs.filter(c => c.owner !== 'me').length) && R.chance(K.npc.length < 3 ? 0.12 : 0.025)) { const nm = mk.npc.find(x => !K.used.includes(x)); if (nm) { K.used.push(nm); const n = newNpc(K, R, nm, R.pick(Object.keys(STRAT)), K.T); n.next = K.m + 18; K.npc.push(n); say('', `새 경쟁사 ${nm} 진입 (${STRAT[n.strat].ko} 전략)`); } }
+    // 회사: 설비 완공·브랜드·유통
+    const m0 = (K.size / 12) * 0.015;
+    for (const c of cs) { const done = c.capQ.filter(q => q.m <= c.m + 1); if (done.length) { const u = done.reduce((s, q) => s + q.u, 0); c.cap += u; c.capQ = c.capQ.filter(q => q.m > c.m + 1); log(c, d, 'ok', `증설 완료 — 생산능력 +${won(u)} ${mk.unit}/월`); }
+      const cmo = 0.8 + eff(c, 'CMO') / 175, mx = c.mktg / (c.mktg + m0); c.B = clamp(c.B * 0.95 + 5 * mx * cmo, 0, 100); for (const p of active(c)) { p.reach = clamp(p.reach + (1 - p.reach) * (0.012 + 0.1 * mx * cmo), 0, 1); p.age++; } }
+    // 판매
+    const al = allot(P, K, U), row = { m: K.m, me: 0 };
+    K.npc.forEach((n, i) => { n.share = al.totU > 0 ? al.un[i] / al.totU : 0; n.low = n.share < 0.02 ? n.low + 1 : 0; row[n.id] = n.share; });
+    for (const c of cs) { c._res = { rev: 0, cogs: 0, units: 0, share: 0 }; c.lost = c._lost || 0; }
+    for (const x of al.ps) { const { c, p } = x, u = Math.floor(x.u), uc = MM.bizUnitCost(c, M, p); p.units = u; p.rev = rnd(u * p.price); p.cost = rnd(u * uc); p.uc = uc; p.share = al.totU > 0 ? x.u / al.totU : 0; p.cum += u; p.hist.push(p.rev); if (p.hist.length > 36) p.hist.shift();
+      const h = p.hist, pk = Math.max(...h), rq = p.Q - K.T; p.st = p.reach < 0.5 && p.age < 10 ? '출시' : rq < -12 || (h.length > 8 && p.rev < pk * 0.6) ? '쇠퇴' : h.length > 5 && p.rev > h[h.length - 5] * 1.08 ? '성장' : '성숙';
+      c._res.rev += p.rev; c._res.cogs += p.cost; c._res.units += u; c._res.share += p.share; }
+    for (const c of cs) { if (c.owner === 'me') row.me += c._res.share; else row['c' + c.id] = c._res.share; } K.h.push(row); if (K.h.length > 60) K.h.shift();
+    // 경쟁사의 대응
+    const topC = cs.slice().sort((a, b) => b._res.share - a._res.share)[0], topS = topC ? topC._res.share : 0;
+    if (K.m % 3 === 0) { for (const n of K.npc) { if (n.sh0 > 0) { const ch = n.share / n.sh0 - 1; if (ch < -0.2) n.adj = Math.max(0.7, n.adj * 0.96); else if (ch > 0.2) n.adj = Math.min(1.12, n.adj * 1.02); } n.sh0 = n.share; }
+      if (topS >= 0.3) { for (const n of K.npc) { n.adj = Math.max(0.7, n.adj * 0.95); n.next = Math.max(K.m + 1, n.next - 3); } if (K.m - (K.lastHit || -99) >= 12) { K.lastHit = K.m; say('bad', `${topC.name}의 점유율이 ${(topS * 100).toFixed(0)}% — 경쟁사들이 가격을 내리고 신제품을 앞당기며 반격합니다`); } } }
+    const val = K.npc.find(n => n.strat === 'value' && n.war === 0); if (val && topS >= 0.22 && R.chance(0.05)) { val.war = 6; say('bad', `${val.name}이(가) 가격을 10% 내리며 공세를 시작했습니다 (6개월)`); }
+    for (const c of cs) companyMonth(G, c, K, out);
+  }
+  function companyMonth(G, c, K, out) {
+    const { M, P } = G, mk = MK(c.mk), mc = M.macro, d = M.day, me = c.owner === 'me'; c.m++; const R = MM.rng(h32(M.seed, c.id, c.m, 'biz')), push = (t, m, pause) => { log(c, d, t, m); if (me) out.push({ t, k: 'biz', bid: c.id, m: `[${c.name}] ${m}`, pause: pause ? 1 : 0 }); };
+    const { rev, cogs, units, share } = c._res, ps = active(c);
     let rd = 0; const D = c.dev;
     if (D && D.st === 'run') { rd = Math.min(D.budget, Math.max(0, c.cash)); const b0 = mk.devBase / mk.devMon, cto = 0.8 + eff(c, 'CTO') / 180, step = (b0 * Math.pow(rd / b0, 0.7) * cto) / D.need; D.spent += rd; D.months++;
       if (rd < D.budget * 0.5) log(c, d, 'bad', '현금이 부족해 개발이 늦어지고 있습니다'); if (R.chance(D.risk === 'bold' ? 0.09 : 0.05) && D.prog > 0.15 && D.prog < 0.9) { D.prog = Math.max(0, D.prog - 0.08); D.delays++; push('bad', `「${D.name}」 개발 차질 — 일정이 밀렸습니다`); }
       D.prog = Math.min(1, D.prog + step); if (D.prog >= 0.5 && D.sig == null) { D.sig = R.chance(0.7) ? Math.sign(D.z) || 1 : -(Math.sign(D.z) || 1); log(c, d, '', `「${D.name}」 중간 평가: ${D.sig > 0 ? '기대 이상일 조짐' : '기대에 못 미칠 조짐'} (틀릴 수 있음)`); }
       if (D.prog >= 1) { D.st = 'done'; D.Q = D.target + D.z; D.res = D.z >= 5 ? '대성공' : D.z >= -2 ? '성공' : D.z >= -7 ? '기대 이하' : '실패'; c.know = Math.min(0.35, c.know + (D.res === '실패' ? 0.08 : 0.06)); push(D.z >= -2 ? 'gold' : 'bad', `「${D.name}」 개발 완료 — ${D.res} (품질 ${D.Q.toFixed(0)}, 현재 시장 기술 수준 ${K.T.toFixed(0)})`, 1); } }
-    // 6) 손익과 현금
     const fo = 1 - (eff(c, 'CFO') - 35) / 400, sga = rnd(rev * mk.sga), sal = rnd(Object.values(c.execs).reduce((s, e) => s + (e ? e.sal : 0), 0) / 12), over = rnd((mk.over * infl(c, M) * (c.st.launched ? 1 + 0.15 * Math.max(0, ps.length - 1) : 0.35) + c.ppe * 0.004 + rev * 0.1) * fo), mktg = Math.min(c.mktg, Math.max(0, c.cash)), dep = Math.min(c.ppe, rnd(c.ppe / mk.dep * 1.6)), rate = (mc.r + 3.5 - (eff(c, 'CFO') - 35) / 60) / 100, int = rnd(c.debt * rate / 12);
     const one = c.oneoff || 0; c.oneoff = 0; const pre = rev - cogs - sga - mktg - rd - sal - over - dep - int - one; let tax = 0;
     if (pre > 0) { const use = Math.min(c.lossCF, pre); c.lossCF -= use; tax = rnd((pre - use) * 0.22); } else c.lossCF += -pre;
     const ni = pre - tax; c.cash += ni + dep; c.ppe -= dep; c.retained += ni;
-    c.fin.push({ m: c.m, d, rev, cogs, sga, mktg, rd, sal, over, dep, int, one, tax, ni, cash: c.cash, ppe: c.ppe, debt: c.debt, eq: c.paidIn + c.retained, units, share: myShare, cap: c.cap, size: rnd(K.size * dm / 12) }); if (c.fin.length > 132) c.fin.shift();
-    const row = { m: c.m, me: myShare }; K.npc.forEach(n => (row[n.id] = n.share)); c.mh.push(row); if (c.mh.length > 60) c.mh.shift();
-    // 7) 자금 경고·부도
-    if (c.cash < 0) { c.neg++; if (c.neg >= 3) { c.dead = d; c.deadWhy = '현금 고갈'; push('bad', '석 달 연속 현금이 바닥나 회사가 부도 처리됐습니다. 출자금은 회수할 수 없습니다.', 1); P.biz.closed.push({ name: c.name, d, how: '부도', put: c.put, got: c.got || 0 }); return; } push('bad', `현금이 마이너스입니다 (${c.neg}/3개월). 추가 출자, 대출, 투자 유치 중 하나가 필요합니다.`, 1); }
+    c.fin.push({ m: c.m, d, rev, cogs, sga, mktg, rd, sal, over, dep, int, one, tax, ni, cash: c.cash, ppe: c.ppe, debt: c.debt, eq: c.paidIn + c.retained, units, share, cap: c.cap, size: rnd(K.size * (K.dm || 1) / 12) }); if (c.fin.length > 132) c.fin.shift();
+    if (c.cash < 0) { c.neg++; if (c.neg >= 3) { c.dead = d; c.deadWhy = '현금 고갈'; push('bad', '석 달 연속 현금이 바닥나 회사가 부도 처리됐습니다. 출자금은 회수할 수 없습니다.', 1); P.biz.closed.push({ name: c.name, owner: c.owner, d, how: '부도', put: c.put, got: c.got || 0 }); emit(G, c, 'bust'); return; } push('bad', `현금이 마이너스입니다 (${c.neg}/3개월). 추가 출자, 대출, 투자 유치 중 하나가 필요합니다.`, 1); }
     else { c.neg = 0; const burn = -(ttm(c, 'ni', 3) + ttm(c, 'dep', 3)) / 3; if (burn > 0 && c.cash / burn < 4 && c.m % 3 === 0) push('bad', `현금이 약 ${(c.cash / burn).toFixed(1)}개월 치 남았습니다`, 1); }
-    // 8) 분기 행사: 임원, 후보, 실적 성취
     if (c.m % 3 === 0) {
-      for (const role in c.execs) { const e = c.execs[role]; if (!e) continue; if (e.ask) { c.execs[role] = null; push('bad', `${MM.BIZ_ROLES[role].ko} ${e.name} 퇴사 — 연봉 요구가 받아들여지지 않았습니다`); if (e.trait === 'ambi' && K.npc.length < 6) { const n = newNpc(c, R, e.name + '랩', 'fast', K.T); n.Q = K.T + e.ab / 14; K.npc.push(n); push('bad', `${e.name}이(가) 경쟁사 ${n.name}을 세웠습니다`); } continue; }
+      for (const role in c.execs) { const e = c.execs[role]; if (!e) continue; if (e.ask) { c.execs[role] = null; push('bad', `${MM.BIZ_ROLES[role].ko} ${e.name} 퇴사 — 연봉 요구가 받아들여지지 않았습니다`); if (e.trait === 'ambi' && K.npc.length < 6) { const n = newNpc(K, R, e.name + '랩', 'fast', K.T); n.Q = K.T + e.ab / 14; K.npc.push(n); push('bad', `${e.name}이(가) 경쟁사 ${n.name}을 세웠습니다`); } continue; }
         e.q++; if (e.trait !== 'loyal' && e.q >= 4 && R.chance(e.trait === 'merc' ? 0.16 : 0.08)) { e.ask = rnd((e.sal * (1.15 + R.u() * 0.12)) / 1e5) * 1e5; push('', `${MM.BIZ_ROLES[role].ko} ${e.name}이(가) 연봉 ${big(e.ask)}원을 요구합니다. 다음 분기까지 답하지 않으면 떠납니다.`, 1); } }
-      refreshCands(c, M, R); const q = ttm(c, 'ni', 3); if (q > 0 && !c.st.profitQ) { c.st.profitQ = 1; push('gold', '첫 분기 흑자를 냈습니다'); MM.grant(G, 'profit1', out); }
+      refreshCands(c, M, R); const q = ttm(c, 'ni', 3); if (q > 0 && !c.st.profitQ) { c.st.profitQ = 1; push('gold', '첫 분기 흑자를 냈습니다'); if (me) MM.grant(G, 'profit1', out); emit(G, c, 'profit1'); }
     }
-    // 9) 상장 준비 완료
     if (c.ipo && c.ipo.st === 'prep' && c.m >= c.ipo.due) { c.ipo.st = 'book'; push('gold', '상장 준비가 끝났습니다. 공모가를 정해 수요예측을 진행하세요.', 1); }
   }
-  /* 상장 뒤 매일의 주가: 기업가치(주당)로 끌려가되 시장 전체와 함께 움직인다 */
-  function listedDay(G, c) {
-    const { M, P } = G, L = c.listed, ix = M.idx.ALL.c, ir = ix[ix.length - 1] / ix[ix.length - 2] - 1, R = MM.rng(h32(M.seed, c.id, M.day, 'px')), fair = MM.bizValue(P, M, c) / c.shares;
-    L.last = Math.max(1, rnd(L.last * Math.exp(1.15 * ir + 0.02 * R.n() + 0.012 * Math.log(fair / L.last)))); L.px.push(L.last); if (L.px.length > 1300) L.px.shift();
+  /* 신규 상장 종목: 상장일부터 자기 난수 흐름으로 일봉을 만든다. 기존 종목의 과거·미래 가격에는 영향을 주지 않는다 */
+  function inject(G) {
+    const { M, P } = G, W = world(P); ensure(P); M.G = G;
+    for (const sym in W.dyn) { const dy = W.dyn[sym]; if (M.assets[sym] && M.assets[sym] !== dy.a) continue; if (!M.assets[sym]) { const a = { sym, cls: 'ipo', ko: dy.ko, d0: dy.d0, o: dy.o, h: dy.h, l: dy.l, c: dy.c, v: dy.v, last: dy.last, active: !dy.gone, cid: dy.cid }; M.assets[sym] = a; M.order.push(sym); } }
   }
+  MM.bizInject = inject;
+  function dynStep(M) {
+    const G = M.G; if (!G || G.M !== M) return; const P = G.P, W = world(P), ix = M.idx.ALL.c, ir = ix[ix.length - 1] / ix[ix.length - 2] - 1;
+    for (const sym in W.dyn) { const dy = W.dyn[sym], a = M.assets[sym], c = P.biz.cos.find(x => x.id === dy.cid); if (!a || dy.gone) continue;
+      if (!c || c.dead) { dy.gone = 1; a.active = false; M.today.actions.push({ type: 'delist', sym }); continue; }
+      const R = MM.rng(h32(M.seed, c.id, M.day, 'px')), fair = MM.bizValue(P, M, c) / c.shares, prev = dy.last, cl = Math.max(1, rnd(prev * Math.exp(1.15 * ir + 0.02 * R.n() + 0.012 * Math.log(fair / prev)))), op = Math.max(1, rnd(prev * Math.exp(0.006 * R.n()))), hi = rnd(Math.max(op, cl) * (1 + Math.abs(R.n()) * 0.008)), lo = Math.max(1, rnd(Math.min(op, cl) * (1 - Math.abs(R.n()) * 0.008)));
+      dy.o.push(op); dy.h.push(hi); dy.l.push(lo); dy.c.push(cl); dy.v.push(rnd(Math.max(c.pub, c.shares * 0.1) * 0.012 * Math.exp(R.n() * 0.5) * (1 + 12 * Math.abs(cl / prev - 1)))); dy.last = a.last = cl; c.listed.last = cl; }
+  }
+  const step0 = MM.stepMarket; MM.stepMarket = function (M) { step0(M); dynStep(M); };
 
   /* ═════════ 플레이어의 경영 행동 ═════════ */
   const co = (G, id) => { const c = ensure(G.P).cos.find(x => x.id === id); return c && !c.dead ? c : null; };
-  MM.bizDevNeed = (c, delta, risk) => { const mk = MK(c.mk); return mk.devBase * Math.exp(0.06 * delta) * (1 - c.know) * (risk === 'bold' ? 0.8 : 1); };
+  MM.bizDevNeed = (c, delta, risk) => { const mk = MK(c.mk); return mk.devBase * Math.exp(0.1 * delta) * (1 - c.know) * (risk === 'bold' ? 0.8 : 1); };   // 시장보다 앞서갈수록 개발비가 가파르게 늘어난다
   MM.bizDevStart = function (G, id, o) {
     const c = co(G, id), mk = c && MK(c.mk); if (!c) return no('회사를 찾을 수 없습니다.'); if (c.dev) return no('이미 진행 중인 개발이 있습니다.'); if (active(c).length >= 3) return no('한 회사가 동시에 파는 제품은 3개까지입니다. 낡은 제품을 단종하세요.');
     const name = String(o.name || '').trim().slice(0, 16), delta = clamp(+o.delta || 0, -10, 20), budget = rnd(+o.budget), risk = o.risk === 'bold' ? 'bold' : 'safe'; if (!name) return no('제품 이름을 입력하세요.'); if (!(budget >= mk.devBase / mk.devMon * 0.25)) return no(`월 개발비는 최소 ${big(mk.devBase / mk.devMon * 0.25)}원입니다.`);
@@ -140,7 +181,7 @@
   MM.bizDevEta = function (c) { const D = c.dev, mk = MK(c.mk); if (!D || D.st !== 'run') return null; const b0 = mk.devBase / mk.devMon, step = (b0 * Math.pow(D.budget / b0, 0.7) * (0.8 + eff(c, 'CTO') / 180)) / D.need; return Math.ceil((1 - D.prog) / step); };
   MM.bizLaunch = function (G, id, price) {
     const c = co(G, id), D = c && c.dev; if (!D || D.st !== 'done') return no('출시할 제품이 없습니다.'); price = rnd(+price); if (!(price > 0)) return no('가격을 입력하세요.'); const sib = active(c).reduce((m, p) => Math.max(m, p.reach), 0);
-    c.prods.push({ id: ++c.pseq, name: D.name, Q: D.Q, Tl: c.mkt.T, price, reach: 0.1 + 0.4 * sib, cum: 0, age: 0, st: '출시', units: 0, rev: 0, cost: 0, uc: 0, share: 0, alive: 1, hist: [], d: G.M.day, dev: D.spent }); c.dev = null; log(c, G.M.day, 'gold', `「${D.name}」 출시 — 가격 ${won(price)}원`); const out = []; if (!c.st.launched) { c.st.launched = 1; MM.grant(G, 'launch1', out); }
+    c.prods.push({ id: ++c.pseq, name: D.name, Q: D.Q, Tl: c.mkt.T, price, reach: 0.1 + 0.4 * sib, cum: 0, age: 0, st: '출시', units: 0, rev: 0, cost: 0, uc: 0, share: 0, alive: 1, hist: [], d: G.M.day, dev: D.spent }); c.dev = null; log(c, G.M.day, 'gold', `「${D.name}」 출시 — 가격 ${won(price)}원`); const out = []; if (!c.st.launched) { c.st.launched = 1; if (c.owner === 'me') MM.grant(G, 'launch1', out); emit(G, c, 'launch', { name: D.name }); }
     return { ok: true, msg: `「${D.name}」을(를) 출시했습니다`, out };
   };
   MM.bizScrap = function (G, id) { const c = co(G, id); if (!c || !c.dev) return no('개발 중인 제품이 없습니다.'); log(c, G.M.day, '', `「${c.dev.name}」 ${c.dev.st === 'done' ? '출시 포기' : '개발 중단'} — 쌓인 경험은 다음 개발에 남습니다`); if (c.dev.st === 'run') c.know = Math.min(0.35, c.know + 0.04 * c.dev.prog); c.dev = null; return ok('개발을 정리했습니다'); };
@@ -151,19 +192,20 @@
   MM.bizDiscontinue = function (G, id, pid) { const c = co(G, id), p = c && c.prods.find(x => x.id === pid && x.alive); if (!p) return no('제품을 찾을 수 없습니다.'); p.alive = 0; p.end = G.M.day; log(c, G.M.day, '', `「${p.name}」 단종`); return ok(`${p.name}을(를) 단종했습니다`); };
   MM.bizLoanLimit = function (c) { const e = ttm(c, 'ni') + ttm(c, 'dep') + ttm(c, 'int') + ttm(c, 'tax'); return Math.max(0, rnd(0.5 * c.ppe + (c.fin.length >= 6 ? 2 * Math.max(0, e) : 0))); };
   MM.bizLoan = function (G, id, amt) { const c = co(G, id); amt = rnd(+amt); if (!c || !amt) return no('금액을 입력하세요.'); if (amt > 0) { if (c.debt + amt > MM.bizLoanLimit(c)) return no(`대출 한도는 ${big(MM.bizLoanLimit(c))}원입니다 (설비의 50% + 연 현금이익의 2배).`); c.debt += amt; c.cash += amt; log(c, G.M.day, '', `은행 대출 ${big(amt)}원`); return ok(`${big(amt)}원을 빌렸습니다`); } const r = Math.min(-amt, c.debt, Math.max(0, c.cash)); if (!(r > 0)) return no('상환할 수 없습니다.'); c.debt -= r; c.cash -= r; return ok(`${big(r)}원을 갚았습니다`); };
-  MM.bizInject = function (G, id, amt) { const { M, P } = G, c = co(G, id); amt = rnd(+amt); if (!c || !(amt >= 1e6)) return no('100만 원 이상을 입력하세요.'); if (c.listed) return no('상장사는 유상증자로 자금을 조달합니다.'); if (amt > MM.availCash(P, M)) return no('투자 계좌의 주문 가능 현금이 부족합니다.'); const ps = Math.max(MM.bizValue(P, M, c) / c.shares, 1), n = Math.floor(amt / ps); MM.flow(P, M, -amt); c.cash += amt; c.paidIn += amt; c.shares += n; c.own += n; c.put += amt; log(c, M.day, '', `창업자 추가 출자 ${big(amt)}원`); return ok(`${big(amt)}원을 추가 출자했습니다`); };
+  MM.bizInject = function (G, id, amt) { const { M, P } = G, c = co(G, id); amt = rnd(+amt); if (!c || !(amt >= 1e6)) return no('100만 원 이상을 입력하세요.'); if (c.listed) return no('상장사는 유상증자로 자금을 조달합니다.'); if (amt > ownerCash(G, c)) return no('투자 계좌의 주문 가능 현금이 부족합니다.'); const ps = Math.max(MM.bizValue(P, M, c) / c.shares, 1), n = Math.floor(amt / ps); pay(G, c.owner, amt); c.cash += amt; c.paidIn += amt; c.shares += n; c.own += n; c.put += amt; log(c, M.day, '', `창업자 추가 출자 ${big(amt)}원`); return ok(`${big(amt)}원을 추가 출자했습니다`); };
   /* 투자 유치: 분기마다 조건이 정해진다(다시 눌러도 같은 조건) */
   MM.bizOffer = function (G, id) {
     const { M, P } = G, c = co(G, id); if (!c) return null; if (c.listed) return { no: '상장사입니다.' }; if (c.m - c.lastRound < 9) return { no: `직전 투자 유치 후 9개월이 지나야 합니다 (${9 - (c.m - c.lastRound)}개월 남음).` }; if (!c.dev && !active(c).length) return { no: '개발 중이거나 판매 중인 제품이 있어야 투자자를 만날 수 있습니다.' };
     const R = MM.rng(h32(M.seed, c.id, Math.floor(c.m / 3), 'vc')), mood = clamp(1 + M.macro.y * 0.06, 0.75, 1.25), pre = rnd((MM.bizValue(P, M, c, 1) * (0.85 + 0.3 * R.u()) * mood) / 1e6) * 1e6; return { pre, by: R.pick(VCS), mood };
   };
-  MM.bizRaise = function (G, id, pct) { const { M } = G, c = co(G, id), o = MM.bizOffer(G, id); if (!c || !o || o.no) return no(o ? o.no : '회사를 찾을 수 없습니다.'); pct = clamp(+pct, 0.05, 0.3); const n = Math.floor((c.shares * pct) / (1 - pct)), amt = rnd((o.pre * pct) / (1 - pct)); c.shares += n; c.inv.push({ name: o.by, sh: n, d: M.day, amt }); c.cash += amt; c.paidIn += amt; c.lastRound = c.m; c.mark = o.pre + amt; log(c, M.day, 'gold', `${o.by}에서 ${big(amt)}원 투자 유치 — 투자 전 가치 ${big(o.pre)}원, 내 지분 ${(MM.bizStake(c) * 100).toFixed(1)}%`); return ok(`${big(amt)}원을 유치했습니다 — 내 지분 ${(MM.bizStake(c) * 100).toFixed(1)}%`); };
+  MM.bizRaise = function (G, id, pct) { const { M } = G, c = co(G, id), o = MM.bizOffer(G, id); if (!c || !o || o.no) return no(o ? o.no : '회사를 찾을 수 없습니다.'); pct = clamp(+pct, 0.05, 0.3); const n = Math.floor((c.shares * pct) / (1 - pct)), amt = rnd((o.pre * pct) / (1 - pct)); c.shares += n; c.inv.push({ name: o.by, sh: n, d: M.day, amt }); c.cash += amt; c.paidIn += amt; c.lastRound = c.m; c.mark = o.pre + amt; emit(G, c, 'raise', { amt, pre: o.pre }); log(c, M.day, 'gold', `${o.by}에서 ${big(amt)}원 투자 유치 — 투자 전 가치 ${big(o.pre)}원, 내 지분 ${(MM.bizStake(c) * 100).toFixed(1)}%`); return ok(`${big(amt)}원을 유치했습니다 — 내 지분 ${(MM.bizStake(c) * 100).toFixed(1)}%`); };
   MM.bizHire = function (G, id, cid) { const c = co(G, id), k = c && c.cands.find(x => x.id === cid); if (!k) return no('후보를 찾을 수 없습니다.'); const fee = rnd(k.sal * 0.2); if (fee > c.cash) return no('법인 현금이 부족합니다.'); c.oneoff = (c.oneoff || 0) + fee; c.execs[k.role] = { name: k.name, age: k.age, ab: k.ab, sal: k.sal, trait: k.trait, q: 0, ask: 0 }; c.cands = c.cands.filter(x => x.id !== cid); log(c, G.M.day, 'ok', `${MM.BIZ_ROLES[k.role].ko} ${k.name} 영입 — 연봉 ${big(k.sal)}원`); return ok(`${k.name}을(를) 영입했습니다 (영입 비용 ${big(fee)}원은 이번 달 비용)`); };
   MM.bizFire = function (G, id, role) { const c = co(G, id), e = c && c.execs[role]; if (!e) return no('해당 임원이 없습니다.'); c.oneoff = (c.oneoff || 0) + rnd(e.sal * 0.25); c.execs[role] = null; log(c, G.M.day, '', `${MM.BIZ_ROLES[role].ko} ${e.name} 해임`); return ok(`${e.name}을(를) 내보냈습니다 (퇴직 위로금 3개월 치)`); };
   MM.bizRaiseSal = function (G, id, role) { const c = co(G, id), e = c && c.execs[role]; if (!e || !e.ask) return no('연봉 요구가 없습니다.'); e.sal = e.ask; e.ask = 0; e.q = 0; return ok(`${e.name}의 연봉을 ${big(e.sal)}원으로 올렸습니다`); };
   MM.bizDividend = function (G, id, amt) {
     const { M, P } = G, c = co(G, id); amt = rnd(+amt); if (!c || !(amt > 0)) return no('배당 총액을 입력하세요.'); if (amt > c.retained) return no(`배당은 이익잉여금 ${big(Math.max(0, c.retained))}원 안에서만 할 수 있습니다.`); const keep = -Math.min(0, ttm(c, 'ni', 3)) + ttm(c, 'over', 3) + ttm(c, 'sal', 3); if (c.cash - amt < keep) return no('배당 뒤에도 석 달 치 운영비는 남아 있어야 합니다.'); if (c.m - c.lastDiv < 3) return no('배당은 분기에 한 번 할 수 있습니다.');
-    const mine = rnd(amt * MM.bizStake(c)), net = rnd(mine * 0.846); c.cash -= amt; c.retained -= amt; c.lastDiv = c.m; P.cash += net; P.income += net; P.incomeC = (P.incomeC || 0) + net; P.incomeLog.push({ d: M.day, sym: 'CASH', kind: `${c.name} 배당`, gross: mine, tax: mine - net, net }); c.divPaid = (c.divPaid || 0) + mine; log(c, M.day, 'ok', `배당 ${big(amt)}원 — 내 몫 세후 ${big(net)}원`); return ok(`배당 ${big(amt)}원 중 내 몫 ${big(net)}원(세후)이 투자 계좌로 들어왔습니다`);
+    const pos = P.pos[c.tick], held = pos ? pos.qty : 0, mine = rnd(amt * (c.owner === 'me' ? MM.bizStake(c) : 0) + (amt * held) / c.shares), net = rnd(mine * 0.846); c.cash -= amt; c.retained -= amt; c.lastDiv = c.m; if (c.owner !== 'me') pay(G, c.owner, -rnd(amt * MM.bizStake(c) * 0.846));
+    if (net > 0) { P.cash += net; P.income += net; P.incomeC = (P.incomeC || 0) + net; P.incomeLog.push({ d: M.day, sym: 'CASH', kind: `${c.name} 배당`, gross: mine, tax: mine - net, net }); } c.divPaid = (c.divPaid || 0) + rnd(amt * MM.bizStake(c)); log(c, M.day, 'ok', `배당 ${big(amt)}원 — 내 몫 세후 ${big(net)}원`); return ok(`배당 ${big(amt)}원 중 내 몫 ${big(net)}원(세후)이 투자 계좌로 들어왔습니다`);
   };
   /* 상장 */
   MM.bizIpoCheck = function (c) { const r = ttm(c, 'rev'), q2 = ttm(c, 'ni', 6), eq = c.paidIn + c.retained, L = [['설립 후 24개월 경과', c.m >= 24, `${c.m}개월`], ['최근 12개월 매출 30억 원 이상', r >= 30e8, big(r) + '원'], ['최근 2개 분기 합산 흑자', q2 > 0, big(q2) + '원'], ['자본 잠식 아님', eq > 0, big(eq) + '원']]; return { L, ok: L.every(x => x[1]) }; };
@@ -172,23 +214,30 @@
   MM.bizIpoPrice = function (G, id, mult) {
     const { M, P } = G, c = co(G, id), I = c && c.ipo; if (!I || I.st !== 'book') return no('수요예측 단계가 아닙니다.'); if (I.last === c.m) return no('수요예측은 한 달에 한 번 할 수 있습니다.'); mult = clamp(+mult, 0.8, 1.3); const fair = MM.bizIpoFair(G, c), px = Math.max(1, rnd(fair * mult)), R = MM.rng(h32(M.seed, c.id, c.m, 'ipo')), mood = clamp(1 + M.macro.y * 0.1, 0.6, 1.4), ratio = Math.exp(2.4 * (1 - mult)) * mood * Math.exp(R.n() * 0.35) * 1.15; I.last = c.m;
     if (ratio < 1) { I.tries++; c.oneoff = (c.oneoff || 0) + 2e7; log(c, M.day, 'bad', `수요예측 실패 — 공모가 ${won(px)}원에 경쟁률 ${ratio.toFixed(2)} 대 1`); return { ok: true, fail: 1, msg: `수요예측 실패 — 경쟁률 ${ratio.toFixed(2)} 대 1. 주문이 모자라 공모를 미뤘습니다. 다음 달에 가격을 낮춰 다시 시도할 수 있습니다.` }; }
-    const nNew = Math.floor((c.shares * I.newPct) / (1 - I.newPct)), nOld = Math.floor(c.own * I.oldPct), gross = nNew * px, fee = rnd(gross * 0.03), mine = rnd(nOld * px * (1 - 0.03 - 0.0018)); c.shares += nNew; c.own -= nOld; c.pub = nNew + nOld; c.cash += gross - fee; c.paidIn += gross - fee; if (mine > 0) MM.flow(P, M, mine);
-    const pop = clamp(1 + 0.12 * Math.log(ratio), 0.9, 1.6), p0 = Math.max(1, rnd(px * pop)); c.listed = { d: M.day, ipoPx: px, px: [p0], last: p0, lock: M.day + 126, ratio, sold: 0, soldM: -1, lastFo: -99 }; c.ipo = null; c.got = (c.got || 0) + mine;
-    log(c, M.day, 'gold', `상장 — 공모가 ${won(px)}원, 경쟁률 ${ratio.toFixed(1)} 대 1, 첫날 ${won(p0)}원. 회사로 ${big(gross - fee)}원${mine > 0 ? `, 내 계좌로 ${big(mine)}원` : ''}`); const out = []; MM.grant(G, 'ipo1', out);
+    const nNew = Math.floor((c.shares * I.newPct) / (1 - I.newPct)), nOld = Math.floor(c.own * I.oldPct), gross = nNew * px, fee = rnd(gross * 0.03), mine = rnd(nOld * px * (1 - 0.03 - 0.0018)); c.shares += nNew; c.own -= nOld; c.pub = nNew + nOld; c.cash += gross - fee; c.paidIn += gross - fee; if (mine > 0) pay(G, c.owner, -mine);
+    const pop = clamp(1 + 0.12 * Math.log(ratio), 0.9, 1.6), p0 = Math.max(1, rnd(px * pop)); c.listed = { d: M.day, ipoPx: px, last: p0, lock: M.day + 126, ratio, soldM: -1, lastFo: -99 }; c.ipo = null; c.got = (c.got || 0) + mine;
+    world(P).dyn[c.tick] = { sym: c.tick, ko: c.name, cid: c.id, d0: M.day, o: [px], h: [Math.max(px, p0)], l: [Math.min(px, p0)], c: [p0], v: [rnd(c.pub * 0.6)], last: p0 }; inject(G); emit(G, c, 'ipo', { px, ratio, p0 });
+    log(c, M.day, 'gold', `상장 — 공모가 ${won(px)}원, 경쟁률 ${ratio.toFixed(1)} 대 1, 첫날 ${won(p0)}원. 회사로 ${big(gross - fee)}원${mine > 0 ? `, 내 계좌로 ${big(mine)}원` : ''}`); const out = []; if (c.owner === 'me') MM.grant(G, 'ipo1', out);
     return { ok: true, msg: `${c.name} 상장 — 경쟁률 ${ratio.toFixed(1)} 대 1, 첫날 종가 ${won(p0)}원`, out, fx: 1 };
   };
-  MM.bizSell = function (G, id, pct) { const { M, P } = G, c = co(G, id), L = c && c.listed; if (!L) return no('상장 뒤에 지분을 팔 수 있습니다.'); if (M.day < L.lock) return no(`보호예수 기간입니다 (${L.lock - M.day}거래일 남음).`); if (L.soldM === c.m) return no('지분 매각은 한 달에 한 번, 발행주식의 2%까지입니다.'); const n = Math.min(c.own, Math.floor(c.shares * clamp(+pct, 0.001, 0.02))); if (!(n > 0)) return no('팔 주식이 없습니다.'); const amt = rnd(n * L.last * 0.98 * (1 - 0.0018)); c.own -= n; c.pub += n; L.soldM = c.m; MM.flow(P, M, amt); c.got = (c.got || 0) + amt; log(c, M.day, '', `창업자 지분 ${won(n)}주 매각 — ${big(amt)}원`); return ok(`${won(n)}주를 팔아 ${big(amt)}원이 투자 계좌로 들어왔습니다 — 내 지분 ${(MM.bizStake(c) * 100).toFixed(1)}%`); };
+  /* 창업자 지분을 증권계좌로 옮긴다(현물 입고). 옮긴 주식은 MARKET에서 다른 종목처럼 판다. 회사 지분과 계좌 보유분은 따로 세므로 이중 계산되지 않는다 */
+  MM.bizDeposit = function (G, id, pct) {
+    const { M, P } = G, c = co(G, id), L = c && c.listed; if (!L || c.owner !== 'me') return no('상장한 내 회사만 가능합니다.'); if (M.day < L.lock) return no(`보호예수 기간입니다 (${L.lock - M.day}거래일 남음).`); const n = Math.min(c.own, Math.floor(c.shares * clamp(+pct, 0.001, 0.1))); if (!(n > 0)) return no('옮길 주식이 없습니다.');
+    const v = rnd(n * L.last), nw = MM.netWorth(P, M), nav = nw > 0 ? nw / P.units : 1000, p = P.pos[c.tick] || (P.pos[c.tick] = { qty: 0, cost: 0, since: M.day, aq: 0, ac: 0, th: null, c0: { ph: M.macro.phase, r: M.macro.r, pi: M.macro.pi } });
+    c.own -= n; c.pub += n; p.qty += n; p.cost += v; P.netIn += v; P.units += v / nav; log(c, M.day, '', `창업자 지분 ${won(n)}주를 증권계좌로 입고`); return ok(`${won(n)}주(${big(v)}원)를 증권계좌로 옮겼습니다 — MARKET에서 매도할 수 있습니다`);
+  };
+  MM.bizSellBlock = function (G, id, pct) { const { M } = G, c = co(G, id), L = c && c.listed; if (!L || M.day < L.lock || L.soldM === c.m) return no('지금은 팔 수 없습니다.'); const n = Math.min(c.own, Math.floor(c.shares * clamp(+pct, 0.001, 0.02))); if (!(n > 0)) return no('팔 주식이 없습니다.'); const amt = rnd(n * L.last * 0.98 * (1 - 0.0018)); c.own -= n; c.pub += n; L.soldM = c.m; pay(G, c.owner, -amt); c.got = (c.got || 0) + amt; return ok('매각'); };   // 라이벌용 블록 매각
   MM.bizFollowOn = function (G, id) { const { M } = G, c = co(G, id), L = c && c.listed; if (!L) return no('상장사만 유상증자를 할 수 있습니다.'); if (c.m - L.lastFo < 12) return no('유상증자는 1년에 한 번 할 수 있습니다.'); const n = Math.floor(c.shares * 0.1), px = rnd(L.last * 0.93), amt = rnd(n * px * 0.97); c.shares += n; c.pub += n; c.cash += amt; c.paidIn += amt; L.lastFo = c.m; L.last = Math.max(1, rnd(L.last * 0.96)); log(c, M.day, '', `유상증자 — 신주 ${won(n)}주, ${big(amt)}원 조달`); return ok(`${big(amt)}원을 조달했습니다 — 내 지분 ${(MM.bizStake(c) * 100).toFixed(1)}%로 희석`); };
-  MM.bizClose = function (G, id) { const { M, P } = G, c = co(G, id); if (!c) return no('회사를 찾을 수 없습니다.'); if (c.listed) return no('상장사는 청산할 수 없습니다. 지분을 매각하세요.'); const left = Math.max(0, c.cash + 0.3 * c.ppe - c.debt), mine = rnd(left * MM.bizStake(c)); if (mine > 0) MM.flow(P, M, mine); c.dead = M.day; c.deadWhy = '청산'; P.biz.closed.push({ name: c.name, d: M.day, how: '청산', put: c.put, got: mine + (c.got || 0) }); return ok(`${c.name}을(를) 청산했습니다 — 잔여 재산 ${big(mine)}원 회수`); };
+  MM.bizClose = function (G, id) { const { M, P } = G, c = co(G, id); if (!c) return no('회사를 찾을 수 없습니다.'); if (c.listed) return no('상장사는 청산할 수 없습니다. 지분을 매각하세요.'); const left = Math.max(0, c.cash + 0.3 * c.ppe - c.debt), mine = rnd(left * MM.bizStake(c)); if (mine > 0) pay(G, c.owner, -mine); c.dead = M.day; c.deadWhy = '청산'; P.biz.closed.push({ name: c.name, owner: c.owner, d: M.day, how: '청산', put: c.put, got: mine + (c.got || 0) }); emit(G, c, 'close'); return ok(`${c.name}을(를) 청산했습니다 — 잔여 재산 ${big(mine)}원 회수`); };
   /* 가격을 바꾸면 다음 달 점유율이 어떻게 될지 미리 보기(경쟁사가 그대로라고 가정) */
-  MM.bizPreview = function (G, id, pid, price) { const c = co(G, id); if (!c) return null; const p = c.prods.find(x => x.id === pid), old = p.price; p.price = +price; const K = c.mkt, U = K.size / 12 / K.pref, sh = shares(c, U), i = active(c).indexOf(p), tot = sh.un.reduce((s, x) => s + x, 0) + sh.up.reduce((s, x) => s + x, 0), uc = MM.bizUnitCost(c, G.M, p), u = sh.up[i]; p.price = old; return { share: u / tot, units: u, margin: (+price - uc) / +price - MK(c.mk).sga, uc }; };
+  MM.bizPreview = function (G, id, pid, price) { const c = co(G, id); if (!c) return null; const p = c.prods.find(x => x.id === pid), K = c.mkt, al = allot(G.P, K, K.size / 12 / K.pref, { p, price: +price }), x = al.ps.find(y => y.p === p), uc = MM.bizUnitCost(c, G.M, p); return x ? { share: x.u / al.totU, units: x.u, margin: (+price - uc) / +price - MK(c.mk).sga, uc } : null; };
 
   /* 무결성 검사 */
   MM.bizAudit = function (P) {
     const e = []; for (const c of ensure(P).cos) { if (c.dead) continue; const f = c.fin[c.fin.length - 1];
       if (Math.abs(c.cash + c.ppe - c.debt - c.paidIn - c.retained) > 2) e.push(`${c.name}: 재무상태표 불일치 ${rnd(c.cash + c.ppe - c.debt - c.paidIn - c.retained)}`);
       if (Math.abs(c.own + c.inv.reduce((s, i) => s + i.sh, 0) + c.pub - c.shares) > 0) e.push(`${c.name}: 지분 합계 불일치`);
-      const row = c.mh[c.mh.length - 1], s = row ? Object.keys(row).reduce((x, k) => x + (k === 'm' ? 0 : row[k]), 0) : 1; if (row && Math.abs(s - 1) > 1e-6) e.push(`${c.name}: 점유율 합계 ${s}`);
+      const row = c.mkt.h[c.mkt.h.length - 1], s = row ? Object.keys(row).reduce((x, k) => x + (k === 'm' ? 0 : row[k]), 0) : 1; if (row && Math.abs(s - 1) > 1e-6) e.push(`${c.name}: 점유율 합계 ${s}`);
       if (f && f.units > f.cap + 1) e.push(`${c.name}: 판매량이 생산능력 초과`); for (const k of ['cash', 'ppe', 'debt', 'paidIn', 'retained', 'shares', 'own', 'B', 'cap']) if (!isFinite(c[k])) e.push(`${c.name}: ${k} 값 이상`); if (c.ppe < -1 || c.debt < -1 || c.own < 0) e.push(`${c.name}: 음수 잔액`); }
     return e;
   };
@@ -196,12 +245,12 @@
   /* ═════════ 연결 ═════════ */
   const adv0 = MM.advance;
   MM.advance = function (G) {
-    const { M, P } = G, B = ensure(P), lv0 = P.lv, res = adv0(G), out = [], d = M.day;
-    for (const c of B.cos) { if (c.dead) continue; if (c.listed) listedDay(G, c); if ((d - c.d0) % 21 === 0) month(G, c, out); }
+    const { M, P } = G; if (M.G !== G) inject(G); const B = ensure(P), W = world(P), lv0 = P.lv, res = adv0(G), out = [], d = M.day;
+    for (const k in W.mk) { const K = W.mk[k]; if ((d - K.d0) % 21 === 0 && d > K.d0) marketTick(G, K, out); }
     if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d, t: e.t, m: e.m, bid: e.bid }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; }
     res.lvUp = res.lvUp || P.lv > lv0; return res;
   };
-  const w0 = MM.wealth; MM.wealth = function (P, M) { const w = w0(P, M); w.biz = ensure(P).cos.reduce((s, c) => s + MM.bizMyValue(P, M, c), 0); w.total += w.biz; return w; };
-  const new0 = MM.newGame; MM.newGame = function (cfg) { const G = new0(cfg); ensure(G.P); return G; };
-  const res0 = MM.restore; MM.restore = function (json) { const G = res0(json); ensure(G.P); return G; };
+  const w0 = MM.wealth; MM.wealth = function (P, M) { const w = w0(P, M); w.biz = ensure(P).cos.reduce((s, c) => s + (c.owner === 'me' ? MM.bizMyValue(P, M, c) : 0), 0); w.total += w.biz; return w; };
+  const new0 = MM.newGame; MM.newGame = function (cfg) { const G = new0(cfg); inject(G); return G; };
+  const res0 = MM.restore; MM.restore = function (json) { const G = res0(json); inject(G); return G; };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -108,10 +108,10 @@
     { sym: 'BTX', ko: '비트엑스', p0: 58000000, beta: 1.0, sig: 0.03 }, { sym: 'ETX', ko: '이더엑스', p0: 3200000, beta: 1.2, sig: 0.025 },
     { sym: 'LUNE', ko: '루네', p0: 160000, beta: 1.5, sig: 0.04 }, { sym: 'PUPP', ko: '퍼피코인', p0: 320, beta: 1.8, sig: 0.06 }
   ];
-  MM.CLASSES = { stock: '주식', etf: 'ETF', bond: '채권', cmd: '원자재', fx: '외환', crypto: '암호화폐' };
-  MM.CLASS_TIER = { stock: 0, etf: 0, bond: 1, cmd: 1, fx: 1, crypto: 1 };
-  MM.FEES = { stock: [0.00015, 0.0018], etf: [0.00015, 0], bond: [0.0001, 0], cmd: [0.0005, 0], fx: [0.001, 0], crypto: [0.001, 0] };
-  MM.STEP = { stock: 1, etf: 1, bond: 1, cmd: 0.01, fx: 1, crypto: 0.0001 };
+  MM.CLASSES = { stock: '주식', etf: 'ETF', bond: '채권', cmd: '원자재', fx: '외환', crypto: '암호화폐', ipo: '신규 상장' };
+  MM.CLASS_TIER = { stock: 0, etf: 0, bond: 1, cmd: 1, fx: 1, crypto: 1, ipo: 0 };
+  MM.FEES = { stock: [0.00015, 0.0018], etf: [0.00015, 0], bond: [0.0001, 0], cmd: [0.0005, 0], fx: [0.001, 0], crypto: [0.001, 0], ipo: [0.00015, 0.0018] };
+  MM.STEP = { stock: 1, etf: 1, bond: 1, cmd: 0.01, fx: 1, crypto: 0.0001, ipo: 1 };
   MM.PHASES = [
     { key: 'recovery', ko: '회복' }, { key: 'expansion', ko: '확장' }, { key: 'overheat', ko: '과열' }, { key: 'slowdown', ko: '둔화' }, { key: 'recession', ko: '침체' }
   ];

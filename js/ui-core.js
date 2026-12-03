@@ -102,9 +102,10 @@
 
   /* ── 로고: 기업마다 고유 색과 도형 */
   const SHP = ['<rect x="2" y="2" width="20" height="20" rx="5"/>', '<circle cx="12" cy="12" r="10.5"/>', '<path d="M12 1.5l9.2 5.3v10.4L12 22.5l-9.2-5.3V6.8z"/>', '<path d="M12 1l11 11-11 11L1 12z"/>', '<path d="M12 1.5l9 3v7c0 5.5-3.8 9.4-9 11-5.2-1.6-9-5.5-9-11v-7z"/>', '<path d="M6 2.5h17l-5 19H1z"/>'];
-  const LG = {}, CG = { etf: 'layers', bond: 'landmark', cmd: 'mountain', fx: 'banknote', crypto: 'circle-dot' };
+  const LG = {}, CG = { etf: 'layers', bond: 'landmark', cmd: 'mountain', fx: 'banknote', crypto: 'circle-dot', ipo: 'factory' };
   UI.logo = function (sym, z) {
     z = z || 18; const key = sym + z; if (LG[key]) return LG[key]; const i = MM.COMPANIES.findIndex(c => c.sym === sym), a = S.M.assets[sym];
+    if (a && a.cls === 'ipo') return (LG[key] = `<span class="logo" style="width:${z}px;height:${z}px;border-radius:3px;background:${UI.PAL[(a.cid || 0) % UI.PAL.length]};display:inline-flex;align-items:center;justify-content:center;color:#0a0b10;font:700 ${Math.max(8, Math.round(z * 0.42))}px var(--fb)">${esc(sym.slice(0, 2))}</span>`);
     if (i < 0) return (LG[key] = `<span class="logo" style="width:${z}px;height:${z}px;border-radius:3px;background:var(--p3);display:inline-flex;align-items:center;justify-content:center;color:var(--t2)">${ic(CG[a ? a.cls : 'etf'], `width:${Math.round(z * 0.64)}px;height:${Math.round(z * 0.64)}px`)}</span>`);
     const d = MM.COMPANIES[i]; return (LG[key] = `<svg class="logo" width="${z}" height="${z}" viewBox="0 0 24 24"><g fill="${d.col}">${SHP[i % 6]}</g><text x="${i % 6 === 5 ? 12.4 : 12}" y="16.2" text-anchor="middle" style="font:700 ${i % 6 === 3 ? 9.5 : 11}px var(--fd);fill:#0a0b10">${sym[0]}${i % 6 === 3 ? '' : sym[1].toLowerCase()}</text></svg>`);
   };

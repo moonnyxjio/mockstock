@@ -18,6 +18,7 @@
 | `js/game.js` | 리서치, 성장, 커리어, 자동투자, 저장 |
 | `js/drama.js` | 라이벌 동향·승부, 결정의 순간, 루머와 제보 |
 | `js/biz.js` | 기업 경영 (창업, 제품 개발, 시장 경쟁, 재무, 투자 유치, 상장) |
+| `js/world.js` | 라이벌의 독립 창업·경영, 경제인 프로필, 경제 연대기 |
 | `js/ui-*.js`, `js/icons.js` | 8개 메뉴 화면 |
 
 차트는 TradingView Lightweight Charts(CDN), 아이콘은 Lucide를 사용합니다.
