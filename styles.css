@@ -173,3 +173,5 @@ main > .vw { animation: vin .22s ease-out; } @keyframes vin { from { opacity: 0;
 .srcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
 .srcs > div { padding: 8px 10px; border: 1px solid var(--line); background: var(--p2); border-radius: 3px; min-width: 0; }
 .lnk { cursor: pointer; } .lnk:hover { text-decoration: underline; }
+
+.ngrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px 6px; align-items: end; } .ngrid > * { min-width: 0; } .ngrid input.in { width: 100%; box-sizing: border-box; }

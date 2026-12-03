@@ -36,29 +36,34 @@
     const c = res.c; c.why = hot ? 'hot' : cold ? 'cold' : ''; MM.bizDevStart(G, c.id, { name: nm[0] + ' 1', delta: V.delta, budget: (mk.devBase / mk.devMon) * V.bud, risk: V.risk }); { const o = MM.bizOffer(G, c.id); if (o && !o.no) MM.bizRaise(G, c.id, V.vc ? 0.25 : 0.15); }
   }
   /* 라이벌 회사의 월간 경영: 플레이어가 쓰는 것과 같은 경영 행동을 성향에 맞춰 고른다 */
-  function manage(G, c) {
-    const { M, P } = G, V = MM.VENTURE[c.owner], mk = MK(c.mk), K = c.mkt, b0 = mk.devBase / mk.devMon, act = c.prods.filter(p => p.alive), rev = c.fin.length ? c.fin[c.fin.length - 1].rev : 0, U = K.size / 12 / K.pref;
-    if (!c.dev && act.length < 2 && act.every(p => p.Q - K.T < (c.rehab && !c.rehab.ok ? -6 : 3))) MM.bizDevStart(G, c.id, { name: c.name + ' ' + (c.pseq + 2), delta: V.delta, budget: b0 * V.bud, risk: V.risk });
-    if (c.dev && c.dev.st === 'done') MM.bizLaunch(G, c.id, Math.round(K.pref * V.price * (1 + 0.01 * (c.dev.Q - K.T))));
-    act.forEach(p => { if (act.length > 1 && p.Q - K.T < -14) MM.bizDiscontinue(G, c.id, p.id); });
+  /* o: 플레이어가 CEO에게 위임했을 때의 조건 — perm(허용한 일), minCash·maxSpend·maxDebt(한도), skill(CEO 역량 0~1). 라이벌은 o 없이 전부 스스로 한다 */
+  function manage(G, c, V, o) {
+    V = V || MM.VENTURE[c.owner]; const { M, P } = G, mk = MK(c.mk), K = c.mkt, b0 = mk.devBase / mk.devMon, act = c.prods.filter(p => p.alive), rev = c.fin.length ? c.fin[c.fin.length - 1].rev : 0, U = K.size / 12 / K.pref, done = [];
+    const LAG = { dev: 1, mktg: 1, capex: 1, hire: 1 }, can = k => !o || (!!o.perm[k] && !(o.lag && LAG[k])), R = o ? MM.rng(h32(M.seed, c.id, c.m, 'ceo')) : null, slip = s => { if (!o) return 1; const sd = s * (1 - o.skill); return Math.exp(R.n() * sd - (sd * sd) / 2); }, free = () => (o ? Math.max(0, c.cash - o.minCash) : Math.max(0, c.cash)), cap$ = x => (o ? Math.min(x, o.maxSpend) : x);
+    if (can('dev') && !c.dev && act.length < 2 && act.every(p => p.Q - K.T < (c.rehab && !c.rehab.ok ? -6 : 3)) && (!o || free() > b0 * 4)) { const r = MM.bizDevStart(G, c.id, { name: c.name + ' ' + (c.pseq + 2), delta: V.delta, budget: cap$(b0 * V.bud), risk: V.risk }); if (r.ok) done.push('신제품 개발 착수'); }
+    if (can('dev') && c.dev && c.dev.st === 'done') { const r = MM.bizLaunch(G, c.id, Math.round(K.pref * V.price * (1 + 0.01 * (c.dev.Q - K.T)) * slip(0.22))); if (r.ok) done.push(`「${c.prods[c.prods.length - 1].name}」 출시`); }
+    if (can('dev')) act.forEach(p => { if (act.length > 1 && p.Q - K.T < -14) { MM.bizDiscontinue(G, c.id, p.id); done.push(`「${p.name}」 단종`); } });
     const rh = c.rehab && !c.rehab.ok;                                   // 회생 중에는 돈 쓰는 일을 줄인다
-    MM.bizMktg(G, c.id, act.length ? (rh ? 0.5 : 1) * Math.min(Math.max(V.mk * MM.bizM0(c) * 0.3, rev * 0.06), Math.max(0, c.cash) * 0.08) : 0);
-    const want = act.reduce((s, p) => s + p.units, 0), pend = c.capQ.reduce((s, q) => s + q.u, 0), target = c.dev && c.dev.prog > 0.6 && c.cap + pend < U * 0.01 ? U * 0.01 : c.lost > 0.02 || want > c.cap * 0.85 ? (c.cap + pend) * 1.4 + U * 0.003 : 0;
-    if (target > c.cap + pend) { let u = Math.floor(target - c.cap - pend); const uc = MM.bizCapCost(c, M, 1000) / 1000; if (V.vc && u * uc > c.cash * 0.5) { const room = MM.bizLoanLimit(c) - c.debt; if (room > 1e7) MM.bizLoan(G, c.id, Math.min(room, u * uc)); } u = Math.min(u, Math.floor((c.cash * 0.5) / uc)); if (u > 0) MM.bizCapex(G, c.id, u); }
+    if (can('mktg')) { const mk0 = c.mktg, t = act.length ? (rh ? 0.5 : 1) * Math.min(Math.max(V.mk * MM.bizM0(c) * 0.3, rev * 0.06), free() * 0.08) * slip(0.5) : 0; MM.bizMktg(G, c.id, cap$(t)); if (o && Math.abs(c.mktg - mk0) > mk0 * 0.2 + 1e6) done.push(`마케팅비 월 ${big(c.mktg)}원`); }
+    const want = act.reduce((s, p) => s + p.units, 0), pend = c.capQ.reduce((s, q) => s + q.u, 0), target = (c.dev && c.dev.prog > 0.6 && c.cap + pend < U * 0.01 ? U * 0.01 : c.lost > 0.02 || want > c.cap * 0.85 ? (c.cap + pend) * 1.4 + U * 0.003 : 0) * slip(0.35);
+    if (can('capex') && target > c.cap + pend) { let u = Math.floor(target - c.cap - pend); const uc = MM.bizCapCost(c, M, 1000) / 1000; if (V.vc && can('debt') && u * uc > c.cash * 0.5) { const room = Math.min(MM.bizLoanLimit(c), o ? o.maxDebt : 1e18) - c.debt; if (room > 1e7) MM.bizLoan(G, c.id, Math.min(room, u * uc)); } u = Math.min(u, Math.floor((free() * 0.5) / uc)); if (u > 0 && MM.bizCapex(G, c.id, u).ok) done.push(`생산능력 +${u.toLocaleString(KO)}`); }
     const burn = c.fin.length >= 3 ? -(ttm(c, 'ni', 3) + ttm(c, 'dep', 3)) / 3 : b0;
     if (burn > 0 && c.cash < burn * 7) { const tight = c.cash < burn * 4, idle = MM.bizIdleCap(c); let got = false;
-      if (tight && !(c.lean > c.m) && c.st.launched) MM.bizLayoff(G, c.id);                                   // 긴축
-      if (tight && idle > c.cap * 0.3) MM.bizSellCap(G, c.id, Math.floor(idle * 0.7));                        // 남는 설비를 판다
-      if (!c.listed) { const o = V.vc || c.inv.filter(i => i.kind !== 'swap').length < 2 ? MM.bizOffer(G, c.id) : null; if (o && !o.no) got = MM.bizRaise(G, c.id, 0.2).ok; }
-      if (!got && V.lev) { const room = MM.bizLoanLimit(c) - c.debt; if (room > 1e7) got = MM.bizLoan(G, c.id, Math.min(room, burn * 8)).ok; }
-      if (!got && !c.listed) { const fin = MM.rivalFin(G, c.owner), amt = Math.round(Math.min(fin * 0.25, burn * 8, Math.max(0, (fin + c.put) * (0.3 + V.save) - c.put)) / 1e6) * 1e6; if (amt >= 1e6) got = MM.bizInject(G, c.id, amt).ok; }   // 금융자산을 헐어 넣는다 — 성향마다 한도가 다르다
-      if (!got && tight && !MM.bizDebtReCheck(c)) got = MM.bizDebtRe(G, c.id).ok;
-      if (!got && c.neg > 0 && V.fold && !c.listed) { const s = MM.bizSaleOffer(G, c.id); if (s && !s.no) { MM.bizSell(G, c.id); return; } } }   // 보수적인 성향은 회생에 매달리지 않고 판다
-    if (c.m % 6 === 1) for (const k of c.cands) if (!c.execs[k.role] && k.sal / 12 < Math.max(rev * 0.03, c.cash * 0.004)) MM.bizHire(G, c.id, k.id);
-    for (const role in c.execs) if (c.execs[role] && c.execs[role].ask) MM.bizRaiseSal(G, c.id, role);
-    if (!c.listed) { if (!c.ipo && MM.bizIpoCheck(c).ok) MM.bizIpoStart(G, c.id, 0.2, 0.1); else if (c.ipo && c.ipo.st === 'book') MM.bizIpoPrice(G, c.id, V.ipoM); }
-    if (V.div && c.m % 12 === 0 && c.retained > 0 && c.cash > c.retained * 0.6) MM.bizDividend(G, c.id, Math.floor(Math.min(c.retained, c.cash) * 0.3));
+      if (can('cut') && tight && !(c.lean > c.m) && c.st.launched && MM.bizLayoff(G, c.id).ok) done.push('인력 감축');                // 긴축
+      if (can('cut') && tight && idle > c.cap * 0.3 && MM.bizSellCap(G, c.id, Math.floor(idle * 0.7)).ok) done.push('남는 설비 매각');   // 남는 설비를 판다
+      if (can('raise') && !c.listed) { const f = V.vc || c.inv.filter(i => i.kind !== 'swap' && i.kind !== 'emp').length < 2 ? MM.bizOffer(G, c.id) : null; if (f && !f.no) { got = MM.bizRaise(G, c.id, 0.2).ok; if (got) done.push('투자 유치'); } }
+      if (!got && V.lev && can('debt')) { const room = Math.min(MM.bizLoanLimit(c), o ? o.maxDebt : 1e18) - c.debt; if (room > 1e7) { got = MM.bizLoan(G, c.id, Math.min(room, burn * 8)).ok; if (got) done.push('은행 대출'); } }
+      if (!o && !got && !c.listed) { const fin = MM.rivalFin(G, c.owner), amt = Math.round(Math.min(fin * 0.25, burn * 8, Math.max(0, (fin + c.put) * (0.3 + V.save) - c.put)) / 1e6) * 1e6; if (amt >= 1e6) got = MM.bizInject(G, c.id, amt).ok; }   // 금융자산을 헐어 넣는다 — 성향마다 한도가 다르다
+      if (!got && can('debt') && tight && !MM.bizDebtReCheck(c)) { got = MM.bizDebtRe(G, c.id).ok; if (got) done.push('채무 조정'); }
+      if (!o && !got && c.neg > 0 && V.fold && !c.listed) { const s = MM.bizSaleOffer(G, c.id); if (s && !s.no) { MM.bizSell(G, c.id); return done; } } }   // 보수적인 성향은 회생에 매달리지 않고 판다
+    if (can('hire') && MM.talFill) { const h = MM.talFill(G, c, Math.max(rev * 0.03, free() * 0.004) * 12); if (h.length) done.push(h.join(', ') + ' 영입'); }
+    if (can('hire')) for (const role in c.execs) if (c.execs[role] && c.execs[role].ask) { MM.bizRaiseSal(G, c.id, role); done.push(`${c.execs[role].name} 연봉 인상`); }
+    if (!o && !c.listed) { if (!c.ipo && MM.bizIpoCheck(c).ok) MM.bizIpoStart(G, c.id, 0.2, 0.1); else if (c.ipo && c.ipo.st === 'book') MM.bizIpoPrice(G, c.id, V.ipoM); }
+    if (can('div') && V.div && c.m % 12 === 0 && c.retained > 0 && c.cash > c.retained * 0.6 && (!o || c.cash * 0.7 > o.minCash)) { const r = MM.bizDividend(G, c.id, Math.floor(Math.min(c.retained, c.cash) * 0.3)); if (r.ok) done.push('배당'); }
+    if (o && can('debt') && c.debt > 0 && burn <= 0 && free() > c.debt * 0.5 && MM.bizLoan(G, c.id, -Math.min(c.debt, free() * 0.3)).ok) done.push('대출 상환');
+    return done;
   }
+  MM.manageCo = manage;
 
   /* ═════════ 사건 → 동향 피드·연대기·알림 ═════════ */
   function digest(G, out) {
