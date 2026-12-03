@@ -16,7 +16,7 @@
     cmdty: { mks: ['food', 'batt'], p: 0.06, minY: 4, price: 0.95, delta: 3, risk: 'safe', bud: 1, vc: 1, mk: 0.6, ipoM: 1, cos: [['하베스트', 'HRVT'], ['현우에너지', 'HWEN']], ko: '원가를 아는 사업만 한다', q: { found: '원가는 내가 제일 잘 알아. 직접 만든다!', ipo: '공장 굴뚝에서 나온 돈이 진짜 돈이지. 상장했다!', bust: '원자재 값이 날 배신했어. 접는다.' } }
   };
   const W_ = P => MM.world(P), cosOf = (P, k) => MM.ensureBiz(P).cos.filter(c => c.owner === k), live = (P, k) => cosOf(P, k).filter(c => !c.dead);
-  const chron = (P, d, w, m, t) => { const W = W_(P); W.chron.push({ d, w, m, t: t || '' }); if (W.chron.length > 260) W.chron.shift(); };
+  const chron = (P, d, w, m, t, eid) => { const W = W_(P); W.chron.push({ d, w, m, t: t || '', eid: eid || null }); if (W.chron.length > 260) W.chron.shift(); };
   const feed = (P, f) => { P.feed.push(f); if (P.feed.length > 80) P.feed = P.feed.slice(-80); };
 
   /* 라이벌의 개인 순자산 = 금융자산(사업에 넣은 돈 제외) + 보유 회사 지분 가치 */
@@ -54,22 +54,23 @@
 
   /* ═════════ 사건 → 동향 피드·연대기·알림 ═════════ */
   function digest(G, out) {
-    const { M, P } = G, evs = G.wev || []; G.wev = []; const B = MM.ensureBiz(P);
+    const { M, P } = G, W0 = W_(P), evs = W0.wev || []; W0.wev = []; const B = MM.ensureBiz(P);
     for (const e of evs) { const c = B.cos.find(x => x.id === e.cid); if (!c) continue; const mk = MK(c.mk), me = e.owner === 'me', r = me ? null : M.rivals.find(x => x.k === e.owner), who = me ? '내 회사' : `${r.ko}의`, clash = !me && B.cos.some(x => x.owner === 'me' && !x.dead && x.mk === c.mk);
-      const txt = { found: `${who} ${c.name} 설립 — ${mk.ko}`, launch: `${who} ${c.name}, 첫 제품 「${e.name}」 출시`, profit1: `${who} ${c.name} 첫 분기 흑자`, raise: `${who} ${c.name}, ${big(e.amt)}원 투자 유치 (투자 전 가치 ${big(e.pre)}원)`, ipo: `${who} ${c.name}(${c.tick}) 상장 — 공모가 ${Math.round(e.px).toLocaleString(KO)}원, 경쟁률 ${(e.ratio || 0).toFixed(1)} 대 1`, bust: `${who} ${c.name} 부도`, close: `${who} ${c.name} 청산` }[e.type]; if (!txt) continue;
-      if (me) { if (e.type !== 'raise' || !c._r1) chron(P, e.d, 'me', txt.replace('내 회사 ', ''), e.type); if (e.type === 'raise') c._r1 = 1; continue; }
-      if (e.type !== 'profit1') feed(P, { d: e.d, k: e.owner, t: 'v' + e.type, cid: c.id, m: txt.replace(who + ' ', '') });
-      if (['found', 'ipo', 'bust', 'close'].includes(e.type)) chron(P, e.d, 'world', txt, e.type);
+      const txt = { found: `${who} ${c.name} 설립 — ${mk.ko}`, launch: `${who} ${c.name}, 첫 제품 「${e.name}」 출시`, profit1: `${who} ${c.name} 첫 분기 흑자`, raise: `${who} ${c.name}, ${big(e.amt)}원 투자 유치 (투자 전 가치 ${big(e.pre)}원)`, ipo: `${who} ${c.name}(${c.tick}) 상장 — 공모가 ${Math.round(e.px).toLocaleString(KO)}원, 경쟁률 ${(e.ratio || 0).toFixed(1)} 대 1`, bust: `${who} ${c.name} 부도`, close: `${who} ${c.name} 청산`, dev: `${who} ${c.name}, 신제품 「${e.name}」 개발 ${e.res === '실패' ? '실패' : '완료 — ' + e.res}`, div: `${who} ${c.name}, ${big(e.amt)}원 배당 결정`, fo: `${who} ${c.name} 유상증자 — ${big(e.amt)}원 조달`, price: `${who} ${c.name}, 「${e.name}」 가격 ${e.to < e.from ? '인하' : '인상'} (${e.to < e.from ? '−' : '+'}${Math.abs((e.to / e.from - 1) * 100).toFixed(0)}%)`, exec: `${who} ${c.name}, ${e.role} ${e.name} 퇴사`, ipofail: `${who} ${c.name} 공모 연기 — 수요예측 경쟁률 ${(e.ratio || 0).toFixed(2)} 대 1` }[e.type]; if (!txt) continue;
+      const nw = MM.corpNewsAdd ? MM.corpNewsAdd(G, c, e, txt) : null, eid = nw ? nw.id : null; if (['dev', 'div', 'fo', 'ipofail', 'price', 'exec'].includes(e.type)) continue;        // 기사만 남기는 사건
+      if (me) { if (e.type !== 'raise' || !c._r1) chron(P, e.d, 'me', txt.replace('내 회사 ', ''), e.type, eid); if (e.type === 'raise') c._r1 = 1; continue; }
+      if (e.type !== 'profit1') feed(P, { d: e.d, k: e.owner, t: 'v' + e.type, cid: c.id, eid, m: txt.replace(who + ' ', '') });
+      if (['found', 'ipo', 'bust', 'close'].includes(e.type)) chron(P, e.d, 'world', txt, e.type, eid);
       const R = (W_(P).rv[e.owner] = W_(P).rv[e.owner] || { found: 0, ipo: 0, fail: 0 }); if (e.type === 'found') R.found++; else if (e.type === 'ipo') R.ipo++; else if (e.type === 'bust' || e.type === 'close') R.fail++;
-      if (e.type === 'ipo') out.push({ t: 'gold', k: 'world', sym: c.tick, m: `${txt} — MARKET의 「신규 상장」에서 거래할 수 있습니다` });
-      else if (clash && (e.type === 'found' || e.type === 'launch')) out.push({ t: 'bad', k: 'world', pause: 1, m: `${txt} — 내 회사와 같은 시장입니다` });
-      else if (e.type === 'found' || e.type === 'bust') out.push({ t: '', k: 'world', m: txt });
+      if (e.type === 'ipo') out.push({ t: 'gold', k: 'world', sym: c.tick, nid: eid, m: `${txt} — MARKET의 「신규 상장」에서 거래할 수 있습니다` });
+      else if (clash && (e.type === 'found' || e.type === 'launch')) out.push({ t: 'bad', k: 'world', pause: 1, nid: eid, m: `${txt} — 내 회사와 같은 시장입니다` });
+      else if (e.type === 'found' || e.type === 'bust') out.push({ t: '', k: 'world', nid: eid, m: txt });
     }
   }
   const feed0 = MM.feedLine;
   MM.feedLine = function (M, f) {
     if (f.t[0] !== 'v' || !f.cid) return feed0(M, f); const r = M.rivals.find(x => x.k === f.k), V = MM.VENTURE[f.k], ty = f.t.slice(1);
-    return { r, ps: MM.PERSONA[f.k], text: f.m, quote: ty === 'found' ? V.q.found : ty === 'ipo' ? V.q.ipo : ty === 'bust' || ty === 'close' ? V.q.bust : ty === 'raise' ? '돈은 수단입니다. 이제 속도를 냅니다.' : '드디어 시장에 내놓습니다. 평가는 고객이 하겠지요.', tone: ty === 'ipo' ? 'gold' : ty === 'bust' || ty === 'close' ? 'dn' : 'acc', sym: null, nid: null, cid: f.cid };
+    return { r, ps: MM.PERSONA[f.k], text: f.m, quote: ty === 'found' ? V.q.found : ty === 'ipo' ? V.q.ipo : ty === 'bust' || ty === 'close' ? V.q.bust : ty === 'raise' ? '돈은 수단입니다. 이제 속도를 냅니다.' : '드디어 시장에 내놓습니다. 평가는 고객이 하겠지요.', tone: ty === 'ipo' ? 'gold' : ty === 'bust' || ty === 'close' ? 'dn' : 'acc', sym: null, nid: f.eid || null, cid: f.cid };
   };
 
   /* ═════════ 경제인 프로필 ═════════ */
@@ -91,7 +92,7 @@
       else if (e.k === 'ach' || e.k === 'tier') chron(P, d, 'me', e.m.replace(/ \(\+\d+ XP\)/, ''), e.k); else if (e.k === 'duel' && e.t === 'gold') chron(P, d, 'me', e.m, 'duel'); }
     const ix = M.idx.ALL.c, hi = Math.max(...ix.slice(-252)), dd = ix[ix.length - 1] / hi - 1; if (!W.bear && dd <= -0.2) { W.bear = d; chron(P, d, 'world', `종합지수, 1년 고점 대비 ${Math.abs(dd * 100).toFixed(0)}% 하락 — 약세장`, 'bear'); } else if (W.bear && dd > -0.02 && d - W.bear > 60) { chron(P, d, 'world', `종합지수 전고점 회복 — 약세장 ${Math.round((d - W.bear) / 21)}개월 만에 종료`, 'bull'); W.bear = 0; }
     if (k === 1) chron(P, d, 'me', `투자 시작 — 원금 ${big(P.cap)}원`, 'start');
-    if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d, t: e.t, m: e.m, sym: e.sym || null }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; }
+    if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d, t: e.t, m: e.m, sym: e.nid ? null : e.sym || null, nid: e.nid || null }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; }
     return res;
   };
   /* 무결성: 라이벌의 인출 기록과 회사 장부 */
