@@ -24,4 +24,4 @@
 
 차트는 TradingView Lightweight Charts(CDN), 아이콘은 Lucide를 사용합니다.
 
-설계 문서: [역방향 시장 연결 설계](docs/reverse-link-design.md)
+문서: [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)

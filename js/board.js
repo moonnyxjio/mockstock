@@ -18,17 +18,26 @@
   const raiseAt = (G, c, pre, pct, by) => { const n = Math.floor((c.shares * pct) / (1 - pct)), amt = rnd((pre * pct) / (1 - pct)); c.shares += n; c.inv.push({ name: by, sh: n, d: G.M.day, amt }); c.cash += amt; c.paidIn += amt; c.lastRound = c.m; c.mark = pre + amt; MM.bizEmit(G, c, 'raise', { amt, pre }); return `${big(amt)}원 유치 — 내 지분 ${pc(MM.bizStake(c), 1)}`; };
   function ctx(G, c) {
     const { M, P } = G, K = c.mkt, mk = MK(c.mk), ps = act(c), tp = ps.slice().sort((a, b) => b.rev - a.rev)[0] || null, f = c.fin[c.fin.length - 1], burn = c.fin.length >= 3 ? -(ttm(c, 'ni', 3) + ttm(c, 'dep', 3)) / 3 : 0;
-    return { K, mk, ps, tp, f, share: f ? f.share : 0, margin: tp && tp.uc ? (tp.price - tp.uc) / tp.price - mk.sga : 0, burn, run: burn > 0 ? c.cash / burn : 99, runTxt: burn > 0 ? `약 ${(c.cash / burn).toFixed(1)}개월 치` : '현금 창출 중', b0: mk.devBase / mk.devMon, m0: MM.bizM0(c), U: K.size / 12 / K.pref, dev: c.dev && c.dev.st === 'run' ? c.dev : null, me: MM.availCash(P, M) };
+    return { K, mk, ps, tp, f, share: f ? f.share : 0, margin: tp && tp.uc ? (tp.price - tp.uc) / tp.price - mk.sga : 0, burn, run: burn > 0 ? c.cash / burn : 99, runTxt: burn > 0 ? `약 ${(c.cash / burn).toFixed(1)}개월 치` : '현금 창출 중', b0: mk.devBase / mk.devMon, m0: MM.bizM0(c), U: K.size / 12 / K.pref, dev: c.dev && c.dev.st === 'run' ? c.dev : null, me: MM.availCash(P, M), stg: MM.coStage(c), idle: MM.bizIdleCap(c) };
   }
   /* on: 발생 조건(회사 상태) → 상황 값 s. o: [선택지, 설명, 실행, 불가 사유] */
   const CARDS = {
-    cashlow: { cd: 6, urg: '긴급', on: (G, c, x) => (x.run < 4 && x.burn > 0 ? { burn: x.burn } : null), title: c => `${c.name} 현금 고갈 임박 — 어디서 돈을 구할 것인가`,
+    cashlow: { cd: 6, urg: '긴급', on: (G, c, x) => (x.run < 4 && x.burn > 0 && !(c.rehab && !c.rehab.ok) ? { burn: x.burn } : null), title: c => `${c.name} 현금 고갈 임박 — 어디서 돈을 구할 것인가`,
       body: (c, x) => `법인 현금 ${big(c.cash)}원, 매달 약 ${big(x.burn)}원이 나갑니다(${x.runTxt}). 석 달 연속 현금이 바닥나면 부도입니다. 출자는 내 돈을 더 묶고, 대출은 이자를, 투자 유치는 지분을, 긴축은 성장을 내줍니다.`,
       o: [['내 돈을 더 넣는다', (c, x) => `투자 계좌에서 ${big(x.burn * 6)}원 추가 출자`, (G, c, x) => MM.bizInject(G, c.id, rnd(x.burn * 6 / 1e6) * 1e6).msg, (c, x) => (c.listed ? '상장사는 출자 대신 유상증자' : x.me < x.burn * 6 ? '투자 계좌 현금 부족' : '')],
         ['은행에서 빌린다', c => `한도 ${big(Math.max(0, MM.bizLoanLimit(c) - c.debt))}원까지 대출`, (G, c) => MM.bizLoan(G, c.id, MM.bizLoanLimit(c) - c.debt).msg, c => (MM.bizLoanLimit(c) - c.debt < 1e6 ? '대출 한도 없음' : '')],
         ['지분을 팔아 투자받는다', () => '이번 분기 조건으로 지분 20% 유치', (G, c) => MM.bizRaise(G, c.id, 0.2).msg, (c, x, G) => { const o = MM.bizOffer(G, c.id); return !o || o.no ? (o ? o.no : '불가') : ''; }],
-        ['허리띠를 졸라맨다', () => '마케팅비 절반, 개발비 40% 삭감', (G, c) => { c.mktg = rnd(c.mktg * 0.5); if (c.dev && c.dev.st === 'run') c.dev.budget = rnd(c.dev.budget * 0.6); return '마케팅비와 개발비를 줄였습니다'; }],
+        ['구조조정에 들어간다', (c, x) => `인력 감축(12개월 운영비 −25%) · 마케팅비 절반${x.idle > c.cap * 0.3 ? ' · 남는 설비 매각' : ''}`, (G, c, x) => { const r = MM.bizLayoff(G, c.id); c.mktg = rnd(c.mktg * 0.5); if (x.idle > c.cap * 0.3) MM.bizSellCap(G, c.id, Math.floor(x.idle * 0.7)); return r.ok ? r.msg : '마케팅비를 줄였습니다 (' + r.msg + ')'; }],
         ['이대로 버틴다', () => '아무것도 바꾸지 않는다', () => '']], def: 4 },
+    rehabplan: { cd: 1, urg: '긴급', on: (G, c) => (c.rehab && !c.rehab.ok && !c.rehab.card ? (c.rehab.card = 1, {}) : null), title: c => `${c.name} 회생 절차 — 어떻게 살릴 것인가`,
+      body: (c, x) => `채권단이 빚 일부를 주식으로 바꾸고 운영자금을 댔습니다. 내 지분은 ${pc(MM.bizStake(c), 1)}로 줄었고, 1년 안에 영업에서 현금을 벌지 못하면 청산입니다. 지금 매출은 월 ${big(x.f ? x.f.rev : 0)}원, 점유율 ${pc(x.share, 1)}입니다. 살려내면 줄어든 지분으로도 다시 키울 수 있고, 지금 팔면 헐값이지만 확실한 돈입니다.`,
+      o: [['회생 계획대로 버틴다', () => '긴축 운영 12개월 — 제품과 개발은 유지', () => '회생 계획대로 갑니다'],
+        ['주력 하나만 남긴다', (c, x) => `개발 중단${x.ps.length > 1 ? ' · 주력 외 제품 단종' : ''}${x.idle > 0 ? ' · 남는 설비 매각' : ''}`, (G, c, x) => { if (c.dev && c.dev.st === 'run') MM.bizScrap(G, c.id); x.ps.filter(p => p !== x.tp).forEach(p => MM.bizDiscontinue(G, c.id, p.id)); if (x.idle > 0) MM.bizSellCap(G, c.id, Math.floor(x.idle * 0.8)); return '주력 제품에 집중합니다'; }],
+        ['회사를 판다', (c, x, s, G) => { const o = MM.bizSaleOffer(G, c.id); return o && !o.no ? `${o.by}에 ${big(o.price)}원 — 내 몫 ${big(o.mine)}원` : '헐값 매각'; }, (G, c) => MM.bizSell(G, c.id).msg, (c, x, G) => { const o = MM.bizSaleOffer(G, c.id); return !o || o.no ? (o ? o.no : '불가') : ''; }],
+        ['스스로 청산한다', () => '남은 재산을 나누고 끝낸다', (G, c) => MM.bizClose(G, c.id).msg, c => (c.listed ? '상장사는 청산할 수 없습니다' : '')]], def: 0 },
+    debtre: { cd: 12, urg: '긴급', on: (G, c) => (c.debt > 0 && !MM.bizDebtReCheck(c) && c.fin.length >= 6 ? {} : null), title: c => `${c.name} 이자 부담 — 은행과 다시 협상할 것인가`,
+      body: (c, x) => `차입금 ${big(c.debt)}원의 이자를 영업이익으로 감당하지 못하고 있습니다. 법인 현금 ${big(c.cash)}원(${x.runTxt}). 은행은 빚의 30%를 주식으로 바꿔 줄 수 있지만 지분을 내줘야 하고 2년 동안 새 대출이 막힙니다.`,
+      o: [['채무 조정을 받아들인다', c => `차입금 −${big(c.debt * 0.3)}원 · 지분 일부를 은행에`, (G, c) => MM.bizDebtRe(G, c.id).msg], ['남는 설비를 팔아 갚는다', (c, x) => `유휴 설비 ${x.idle.toLocaleString(KO)} 매각(장부가의 절반)`, (G, c, x) => { const r = MM.bizSellCap(G, c.id, x.idle); if (r.ok) MM.bizLoan(G, c.id, -Math.min(c.debt, Math.max(0, c.cash) * 0.5)); return r.msg; }, (c, x) => (x.idle > 0 ? '' : '남는 설비 없음')], ['이대로 간다', () => '이익이 돌아오길 기다린다', () => '']], def: 2 },
     execraise: { cd: 3, urg: '긴급', on: (G, c, x, ev) => { const e = ev.find(b => b.type === 'ask' && b.cid === c.id); return e && c.execs[e.role] && c.execs[e.role].ask ? { role: e.role } : null; }, title: (c, x, s) => `${c.execs[s.role].name} ${MM.BIZ_ROLES[s.role].ko}의 연봉 인상 요구`,
       body: (c, x, s) => { const e = c.execs[s.role]; return `${MM.BIZ_ROLES[s.role].ko} ${e.name}(능력 ${e.ab}, 재직 ${e.q}분기)이 연봉을 ${big(e.sal)}원에서 ${big(e.ask)}원으로 올려 달라고 합니다. 거절한다고 당장 떠나지는 않지만, 다음 분기까지 답이 없으면 회사를 나가고, 야심이 큰 사람이라면 경쟁사를 차릴 수도 있습니다.`; },
       o: [['요구를 받아들인다', (c, x, s) => `연봉 ${big(c.execs[s.role].ask)}원`, (G, c, x, s) => MM.bizRaiseSal(G, c.id, s.role).msg],
@@ -81,17 +90,25 @@
     npcissue: { cd: 12, urg: '운영', on: (G, c, x, ev) => { const e = ev.find(b => b.type === 'npcissue' && b.mk === c.mk); return e && x.tp ? { nm: e.name } : null; }, title: (c, x, s) => `경쟁사 ${s.nm}의 악재 — 기회로 쓸 것인가`,
       body: (c, x, s) => `MARKET에 상장된 경쟁사 ${s.nm}에 악재가 터져 브랜드가 흔들립니다. ${c.name}의 브랜드는 ${c.B.toFixed(0)}, 점유율은 ${pc(x.share, 1)}입니다.`,
       o: [['비교 광고로 고객을 데려온다', (c, x) => `일회성 ${big(x.m0 * 0.6)}원 — 브랜드 +6, 인지도 +5%p`, (G, c, x) => { spend(c, x.m0 * 0.6); c.B = Math.min(100, c.B + 6); x.ps.forEach(p => (p.reach = Math.min(1, p.reach + 0.05))); return '비교 광고를 집행했습니다'; }, (c, x) => (c.cash < x.m0 * 0.6 ? '법인 현금 부족' : '')], ['가격을 올린다', () => '전 제품 가격 +5%', (G, c) => (price(c, 1.05), '가격을 5% 올렸습니다')], ['조용히 둔다', () => '남의 불행에 기대지 않는다', () => '']], def: 2 },
+    acq: { cd: 18, urg: '전략', on: (G, c, x) => { if (c.listed || x.stg.k === 'startup' || (c.rehab && !c.rehab.ok) || !x.R.chance(0.06)) return null; const o = MM.bizSaleOffer(G, c.id); return o && !o.no && !o.sick ? { by: o.by } : null; }, title: (c, x, s) => `${s.by}의 인수 제안`,
+      body: (c, x, s, G) => { const o = MM.bizSaleOffer(G, c.id); return `경쟁사 ${s.by}이(가) ${c.name}을(를) 통째로 사겠다고 합니다. 제시 가격 ${big(o.price)}원 — 내 지분 ${pc(MM.bizStake(c), 1)}의 몫은 수수료를 떼고 ${big(o.mine)}원이며 바로 투자 계좌로 들어옵니다. 팔면 회사는 내 손을 떠나고, 계속 키우면 더 큰 가치가 될 수도 아닐 수도 있습니다.`; },
+      o: [['제안을 받아들인다', (c, x, s, G) => `내 몫 ${big(MM.bizSaleOffer(G, c.id).mine)}원 회수`, (G, c) => MM.bizSell(G, c.id).msg], ['값을 15% 더 부른다', () => '성사 가능성 40% — 결렬되면 제안은 사라진다', (G, c, x) => (x.R.chance(0.4) ? MM.bizSell(G, c.id, 1.15).msg : '상대가 제안을 거뒀습니다')], ['거절한다', () => '내 회사는 내가 키운다', () => '']], def: 2 },
+    saturate: { cd: 18, urg: '전략', on: (G, c, x) => (x.stg.k === 'leader' && x.share >= 0.25 && c.fin.length >= 24 && ttm(c, 'rev') < ttm(c, 'rev', 12, 12) * 1.08 ? {} : null), title: (c, x) => `${x.mk.ko} 시장의 1위 — 다음 성장은 어디서 오는가`,
+      body: (c, x) => `${c.name}의 점유율은 ${pc(x.share, 1)}이고 매출 성장은 연 ${pc(ttm(c, 'rev') / ttm(c, 'rev', 12, 12) - 1)}로 느려졌습니다. 지금 시장에서 더 빼앗아 올 몫은 많지 않습니다. 시장 수준을 크게 뛰어넘는 제품은 시장 자체를 넓히지만 비싸고 실패할 수 있습니다. 법인 현금 ${big(c.cash)}원.`,
+      o: [['시장을 넓힐 혁신 제품에 건다', (c, x) => `목표 품질 +10 · 공격적 개발 · 월 ${big(x.b0 * 1.5)}원`, (G, c, x) => MM.bizDevStart(G, c.id, { name: c.name + ' X' + (c.pseq + 1), delta: 10, budget: x.b0 * 1.5, risk: 'bold' }).msg, c => (c.dev ? '이미 개발 중' : c.prods.filter(p => p.alive).length >= 3 ? '제품 수 한도' : '')],
+        ['가격을 올려 수익을 거둔다', () => '전 제품 가격 +6%', (G, c) => (price(c, 1.06), '가격을 6% 올렸습니다')], ['번 돈을 주주에게 돌려준다', c => `이익잉여금의 20% 배당 — 총 ${big(Math.max(0, Math.min(c.retained, c.cash)) * 0.2)}원`, (G, c) => MM.bizDividend(G, c.id, Math.floor(Math.min(c.retained, c.cash) * 0.2)).msg, c => (c.retained > 0 && c.cash > 0 ? '' : '배당할 이익 없음')],
+        ['조직을 가볍게 한다', () => '인력 감축 — 12개월 운영비 −25%', (G, c) => MM.bizLayoff(G, c.id).msg, c => (c.lean > c.m ? '이미 긴축 중' : '')], ['지금 방식을 유지한다', () => '', () => '']], def: 4 },
     divask: { cd: 12, urg: '운영', on: (G, c, x) => (c.listed && c.m % 12 === 0 && c.retained > 0 && x.burn <= 0 && c.cash > c.retained * 0.5 && c.m - c.lastDiv >= 3 ? { amt: Math.floor(Math.min(c.retained, c.cash) * 0.3) } : null), title: c => `기관투자자, ${c.name}에 배당 확대 요구`,
       body: (c, x, s) => `이익잉여금 ${big(c.retained)}원, 현금 ${big(c.cash)}원을 쌓아 둔 ${c.name}에 기관투자자들이 배당을 요구합니다. 배당하면 내 몫(지분 ${pc(MM.bizStake(c), 1)})은 세후 현금으로 들어오지만 회사의 투자 여력은 줄어듭니다. 거절하면 주가가 실망으로 내립니다.`,
       o: [['요구대로 배당한다', (c, x, s) => `총 ${big(s.amt)}원`, (G, c, x, s) => MM.bizDividend(G, c.id, s.amt).msg], ['절반만 배당한다', (c, x, s) => `총 ${big(s.amt / 2)}원`, (G, c, x, s) => MM.bizDividend(G, c.id, Math.floor(s.amt / 2)).msg],
         ['성장 투자를 이유로 거절한다', () => '주가 −3%', (G, c) => { const dy = W_(G.P).dyn[c.tick], a = G.M.assets[c.tick]; if (dy && a) { dy.last = a.last = c.listed.last = Math.max(1, rnd(dy.last * 0.97)); dy.c[dy.c.length - 1] = dy.last; dy.l[dy.l.length - 1] = Math.min(dy.l[dy.l.length - 1], dy.last); } return '배당을 거절했습니다 — 주가가 내렸습니다'; }]], def: 2 }
   };
-  const ORDER = ['cashlow', 'execraise', 'defect', 'pricecut', 'rivalenter', 'devmore', 'rivaltech', 'demand', 'vcoffer', 'bigorder', 'decline', 'poach', 'npcissue', 'divask'];
-  function build(G, c, k, s, x) { const C = CARDS[k]; return { id: ++G.P.decSeq, k: 'b_' + k, bk: k, biz: c.id, d: G.M.day, def: C.def, urg: C.urg, due: 1e9, s, title: C.title(c, x, s), body: C.body(c, x, s), opts: C.o.map(o => ({ ko: o[0], d: o[1](c, x, s), dis: o[3] ? o[3](c, x, G) : '' })) }; }
+  const ORDER = ['rehabplan', 'cashlow', 'debtre', 'execraise', 'defect', 'pricecut', 'rivalenter', 'devmore', 'rivaltech', 'demand', 'vcoffer', 'bigorder', 'decline', 'poach', 'acq', 'saturate', 'npcissue', 'divask'];
+  function build(G, c, k, s, x) { const C = CARDS[k]; return { id: ++G.P.decSeq, k: 'b_' + k, bk: k, biz: c.id, d: G.M.day, def: C.def, urg: C.urg, due: 1e9, s, stg: x.stg.ko, title: C.title(c, x, s), body: C.body(c, x, s, G), opts: C.o.map(o => ({ ko: o[0], d: o[1](c, x, s, G), dis: o[3] ? o[3](c, x, G) : '' })) }; }
   function trigger(G, evs) {
     const { M, P } = G; if (P.pend) return null;
     for (const c of MM.ensureBiz(P).cos) { if (c.owner !== 'me' || c.dead || c.m < 2 || (c.bLast != null && c.m - c.bLast < 2)) continue; c.bcd = c.bcd || {}; const x = ctx(G, c); x.R = MM.rng(h32(M.seed, c.id, c.m, 'board'));
-      for (const k of ORDER) { const C = CARDS[k]; if (c.bcd[k] != null && c.m - c.bcd[k] < C.cd) continue; const s = C.on(G, c, x, evs); if (!s) continue; return build(G, c, k, s, x); } }
+      for (const k of ORDER) { const C = CARDS[k]; if (c.bcd[k] != null && c.m - c.bcd[k] < C.cd / MM.bizRules(P).evt) continue; const s = C.on(G, c, x, evs); if (!s) continue; return build(G, c, k, s, x); } }
     return null;
   }
   const snapOf = (G, c) => { const f = c.fin[c.fin.length - 1]; return { rev: f ? f.rev : 0, ni: f ? f.ni : 0, share: f ? f.share : 0, cash: c.cash, val: MM.bizValue(G.P, G.M, c) }; };
@@ -101,7 +118,7 @@
     if (!c || c.dead) { P.pend = null; return { ok: true, msg: '회사가 이미 정리됐습니다', msgs: [], out: [] }; } if (!D.opts[i] || D.opts[i].dis) return { ok: false, msg: D.opts[i] ? D.opts[i].dis : '선택지가 없습니다.' };
     const x = ctx(G, c); x.R = MM.rng(h32(M.seed, c.id, D.id, 'pick', i)); const base = snapOf(G, c), pr0 = x.ps.map(p => p.price), ex0 = Object.keys(c.execs).map(r => c.execs[r]), msg = C.o[i][2](G, c, x, D.s) || '';
     x.ps.forEach((p, j) => { if (Math.abs(p.price / pr0[j] - 1) >= 0.05) MM.bizEmit(G, c, 'price', { name: p.name, from: pr0[j], to: p.price }); }); Object.keys(c.execs).forEach((r, j) => { if (ex0[j] && !c.execs[r]) MM.bizEmit(G, c, 'exec', { name: ex0[j].name, role: MM.BIZ_ROLES[r].ko }); });
-    c.bcd = c.bcd || {}; c.bcd[D.bk] = c.m; c.bLast = c.m; c.log.push({ d: M.day, t: 'gold', m: `경영 결정 — ${D.title}: ${D.opts[i].ko}` }); if (c.log.length > 60) c.log.shift();
+    if (c.dead) c.flaw = null; c.bcd = c.bcd || {}; c.bcd[D.bk] = c.m; c.bLast = c.m; c.log.push({ d: M.day, t: 'gold', m: `경영 결정 — ${D.title}: ${D.opts[i].ko}` }); if (c.log.length > 60) c.log.shift();
     P.decs.push({ id: D.id, k: D.k, biz: c.id, cname: c.name, d: D.d, sym: null, title: D.title, body: D.body, urg: D.urg, opts: D.opts.map(o => o.ko), pick: i, due: 1e9, res: null, base, track: [], m0: c.m, note: msg }); if (P.decs.length > 40) P.decs.shift();
     P.decLast = M.day; P.pend = null; return { ok: true, msg: `결정: ${D.opts[i].ko}`, msgs: msg ? [msg] : [], out: [] };
   };

@@ -146,7 +146,7 @@
   /* 결정의 순간: 선택해야 시간이 다시 흐른다 */
   UI.decision = function () {
     const D = S.P.pend, M = S.M; if (!D) return; const a = D.sym ? M.assets[D.sym] : null;
-    const bz = !!D.biz; UI.modal(`<h3><span class="chip gold">${bz ? '경영 결정' : '결정의 순간'}</span>${bz ? ` <span class="chip ${D.urg === '긴급' ? 'up' : D.urg === '전략' ? 'acc' : ''}">${D.urg}</span>` : ''} ${esc(D.title)}</h3><div class="b"><div style="line-height:1.7">${esc(D.body)}</div>${a ? `<div style="display:flex;gap:8px;align-items:center">${UI.logo(D.sym, 20)}<b>${a.ko}</b><span class="num">${F.px(a, a.last)}</span>${UI.chg(UI.dchg(a))}${UI.spark(a.c.slice(-60), 90, 20)}</div>` : ''}
+    const bz = !!D.biz; UI.modal(`<h3><span class="chip gold">${bz ? '경영 결정' : '결정의 순간'}</span>${bz ? ` <span class="chip ${D.urg === '긴급' ? 'up' : D.urg === '전략' ? 'acc' : ''}">${D.urg}</span>${D.stg ? ` <span class="chip">${D.stg}</span>` : ''}` : ''} ${esc(D.title)}</h3><div class="b"><div style="line-height:1.7">${esc(D.body)}</div>${a ? `<div style="display:flex;gap:8px;align-items:center">${UI.logo(D.sym, 20)}<b>${a.ko}</b><span class="num">${F.px(a, a.last)}</span>${UI.chg(UI.dchg(a))}${UI.spark(a.c.slice(-60), 90, 20)}</div>` : ''}
       <div class="decs">${D.opts.map((o, i) => `<button class="dec" data-act="decide" data-i="${i}" ${o.dis ? 'disabled' : ''}><b>${esc(o.ko)}</b><small>${esc(o.dis || o.d)}</small></button>`).join('')}</div>
       <div class="t3" style="font-size:11px;line-height:1.55">${bz ? '선택은 곧바로 회사의 가격·품질·현금·지분에 반영됩니다. 1·3·6개월 뒤 회사에 실제로 일어난 일을 결정 기록에 남깁니다. 정답이 정해진 선택지는 없습니다 — 같은 선택도 회사의 현금과 시장 상황에 따라 결과가 달라집니다. 선택하기 전에는 시간이 흐르지 않습니다.' : `어느 쪽이 옳았는지는 지금 알 수 없습니다. ${MM.dateOf(D.due)}에 세 선택의 결과를 실제 가격으로 나란히 보여 드립니다. 선택하기 전에는 시간이 흐르지 않습니다.`}</div></div>`);
   };
