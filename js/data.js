@@ -109,7 +109,13 @@
     { sym: 'LUNE', ko: '루네', p0: 160000, beta: 1.5, sig: 0.04 }, { sym: 'PUPP', ko: '퍼피코인', p0: 320, beta: 1.8, sig: 0.06 }
   ];
   MM.CLASSES = { stock: '주식', etf: 'ETF', bond: '채권', cmd: '원자재', fx: '외환', crypto: '암호화폐', ipo: '신규 상장' };
-  MM.CLASS_TIER = { stock: 0, etf: 0, bond: 1, cmd: 1, fx: 1, crypto: 1, ipo: 0 };
+  MM.CLASS_TIER = { stock: 0, etf: 0, bond: 0, cmd: 0, fx: 0, crypto: 0, ipo: 0 };       // 자산군은 처음부터 모두 열려 있다
+  /* 시작 방식: 같은 세계에서 어디서부터 시작할지. 자본은 난이도별이고 라이벌도 같은 금액으로 시작한다 */
+  MM.PATHS = [
+    { k: 'investor', en: 'INVESTOR', ko: '개인 투자자', d: '적은 돈으로 시작해 투자로 불린다. 회사와 투자사는 나중에 세워도 된다', cap: null, goal: 'nw' },
+    { k: 'founder', en: 'FOUNDER', ko: '창업가', d: '창업 자금을 들고 회사부터 세운다. 금융 투자는 하지 않아도 된다', cap: { casual: 5e8, normal: 2e8, hard: 1e8 }, goal: 'biz' },
+    { k: 'fund', en: 'FUND MANAGER', ko: '투자사 대표', d: '첫날부터 자산운용사를 세워 고객 돈을 굴리고 보수를 받는다', cap: { casual: 3e8, normal: 1e8, hard: 5e7 }, goal: 'inv' }
+  ];
   MM.FEES = { stock: [0.00015, 0.0018], etf: [0.00015, 0], bond: [0.0001, 0], cmd: [0.0005, 0], fx: [0.001, 0], crypto: [0.001, 0], ipo: [0.00015, 0.0018] };
   MM.STEP = { stock: 1, etf: 1, bond: 1, cmd: 0.01, fx: 1, crypto: 0.0001, ipo: 1 };
   MM.PHASES = [
@@ -239,8 +245,8 @@
     { k: 'info', ko: '정보 수집', un: { 3: '사전 징후 뉴스 표시', 4: '주간 분석 포인트 +1', 7: '보고서 정밀도 향상', 8: '주간 분석 포인트 +1', 12: '주간 시장 레이더' } }
   ];
   MM.TIERS = [
-    { k: 'retail', ko: '개인 투자자', lv: 1, nw: 0, d: '주식과 ETF 거래' },
-    { k: 'pro', ko: '전문 투자자', lv: 4, nw: 1.5e7, d: '채권·원자재·외환·암호화폐 거래, 목표 비중 리밸런싱' },
+    { k: 'retail', ko: '개인 투자자', lv: 1, nw: 0, d: '주식·ETF·채권·원자재·외환·암호화폐 거래, 창업' },
+    { k: 'pro', ko: '전문 투자자', lv: 4, nw: 1.5e7, d: '목표 비중 자동 리밸런싱' },
     { k: 'angel', ko: '엔젤 투자자', lv: 9, nw: 8e7, d: '비상장 스타트업 투자와 회수' },
     { k: 'fund', ko: '자산운용사 대표', lv: 14, nw: 3e8, d: '고객 자금 유치, 운용·성과 보수' },
     { k: 'chair', ko: '투자 지주회사 회장', lv: 20, nw: 2e9, d: '기업 지분 인수와 자회사 관리' }

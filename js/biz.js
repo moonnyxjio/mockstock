@@ -85,7 +85,7 @@
   MM.bizMarket = market;
   MM.bizFound = function (G, o) {
     const { M, P } = G, B = ensure(P), mk = MK(o.mk), cap = rnd(o.cap), owner = o.owner || 'me', me = owner === 'me', name = String(o.name || '').trim().slice(0, 14), tick = String(o.tick || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-    if (!mk) return no('시장을 고르세요.'); if (me && P.tier < 1 && !P.cfg.allOpen) return no('전문 투자자 단계부터 창업할 수 있습니다.'); if (!name) return no('회사 이름을 입력하세요.'); if (tick.length < 2 || M.assets[tick] || B.cos.some(x => x.tick === tick)) return no('티커는 영문·숫자 2~5자로, 기존 종목과 겹치지 않아야 합니다.');
+    if (!mk) return no('시장을 고르세요.'); if (!name) return no('회사 이름을 입력하세요.'); if (tick.length < 2 || M.assets[tick] || B.cos.some(x => x.tick === tick)) return no('티커는 영문·숫자 2~5자로, 기존 종목과 겹치지 않아야 합니다.');
     if (B.cos.filter(x => !x.dead && x.owner === owner).length >= (me ? 3 : 1)) return no('동시에 운영할 수 있는 회사는 3개까지입니다.'); if (me && !(cap >= mk.minCap)) return no(`이 시장의 최소 출자금은 ${big(mk.minCap)}원입니다.`); if (!(cap > 0) || cap > ownerCash(G, { owner })) return no('투자 계좌의 주문 가능 현금이 부족합니다.');
     pay(G, owner, cap); const id = ++B.seq, K = market(G, mk.k), R = MM.rng(h32(M.seed, id, 'found'));
     const c = { id, owner, name, tick, mk: mk.k, d0: M.day, m: 0, cash: cap, ppe: 0, debt: 0, paidIn: cap, retained: 0, lossCF: 0, shares: 1e6, own: 1e6, inv: [], pub: 0, listed: null, ipo: null, B: 0, mktg: 0, cap: 0, capQ: [], prods: [], pseq: 0, dev: null, know: 0, execs: { CTO: null, CMO: null, COO: null, CFO: null }, cands: [], cseq: 0, fin: [], log: [], neg: 0, dead: 0, put: cap, got: 0, lastRound: -99, lastDiv: -99, cmd0: {}, st: { launched: 0, profitQ: 0 }, mkt: K };

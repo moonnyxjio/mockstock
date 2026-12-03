@@ -9,8 +9,8 @@
 
   /* cfg: { seed, camp, diff, cap, monthly, startOff(년), crisis, cond, allOpen } */
   MM.buildOpt = function (cfg) {
-    const camp = MM.CAMPAIGNS.find(c => c.k === cfg.camp) || MM.CAMPAIGNS[0], df = MM.DIFF[cfg.diff] || MM.DIFF.normal, free = camp.k === 'free';
-    return { start: MM.HIST + (free && cfg.diff === 'sandbox' ? clamp(Math.round(cfg.startOff || 0), 0, 8) * 252 : 0), cap: free ? (cfg.diff === 'sandbox' && cfg.cap > 0 ? cfg.cap : df.cap) : camp.cap, monthly: free ? (cfg.diff === 'sandbox' && cfg.monthly >= 0 ? cfg.monthly : 3e5) : camp.monthly,
+    const camp = MM.CAMPAIGNS.find(c => c.k === cfg.camp) || MM.CAMPAIGNS[0], df = MM.DIFF[cfg.diff] || MM.DIFF.normal, free = camp.k === 'free', pth = free && MM.PATHS.find(p => p.k === cfg.path);
+    return { start: MM.HIST + (free && cfg.diff === 'sandbox' ? clamp(Math.round(cfg.startOff || 0), 0, 8) * 252 : 0), cap: free ? (cfg.diff === 'sandbox' && cfg.cap > 0 ? cfg.cap : (pth && pth.cap && pth.cap[cfg.diff]) || df.cap) : camp.cap, monthly: free ? (cfg.diff === 'sandbox' && cfg.monthly >= 0 ? cfg.monthly : 3e5) : camp.monthly,
       fee: df.fee, crisis: free ? (cfg.diff === 'sandbox' && cfg.crisis ? cfg.crisis : df.crisis) : (camp.scen && camp.scen.crisis) || df.crisis, bankr: cfg.diff === 'hard' ? 1.6 : 1, scen: free ? (cfg.diff === 'sandbox' && PRESET[cfg.cond]) || null : camp.scen || null };
   };
   MM.newGame = function (cfg) {
@@ -20,6 +20,7 @@
       auto: { on: true, dca: [], drip: false, reb: { on: false, w: {}, every: 63, band: 5 }, cashMin: 0 },
       priv: { deals: [], inv: [], seq: 0, done: [] }, fund: null, hold: { market: [], subs: [], seq: 0, inc: 0 }, life: [], fundFees: 0, peak: opt.cap, tierMax: 0 });
     MM.SKILLS.forEach(s => (P.sk[s.k] = 0)); if (cfg.allOpen) { P.tier = 4; P.tierMax = 4; }
+    if (camp.k === 'free' && cfg.path === 'founder') P.alerts.push({ d: M.day, t: 'gold', m: '창업가로 시작했습니다 — BUSINESS에서 시장을 골라 회사를 세우세요' }); else if (camp.k === 'free' && cfg.path === 'fund') P.alerts.push({ d: M.day, t: 'gold', m: '투자사 대표로 시작했습니다 — WEALTH › 자산운용사에서 회사를 세우세요' });
     if (camp.port) for (const sym in camp.port) { const a = M.assets[sym], q = Math.floor((opt.cap * camp.port[sym]) / a.last); if (q > 0) MM.placeOrder(P, M, { sym, side: 'buy', type: 'market', qty: q }); }      // 캠페인 시작 포트폴리오
     return { M, P };
   };
@@ -199,7 +200,8 @@
   MM.privNego = function (G, id) { const P = G.P, d = P.priv.deals.find(x => x.id === id); if (!d || d.nego) return { ok: false, msg: '협상은 한 번만 할 수 있습니다.' }; if (P.ap < 1) return { ok: false, msg: '분석 포인트 1이 필요합니다.' }; P.ap -= 1; d.nego = 1; const R = grng(G, 'nego', id); if (R.chance(0.45 + 0.02 * (P.sk.val || 0))) { d.val = Math.round(d.val * 0.88 / 1e7) * 1e7; return { ok: true, msg: `협상 성공 — 기업가치를 ${won(d.val / 1e8)}억 원으로 낮췄습니다.` }; } return { ok: true, msg: '협상 결렬 — 조건은 그대로입니다.' }; };
 
   /* ── 자산운용사: 고객 자금은 내 포트폴리오의 수익률을 그대로 따른다 */
-  MM.fundOpen = function (G, bm, feeM) { const { M, P } = G; if (P.tier < 3 || P.fund) return { ok: false, msg: '아직 열 수 없습니다.' }; if (MM.availCash(P, M) < 3e7) return { ok: false, msg: '설립 비용 3,000만 원이 필요합니다.' }; MM.flow(P, M, -3e7); P.fund = { d: M.day, bm, feeM, aum: 2e9, unit: 1, hwm: 1, trust: 60, peak: 1, fees: 0, hist: [] }; return { ok: true, msg: '자산운용사를 설립했습니다. 초기 고객 자금 20억 원이 들어왔습니다.' }; };
+  MM.canFund = P => P.tier >= 3 || P.cfg.path === 'fund';          // 투자사 대표로 시작하면 첫날부터 세울 수 있다
+  MM.fundOpen = function (G, bm, feeM) { const { M, P } = G; if (!MM.canFund(P) || P.fund) return { ok: false, msg: '아직 열 수 없습니다.' }; if (MM.availCash(P, M) < 3e7) return { ok: false, msg: '설립 비용 3,000만 원이 필요합니다.' }; MM.flow(P, M, -3e7); P.fund = { d: M.day, bm, feeM, aum: 2e9, unit: 1, hwm: 1, trust: 60, peak: 1, fees: 0, hist: [] }; return { ok: true, msg: '자산운용사를 설립했습니다. 초기 고객 자금 20억 원이 들어왔습니다.' }; };
   function fundMonth(G, out, mRet, ixRet, yearEnd) {
     const { M, P } = G, f = P.fund; if (!f) return;
     f.aum *= 1 + mRet; f.unit *= 1 + mRet; f.peak = Math.max(f.peak, f.unit); const bmR = f.bm === 'abs' ? 0.005 : ixRet, dd = f.unit / f.peak - 1;

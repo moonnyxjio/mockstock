@@ -23,7 +23,7 @@
   V.business = {
     render() {
       const { M, P } = S, B = MM.ensureBiz(P), v = S.v.bz, live = B.cos.filter(c => !c.dead && c.owner === 'me'); let c = live.find(x => x.id == v.id) || live[0]; if (c) v.id = c.id;
-      if (!c || v.neu) return `<div class="grid"><section class="pn c12"><div class="pn-h"><h3>창업</h3>${c ? `<div class="r"><button class="btn sm" data-act="set" data-k="bz.neu" data-v="false">${ic('x')} 돌아가기</button></div>` : ''}</div><div class="pn-b">${UI.tierGate(1, () => founding(B, P, M))}</div></section></div>`;
+      if (!c || v.neu) return `<div class="grid"><section class="pn c12"><div class="pn-h"><h3>창업</h3>${c ? `<div class="r"><button class="btn sm" data-act="set" data-k="bz.neu" data-v="false">${ic('x')} 돌아가기</button></div>` : ''}</div><div class="pn-b">${founding(B, P, M)}</div></section></div>`;
       const mk = MK(c.mk), K = c.mkt, f = c.fin[c.fin.length - 1], val = MM.bizValue(P, M, c), mine = MM.bizMyValue(P, M, c), ps = c.prods.filter(p => p.alive), r12 = MM.bizTTM(c, 'rev'), n12 = MM.bizTTM(c, 'ni'), burn = c.fin.length >= 3 ? -(MM.bizTTM(c, 'ni', 3) + MM.bizTTM(c, 'dep', 3)) / 3 : 0, D = c.dev, b0 = mk.devBase / mk.devMon, U = K.size / 12 / K.pref;
       let body = '';
       if (v.tab === 'over') {
