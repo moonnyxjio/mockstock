@@ -5,8 +5,8 @@
     v: {
       mk: { tab: 'trade', cls: 'stock', q: '', side: 'buy', type: 'market', qty: '', limit: '', stop: '', days: '1', th: '', int: 'D', range: '6M', ma: true, bb: false, vol: true, rsi: false, macd: false, btab: 'open', mkey: 'cpi' },
       rs: { tab: 'overview', period: 'q', sec: 'ALL', dg: '', dwacc: '9', dgt: '2.5', isec: 'TECH' },
-      nw: { f: 'all', sel: null, csym: '' },
-      pf: { tab: 'hold', rv: null, scen: 'recession', rbp: '100', dsym: 'MKT', damt: '300000', rsym: 'MKT', rpct: '50' },
+      nw: { f: 'all', sel: null, csym: '', tab: 'news', rsel: null },
+      pf: { tab: 'hold', rv: null, dsel: null, scen: 'recession', rbp: '100', dsym: 'MKT', damt: '300000', rsym: 'MKT', rpct: '50' },
       lg: { sel: 'value', tab: 'rank' }, wl: { tab: 'fi', amt: '', bm: 'idx', fee: '0.01', ma: '', mb: '' },
       ng: { camp: 'free', diff: 'normal', seed: '', cap: '10000000', monthly: '300000', startOff: '0', crisis: '1', cond: '', allOpen: false }
     } });
@@ -111,35 +111,45 @@
   /* 능력치로 해금되는 도구: 열렸으면 내용을, 아니면 조건을 보여 준다 */
   UI.gate = function (k, lv, body) { if (MM.has(S.P, k, lv)) return typeof body === 'function' ? body() : body; const sk = MM.SKILLS.find(s => s.k === k); return `<div class="lock" data-act="nav" data-v="career" style="cursor:pointer">${ic('lock')}<span><b>${sk.un[lv]}</b> — ${sk.ko} LV.${lv}에서 해금 (현재 LV.${S.P.sk[k] || 0})</span></div>`; };
   UI.tierGate = function (t, body) { if (S.P.tier >= t) return typeof body === 'function' ? body() : body; const T = MM.TIERS[t]; return `<div class="lock">${ic('lock')}<span><b>${T.ko}</b> 단계에서 열립니다 — 레벨 ${T.lv} 이상, 순자산 ${F.big(T.nw)}원 이상 (현재 레벨 ${S.P.lv}, 순자산 ${F.big(MM.wealth(S.P, S.M).total)}원)</span></div>`; };
-  UI.fillFx = (txt, sub, side) => { const e = document.createElement('div'); e.className = 'fillfx ' + (side === 'sell' ? 's' : ''); e.innerHTML = `${txt}<small>${esc(sub)}</small>`; document.body.appendChild(e); setTimeout(() => e.remove(), 1050); };
+  UI.fillFx = (txt, sub, side) => { const e = document.createElement('div'); e.className = 'fillfx ' + (side === 'sell' ? 's' : side === 'gold' ? 'g' : ''); e.innerHTML = `${txt}<small>${esc(sub)}</small>`; document.body.appendChild(e); setTimeout(() => e.remove(), 1050); };
   UI.breaking = (head, nid) => { const b = $('#brk'); b.innerHTML = `<b>속보</b><span>${esc(head)}</span><small>눌러서 기사 보기</small>`; b.dataset.id = nid; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); clearTimeout(UI._bt); UI._bt = setTimeout(() => b.classList.remove('on'), 7000); };
 
   /* ── 저장·불러오기 */
   const KEY = (UI.KEY = 'market-masters-save-v' + MM.ENGINE_VER);
   const saveText = () => (S.canStore ? `<span class="dot"></span>자동 저장됨${S.saved ? ' ' + S.saved.toLocaleTimeString(KO, { hour: '2-digit', minute: '2-digit' }) : ''}` : '<span class="dot" style="background:var(--warn)"></span>이 브라우저에서는 자동 저장을 쓸 수 없습니다 — 설정에서 내보내기를 이용하세요');
   UI.save = function () { if (!S.G) return; try { localStorage.setItem(KEY, MM.serialize(S.G)); S.saved = new Date(); S.canStore = true; } catch (e) { S.canStore = false; } const f = $('#savest'); if (f) f.innerHTML = saveText(); };
-  UI.setGame = function (G) { S.G = G; S.M = G.M; S.P = G.P; for (const k in LG) delete LG[k]; if (!S.M.assets[S.sym] || !S.M.assets[S.sym].active) S.sym = S.M.stocks.find(s => S.M.assets[s].active); S.v.nw.sel = null; S.v.pf.rv = null; };
+  UI.setGame = function (G) { S.G = G; S.M = G.M; S.P = G.P; for (const k in LG) delete LG[k]; if (!S.M.assets[S.sym] || !S.M.assets[S.sym].active) S.sym = S.M.stocks.find(s => S.M.assets[s].active); S.v.nw.sel = null; S.v.nw.rsel = null; S.v.pf.rv = null; S.v.pf.dsel = null; };
   UI.load = json => UI.setGame(MM.restore(json));
 
   /* ── 시간 진행: 하루씩 순서대로 처리하고, 주요 사건이 나오면 멈춘다 */
   UI.advance = function (n) {
     const G = S.G, P = S.P, M = S.M, evs = [], peak0 = P.peak, cfg = P.cfg.pause; let rep = null, done = 0, stopped = false;
+    if (P.pend) { UI.setAuto(false, true); UI.decision(); return; }
     for (let i = 0; i < n; i++) {
       const r = MM.advance(G); done++; r.out.forEach(e => evs.push(e));
       if (r.report && (n < 200 || r.report.year)) rep = r.report;
-      const hard = r.out.some(e => e.pause && (e.k !== 'news' || cfg.brk) && (e.k !== 'move' || cfg.hold)) || (rep && cfg.report);
+      const hard = r.dec || r.out.some(e => e.pause && (e.k !== 'news' || cfg.brk) && (e.k !== 'move' || cfg.hold)) || (rep && cfg.report);
       if (hard && i < n - 1) { stopped = true; break; }
     }
     const brk = evs.filter(e => e.t === 'brk').pop(), fills = evs.filter(e => e.k === 'fill' && e.t === 'ok'), divs = evs.filter(e => e.k === 'div'), rest = evs.filter(e => e.k !== 'div' && e.k !== 'auto' && e.t !== 'brk' && !(e.k === 'fill' && e.t === 'ok') && e.k !== 'news');
     if (brk) UI.breaking(brk.m, brk.nid);
     if (fills.length) UI.fillFx('체결', fills.length > 1 ? `대기 주문 ${fills.length}건` : fills[0].m, fills[0].side);
+    const fx = evs.filter(e => e.fx).pop(); if (fx && !fills.length) UI.fillFx(fx.k === 'duel' ? '승리' : '추월', fx.m, 'gold');
     if (divs.length) UI.toast(divs.length > 1 ? `배당·이자 ${divs.length}건, 합계 ${F.won(divs.reduce((s, e) => s + e.net, 0))}원 입금` : divs[0].m, 'ok');
     rest.slice(-4).forEach(e => UI.toast(e.m, e.t === 'gold' ? 'gold' : e.t)); if (rest.length > 4) UI.toast(`그 외 알림 ${rest.length - 4}건 — HOME에서 확인`, '');
     if (stopped) { UI.setAuto(false, true); if (n > 1) UI.toast(`${done}거래일 진행 후 주요 사건으로 일시정지`, ''); } else if (rep && cfg.report && S.auto) UI.setAuto(false, true);
     if (!M.assets[S.sym].active) S.sym = M.stocks.find(s => M.assets[s].active);
     UI.save(); UI.render(); if (P.peak > peak0 * 1.0005) { const e = $('#nwv'); if (e) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
-    if (rep && (cfg.report || rep.year)) UI.showReport(rep);
+    const show = rep && (cfg.report || rep.year) ? rep : null; if (P.pend) { UI.setAuto(false, true); UI._rep = show; UI.decision(); } else if (show) UI.showReport(show);
   };
+  /* 결정의 순간: 선택해야 시간이 다시 흐른다 */
+  UI.decision = function () {
+    const D = S.P.pend, M = S.M; if (!D) return; const a = D.sym ? M.assets[D.sym] : null;
+    UI.modal(`<h3><span class="chip gold">결정의 순간</span> ${esc(D.title)}</h3><div class="b"><div style="line-height:1.7">${esc(D.body)}</div>${a ? `<div style="display:flex;gap:8px;align-items:center">${UI.logo(D.sym, 20)}<b>${a.ko}</b><span class="num">${F.px(a, a.last)}</span>${UI.chg(UI.dchg(a))}${UI.spark(a.c.slice(-60), 90, 20)}</div>` : ''}
+      <div class="decs">${D.opts.map((o, i) => `<button class="dec" data-act="decide" data-i="${i}" ${o.dis ? 'disabled' : ''}><b>${esc(o.ko)}</b><small>${esc(o.dis || o.d)}</small></button>`).join('')}</div>
+      <div class="t3" style="font-size:11px;line-height:1.55">어느 쪽이 옳았는지는 지금 알 수 없습니다. ${MM.dateOf(D.due)}에 세 선택의 결과를 실제 가격으로 나란히 보여 드립니다. 선택하기 전에는 시간이 흐르지 않습니다.</div></div>`);
+  };
+
   UI.setAuto = function (on, noRender) { S.auto = on; clearInterval(S.timer); if (on) S.timer = setInterval(() => { if ($('#modal').classList.contains('on')) return; UI.advance(1); }, [1500, 800, 360][S.P.cfg.speed - 1]); if (!noRender) UI.header(); };
   UI.showReport = function (r) {
     const P = S.P, M = S.M, row = (l, v, c) => `<div class="kv"><span>${l}</span><span class="${c || ''}">${v}</span></div>`;
@@ -202,7 +212,9 @@
     adv: e => UI.advance(+e.dataset.n), auto: () => UI.setAuto(!S.auto),
     close: () => UI.closeModal(), ok: () => { const f = UI._ok; UI.closeModal(); if (f) f(); },
     brk: e => { $('#brk').classList.remove('on'); S.v.nw.sel = +e.dataset.id; S.v.nw.f = 'all'; UI.nav('news'); },
-    openNews: e => { S.v.nw.sel = +e.dataset.id; S.v.nw.f = 'all'; UI.nav('news'); }
+    openNews: e => { S.v.nw.sel = +e.dataset.id; S.v.nw.f = 'all'; S.v.nw.tab = 'news'; UI.closeModal(); UI.nav('news'); },
+    openRumor: e => { S.v.nw.tab = 'rumor'; S.v.nw.rsel = +e.dataset.id; UI.nav('news'); }, openDec: e => { S.v.pf.tab = 'dec'; S.v.pf.dsel = +e.dataset.id; MM.decSeen(S.G, S.v.pf.dsel); UI.nav('portfolio'); }, pend: () => UI.decision(),
+    decide: e => { const r = MM.decide(S.G, +e.dataset.i); if (!r.ok) { UI.toast(r.msg, 'bad'); return; } UI.closeModal(); UI.toast(r.msg, 'gold'); r.msgs.forEach(m => UI.toast(m, '')); r.out.forEach(x => UI.toast(x.m, 'gold')); UI.save(); UI.render(); const rep = UI._rep; UI._rep = null; if (rep) UI.showReport(rep); }
   });
   UI.bind = function () {
     document.addEventListener('click', ev => { const b = ev.target.closest('#brk'); if (b) { UI.act.brk(b); return; } const el = ev.target.closest('[data-act]'); if (el) { ev.stopPropagation(); const f = UI.act[el.dataset.act]; if (f) f(el, ev); return; } if (ev.target.id === 'modal') UI.closeModal(); });

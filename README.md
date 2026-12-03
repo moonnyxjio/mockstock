@@ -16,6 +16,7 @@
 | `js/ledger.js` | 거래 장부 (주문, 체결, 배당, 감사) |
 | `js/analytics.js` | 지표·성과 계산 |
 | `js/game.js` | 리서치, 성장, 커리어, 자동투자, 저장 |
+| `js/drama.js` | 라이벌 동향·승부, 결정의 순간, 루머와 제보 |
 | `js/ui-*.js`, `js/icons.js` | 8개 메뉴 화면 |
 
 차트는 TradingView Lightweight Charts(CDN), 아이콘은 Lucide를 사용합니다.
