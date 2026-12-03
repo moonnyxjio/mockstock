@@ -1,0 +1,21 @@
+# MARKET MASTERS
+
+가상의 금융시장에서 정보를 모으고 판단하는 투자 시뮬레이션 게임입니다.
+
+- 플레이: https://moonnyxjio.github.io/mockstock/
+- 서버 없이 브라우저에서만 동작하며, 진행 상황은 브라우저에 자동 저장됩니다.
+- 등장하는 기업·가격·뉴스는 모두 시드에서 생성한 가상 데이터입니다. 실제 금융시장과 무관하며 투자 조언이 아닙니다.
+
+## 구조
+
+| 파일 | 역할 |
+| --- | --- |
+| `index.html`, `styles.css` | 화면 틀과 스타일 |
+| `js/data.js` | 기업·자산·이벤트·캠페인 데이터 |
+| `js/engine.js` | 시장 엔진 (경제, 가격, 이벤트, 라이벌) |
+| `js/ledger.js` | 거래 장부 (주문, 체결, 배당, 감사) |
+| `js/analytics.js` | 지표·성과 계산 |
+| `js/game.js` | 리서치, 성장, 커리어, 자동투자, 저장 |
+| `js/ui-*.js`, `js/icons.js` | 8개 메뉴 화면 |
+
+차트는 TradingView Lightweight Charts(CDN), 아이콘은 Lucide를 사용합니다.
