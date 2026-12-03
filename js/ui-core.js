@@ -163,7 +163,7 @@
   };
 
   /* ── 셸 */
-  const NAV = [['home', 'house', 'Home', '종합 대시보드'], ['market', 'chart-candlestick', 'Market', '금융시장·거래'], ['research', 'microscope', 'Research', '기업·산업 분석'], ['news', 'newspaper', 'News', '경제 뉴스'], ['portfolio', 'briefcase-business', 'Portfolio', '자산·거래 장부'], ['career', 'graduation-cap', 'Career', '레벨·능력치·해금'], ['league', 'trophy', 'League', '라이벌·도전과제'], ['wealth', 'gem', 'Wealth', '비상장·운용사·개인 자산']];
+  const NAV = [['home', 'house', 'Home', '종합 대시보드'], ['market', 'chart-candlestick', 'Market', '금융시장·거래'], ['research', 'microscope', 'Research', '기업·산업 분석'], ['news', 'newspaper', 'News', '경제 뉴스'], ['portfolio', 'briefcase-business', 'Portfolio', '자산·거래 장부'], ['business', 'factory', 'Business', '창업·제품·경영·상장'], ['career', 'graduation-cap', 'Career', '레벨·능력치·해금'], ['league', 'trophy', 'League', '라이벌·도전과제'], ['wealth', 'gem', 'Wealth', '비상장·운용사·개인 자산']];
   UI.shell = function () {
     $('#app').innerHTML = `<header class="top" id="top"></header><div class="tape" title="가상 시세"><div class="tape-track" id="tape"></div><div id="brk" role="status" aria-live="assertive"></div></div><nav class="side" id="side"></nav><main id="view"></main>
       <footer class="foot"><span id="savest"></span><span>시드 <span class="num" id="seedv"></span></span><span>가상 시장입니다 — 기업·가격·뉴스는 모두 생성된 데이터이며 실제 금융 정보가 아닙니다</span><span class="r">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts · Icons by Lucide</span></footer>`;
@@ -224,7 +224,7 @@
       if (ev.key === 'Escape') { UI.closeModal(); return; }
       if (ev.target.matches('input,textarea,select') || ev.metaKey || ev.ctrlKey || ev.altKey || $('#modal').classList.contains('on')) { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.enter) { const f = UI.act[ev.target.dataset.enter]; if (f) f(ev.target); } return; }
       if (!S.G || S.view === 'start') return;
-      if (/^[1-8]$/.test(ev.key)) UI.nav(NAV[+ev.key - 1][0]); else if (ev.key === ' ') { ev.preventDefault(); UI.setAuto(!S.auto); } else if (ev.key === '.') UI.advance(1);
+      if (/^[1-9]$/.test(ev.key)) UI.nav(NAV[+ev.key - 1][0]); else if (ev.key === ' ') { ev.preventDefault(); UI.setAuto(!S.auto); } else if (ev.key === '.') UI.advance(1);
     });
     window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (S.G && UI.views[h] && h !== S.view) { S.view = h; UI.render(); } });
   };
