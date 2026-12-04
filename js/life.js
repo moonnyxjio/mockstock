@@ -373,7 +373,7 @@ trip|원더루트|심해 잠수정 난파선 탐사|98000|5|0|18|`;
     if (H) { const m = L.home.mode; if (m === 'rent' || m === 'start') r.rent = rnd(H.rent[1] * (m === 'start' ? c : L.home.rk || h)); r.fee += rnd(H.fee * c); }
     for (const p of L.props) { const hp = HOME(p.k), live = L.home && L.home.pid === p.id; if (!live) r.fee += rnd(hp.fee * c * 0.5); r.keep += rnd((propVal(G, p) * 0.004) / 12); }
     for (const it of L.items) { const C = MM.LX_CATS[SKU[it.sku].cat]; if (C.up) r.keep += rnd((it.price * C.up) / 12); }
-    r.biz = rnd((P.incomeLog || []).reduce((s, e) => s + (e.sym === 'CASH' && M.day - e.d < 252 && /배당$/.test(e.kind || '') ? e.net : 0), 0) / 12); r.exit = rnd(((P.ex && P.ex.log) || []).reduce((s, e) => s + (M.day - e.d < 252 && e.amt > 0 ? e.amt : 0), 0) + ((P.biz && P.biz.closed) || []).reduce((s, e) => s + (e.owner === 'me' && M.day - e.d < 252 && /^(매각|청산)$/.test(e.how) ? e.got || 0 : 0), 0)); r.rentInc = MM.reNet ? MM.reNet(G) : 0;
+    r.biz = rnd((P.incomeLog || []).reduce((s, e) => s + (e.sym === 'CASH' && M.day - e.d < 252 && /배당$/.test(e.kind || '') ? e.net : 0), 0) / 12); r.exit = rnd(((P.ex && P.ex.log) || []).reduce((s, e) => s + (M.day - e.d < 252 && e.amt > 0 ? e.amt : 0), 0) + ((P.biz && P.biz.closed) || []).reduce((s, e) => s + (e.owner === 'me' && M.day - e.d < 252 && /^(매각|청산)$/.test(e.how) ? e.got || 0 : 0), 0)); r.rentInc = MM.reNet ? MM.reNet(G) : 0; r.sbInc = MM.sbNet ? MM.sbNet(G) : 0;
     r.int = rnd((L.debt * (M.macro.r + 2)) / 100 / 12); r.life = r.food + r.move + r.fun + r.etc; r.house = r.rent + r.fee; r.out = r.life + r.house + r.keep + r.int; r.net = r.out - r.wage; return r; }
   MM.lxBudget = budget;
   /* 만족도: 생활 수준 + 사는 집 + 가진 것(많을수록 덜 는다) + 완성한 컬렉션. 투자 수익과는 아무 상관이 없다 */
