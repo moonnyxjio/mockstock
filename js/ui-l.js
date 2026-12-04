@@ -65,7 +65,7 @@
   document.addEventListener('input', ev => { const el = ev.target; if (el && el.dataset && el.dataset.hook === 'pdAmt') UI.hook.pdAmt(el); });
 
   /* ═════════ 화면별 테마 ═════════ 같은 틀(패널·표·버튼) 위에서 강조색만 화면 성격에 맞춰 바꾼다 */
-  UI.themeOf = () => { const v = S.view, b = S.v.bz || {}, w = S.v.wl || {}; return v === 'shop' || v === 'life' ? 'lux' : v === 'business' ? (b.sb && b.sb !== 'false' ? 'store' : 'corp') : v === 'wealth' && w.tab === 'angel' ? 'vc' : v === 'league' || v === 'career' ? 'rank' : 'term'; };
+  UI.themeOf = () => { const v = S.view, b = S.v.bz || {}, w = S.v.wl || {}; return v === 'shop' || v === 'life' ? 'lux' : v === 'business' ? (b.sb && b.sb !== 'false' ? 'store' : 'corp') : v === 'wealth' && w.tab === 'angel' ? 'vc' : v === 'league' || v === 'career' ? 'rank' : v === 'academy' ? 'acad' : 'term'; };
   const r0 = UI.render; UI.render = function () { const x = r0.apply(this, arguments), m = $('#view'); if (m) m.dataset.th = UI.themeOf(); return x; };
 
   Object.assign(UI.act, {

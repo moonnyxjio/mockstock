@@ -84,6 +84,7 @@
     T.list.push(t); note(G, t, `${MM.TAL_SRC[src].ko}로 알려짐`); return t;
   }
   /* 화면에 보여 줄 수 있는 정보. 조사하지 않은 사람은 능력치가 어림값이고 잠재력은 모른다 */
+  MM.talMake = make;
   MM.talView = function (G, t) {
     const k = t.known, st = {}; SK.forEach(s => { st[s] = k >= 1 ? t.st[s] : clamp(rnd((t.st[s] + ((h32(G.M.seed, t.id, s) % 17) - 8)) / 5) * 5, 5, 95); });
     const j = (h32(G.M.seed, t.id, 'pot') % 9) - 4, w = k >= 2 ? 3 : 8, pot = k >= 1 ? [clamp(t.pot - w + (k >= 2 ? Math.sign(j) : j), 30, 99), clamp(t.pot + w + (k >= 2 ? Math.sign(j) : j), 30, 99)] : null, cur = best({ st }).ab;

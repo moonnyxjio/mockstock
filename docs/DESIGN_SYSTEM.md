@@ -28,6 +28,7 @@
 | `vc` | WEALTH › 스타트업 투자 | #a48bff |
 | `lux` | LIFE · SHOPPING | #e3bd63 |
 | `rank` | CAREER · LEAGUE | #f2a73b |
+| `acad` | ACADEMY | #5cc8d8 |
 
 새 화면을 만들면 `UI.themeOf`에 한 줄을 더한다. 테마를 새로 만들 때는 styles.css의 `#view[data-th=…]`에 강조색만 적는다.
 
@@ -43,6 +44,8 @@
 | 아이콘 | `UI.ic(이름)` | Lucide 부분집합(icons.js)만 사용 |
 | 회사 표식 | `UI.logo(종목)` · `UI.mark(이름)` | 상장사 · 이름만 있는 회사 |
 | 기업 머리말 | `UI.coHero(종목)` | 기업 분석 화면 맨 위 |
+| 거주지 머리말 | `UI.lxHero()` | LIFE 가계부 탭 맨 위 |
+| 영수증 | ui-n.js `receipt` | 구매 직후 |
 | 그림 | `MM.lxArt(상품)` · `MM.lxHomeArt(종류)` | 상품 · 건물 |
 
 ## 4. 지킬 것
