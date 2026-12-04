@@ -111,7 +111,7 @@
   };
   /* 능력치로 해금되는 도구: 열렸으면 내용을, 아니면 조건을 보여 준다 */
   UI.gate = function (k, lv, body) { if (MM.has(S.P, k, lv)) return typeof body === 'function' ? body() : body; const sk = MM.SKILLS.find(s => s.k === k); return `<div class="lock" data-act="nav" data-v="career" style="cursor:pointer">${ic('lock')}<span><b>${sk.un[lv]}</b> — ${sk.ko} LV.${lv}에서 해금 (현재 LV.${S.P.sk[k] || 0})</span></div>`; };
-  UI.tierGate = function (t, body, ok) { if (S.P.tier >= t || ok) return typeof body === 'function' ? body() : body; const T = MM.TIERS[t]; return `<div class="lock">${ic('lock')}<span><b>${T.ko}</b> 단계에서 열립니다 — 레벨 ${T.lv} 이상, 순자산 ${F.big(T.nw)}원 이상 (현재 레벨 ${S.P.lv}, 순자산 ${F.big(MM.wealth(S.P, S.M).total)}원)</span></div>`; };
+  UI.tierGate = function (t, body, ok) { if (true) return typeof body === 'function' ? body() : body; const T = MM.TIERS[t]; return `<div class="lock">${ic('lock')}<span><b>${T.ko}</b> 단계에서 열립니다 — 레벨 ${T.lv} 이상, 순자산 ${F.big(T.nw)}원 이상 (현재 레벨 ${S.P.lv}, 순자산 ${F.big(MM.wealth(S.P, S.M).total)}원)</span></div>`; };
   UI.fillFx = (txt, sub, side) => { const e = document.createElement('div'); e.className = 'fillfx ' + (side === 'sell' ? 's' : side === 'gold' ? 'g' : ''); e.innerHTML = `${txt}<small>${esc(sub)}</small>`; document.body.appendChild(e); setTimeout(() => e.remove(), 1050); };
   UI.breaking = (head, nid) => { const b = $('#brk'); b.innerHTML = `<b>속보</b><span>${esc(head)}</span><small>눌러서 기사 보기</small>`; b.dataset.id = nid; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); clearTimeout(UI._bt); UI._bt = setTimeout(() => b.classList.remove('on'), 7000); };
 

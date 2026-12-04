@@ -104,8 +104,8 @@
         ['성장 투자를 이유로 거절한다', () => '주가 −3%', (G, c) => { const dy = W_(G.P).dyn[c.tick], a = G.M.assets[c.tick]; if (dy && a) { dy.last = a.last = c.listed.last = Math.max(1, rnd(dy.last * 0.97)); dy.c[dy.c.length - 1] = dy.last; dy.l[dy.l.length - 1] = Math.min(dy.l[dy.l.length - 1], dy.last); } return '배당을 거절했습니다 — 주가가 내렸습니다'; }]], def: 2 }
   };
   if (MM.TAL_CARDS) Object.assign(CARDS, MM.TAL_CARDS);            // 인재 사건(talent.js)
-  const ORDER = ['rehabplan', 'cashlow', 'turnaround', 'debtre', 'rivalpoach', 'indep', 'execraise', 'defect', 'pricecut', 'rivalenter', 'devmore', 'rivaltech', 'demand', 'vcoffer', 'bigorder', 'decline', 'poach', 'gem', 'nomgmt', 'acq', 'saturate', 'breakthrough', 'npcissue', 'divask'].filter(k => CARDS[k]);
-  function build(G, c, k, s, x) { const C = CARDS[k]; return { id: ++G.P.decSeq, k: 'b_' + k, bk: k, biz: c.id, d: G.M.day, def: C.def, urg: C.urg, due: 1e9, s, stg: x.stg.ko, title: C.title(c, x, s, G), body: C.body(c, x, s, G), opts: C.o.map(o => ({ ko: o[0], d: o[1](c, x, s, G), dis: o[3] ? o[3](c, x, G) : '' })) }; }
+  const ORDER = ['rehabplan', 'cashlow', 'turnaround', 'debtre', 'rivalpoach', 'indep', 'execraise', 'defect', 'pricecut', 'rivalenter', 'devmore', 'rivaltech', 'demand', 'vcoffer', 'bigorder', 'decline', 'poach', 'gem', 'nomgmt', 'clash', 'ownlab', 'acq', 'saturate', 'breakthrough', 'npcissue', 'divask'].filter(k => CARDS[k]);
+  function build(G, c, k, s, x) { const C = CARDS[k]; return { id: ++G.P.decSeq, k: 'b_' + k, bk: k, biz: c.id, d: G.M.day, def: C.def, urg: C.urg, due: 1e9, s, stg: x.stg.ko, title: C.title(c, x, s, G), body: C.body(c, x, s, G), opts: C.o.map(o => ({ ko: typeof o[0] === 'function' ? o[0](c, x, s, G) : o[0], d: o[1](c, x, s, G), dis: o[3] ? o[3](c, x, G) : '' })) }; }
   function trigger(G, evs) {
     const { M, P } = G; if (P.pend) return null;
     for (const c of MM.ensureBiz(P).cos) { if (c.owner !== 'me' || c.dead || c.m < 2 || (c.bLast != null && c.m - c.bLast < 2)) continue; c.bcd = c.bcd || {}; const x = ctx(G, c); x.R = MM.rng(h32(M.seed, c.id, c.m, 'board'));

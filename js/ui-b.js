@@ -193,7 +193,7 @@
   const done = () => { UI.save(); UI.render(); };
   Object.assign(UI.act, {
     autoTog: () => { S.P.auto.on = !S.P.auto.on; UI.toast(S.P.auto.on ? '자동투자를 다시 시작합니다.' : '자동투자를 일시정지했습니다.', ''); done(); },
-    autoPreset: e => { const au = S.P.auto, p = MM.AUTO_PRESET[e.dataset.k]; if (p) { au.drip = false; p.set(au, S.P.monthly || 3e5); if (au.reb.on && S.P.tier < 1) au.reb.on = false; UI.toast(`'${p.ko}' 규칙을 적용했습니다 — ${p.d}`, 'ok'); } else { au.dca = []; au.drip = false; au.reb = { on: false, w: {}, every: 63, band: 5 }; } done(); },
+    autoPreset: e => { const au = S.P.auto, p = MM.AUTO_PRESET[e.dataset.k]; if (p) { au.drip = false; p.set(au, S.P.monthly || 3e5); UI.toast(`'${p.ko}' 규칙을 적용했습니다 — ${p.d}`, 'ok'); } else { au.dca = []; au.drip = false; au.reb = { on: false, w: {}, every: 63, band: 5 }; } done(); },
     autoSet: e => { const au = S.P.auto; if (e.dataset.k === 'drip') au.drip = e.checked; else au.reb.on = e.checked; done(); },
     autoNum: e => { const au = S.P.auto, k = e.dataset.k, v = +e.dataset.v; if (k === 'cashMin') au.cashMin = v; else au.reb[k] = v; done(); },
     dcaAdd: () => { const v = S.v.pf, sym = ($('#in-pf-dsym') || {}).value || v.dsym, amt = Math.round(F.num(($('#in-pf-damt') || {}).value)); if (!S.M.assets[sym] || !(amt >= 10000)) { UI.toast('자산과 1만 원 이상의 금액을 입력하세요.', 'bad'); return; } const x = S.P.auto.dca.find(d => d.sym === sym); if (x) x.amt = amt; else S.P.auto.dca.push({ sym, amt }); done(); },
