@@ -1,0 +1,12 @@
+{
+  "name": "market-masters",
+  "private": true,
+  "description": "MARKET MASTERS — 개발용 테스트 스크립트만 둔다. 게임은 빌드 없이 index.html을 그대로 배포한다.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "smoke": "node tests/smoke.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}

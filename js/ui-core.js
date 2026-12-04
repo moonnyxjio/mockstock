@@ -121,6 +121,11 @@
   UI.save = function () { if (!S.G) return; try { localStorage.setItem(KEY, MM.serialize(S.G)); S.saved = new Date(); S.canStore = true; } catch (e) { S.canStore = false; } const f = $('#savest'); if (f) f.innerHTML = saveText(); };
   UI.setGame = function (G) { S.G = G; S.M = G.M; S.P = G.P; for (const k in LG) delete LG[k]; if (!S.M.assets[S.sym] || !S.M.assets[S.sym].active) S.sym = S.M.stocks.find(s => S.M.assets[s].active); S.v.nw.sel = null; S.v.nw.rsel = null; S.v.pf.rv = null; S.v.pf.dsel = null; };
   UI.load = json => UI.setGame(MM.restore(json));
+  /* 자동 백업: 불러오기에 성공한 저장을 BAK에 한 벌 남긴다. 열 수 없는 저장은 새 게임이 덮어쓰기 전에 RESCUE로 옮겨 둔다 */
+  UI.BAK = KEY + '-backup'; UI.RESCUE = KEY + '-rescue';
+  UI.backup = raw => { try { localStorage.setItem(UI.BAK, raw); } catch (e) { } };
+  UI.backupRow = () => { let b = null, r = null; try { b = localStorage.getItem(UI.BAK); r = localStorage.getItem(UI.RESCUE); } catch (e) { } if (!b && !r) return ''; const day = raw => { try { return MM.dateOf(JSON.parse(raw).day); } catch (e) { return '날짜 모름'; } }; return `<div class="t2" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">기기에 남은 보관본:${b ? `<button class="btn" data-act="impBak" data-v="bak">자동 백업 (${day(b)})</button>` : ''}${r ? `<button class="btn" data-act="impBak" data-v="rescue">열지 못한 저장 (${day(r)})</button>` : ''}</div>`; };
+  UI.rescue = (raw, err) => { try { if (localStorage.getItem(UI.RESCUE) !== raw) localStorage.setItem(UI.RESCUE, raw); } catch (e) { } UI.toast('저장을 열지 못했습니다: ' + (err && err.message) + ' — 원본은 지우지 않고 따로 보관했습니다.', 'bad'); };
 
   /* ── 시간 진행: 하루씩 순서대로 처리하고, 주요 사건이 나오면 멈춘다 */
   UI.advance = function (n) {

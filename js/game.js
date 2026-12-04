@@ -26,10 +26,26 @@
     const G0 = { M, P }; P.priv.boot = 1; privQuarter(G0, []); holdQuarter(G0, []);
     return G0;
   };
-  MM.serialize = G => JSON.stringify({ app: 'MARKET MASTERS', ver: MM.ENGINE_VER, seed: G.M.seed, day: G.M.day, cfg: G.P.cfg, rs: MM.rngState(G.M), player: G.P });   // rs: 난수 흐름의 현재 상태 — 불러와 다시 만든 시장이 같은 자리에 와 있는지 확인하는 지점
+  /* ── 저장 형식 버전과 이전(migration)
+     ver = 시장 엔진 버전: 바뀌면 같은 시드로 같은 시장을 다시 만들 수 없으므로, 옛 엔진을 함께 싣기 전에는 열 수 없다.
+     fmt = 저장 형식 버전: 플레이어 데이터 구조가 바뀔 때 올린다. 옛 형식은 아래 단계를 차례로 거쳐 지금 형식이 된다.
+     규칙 — 새 단계는 맨 끝에만 추가하고, 이미 배포한 단계는 고치지 않는다. 각 단계는 입력 fmt 하나만 받아 fmt + 1로 바꾼다. */
+  MM.SAVE_VER = 2;
+  MM.SAVE_MIGRATIONS = {
+    1: s => s   // V8.3까지의 저장(fmt 없음 = 1). 구조는 같고 이 단계부터 fmt를 기록한다
+  };
+  MM.migrateSave = function (s) {
+    let f = Number.isInteger(s.fmt) ? s.fmt : 1;
+    if (f > MM.SAVE_VER) throw new Error('더 새 버전의 게임에서 만든 저장입니다 (저장 형식 ' + f + ', 지금 게임 ' + MM.SAVE_VER + '). 게임을 업데이트한 뒤 불러오세요.');
+    if (f < 1) throw new Error('저장 형식 번호가 올바르지 않습니다: ' + f);
+    while (f < MM.SAVE_VER) { const step = MM.SAVE_MIGRATIONS[f]; if (!step) throw new Error('저장 형식 ' + f + ' → ' + (f + 1) + ' 이전 단계가 없습니다.'); s = step(s) || s; f += 1; s.fmt = f; }
+    s.fmt = f; return s;
+  };
+  MM.serialize = G => JSON.stringify({ app: 'MARKET MASTERS', ver: MM.ENGINE_VER, fmt: MM.SAVE_VER, seed: G.M.seed, day: G.M.day, cfg: G.P.cfg, rs: MM.rngState(G.M), player: G.P });   // rs: 난수 흐름의 현재 상태 — 불러와 다시 만든 시장이 같은 자리에 와 있는지 확인하는 지점
   MM.restore = function (json) {
     const s = typeof json === 'string' ? JSON.parse(json) : json;
     if (!s || s.app !== 'MARKET MASTERS' || !Number.isFinite(s.seed) || !Number.isFinite(s.day) || !s.player || !s.cfg || !Array.isArray(s.player.eq)) throw new Error('MARKET MASTERS 저장 파일이 아닙니다.');
+    MM.migrateSave(s);
     if (s.ver !== MM.ENGINE_VER) throw new Error('엔진 버전(' + s.ver + ')이 현재(' + MM.ENGINE_VER + ')와 달라 시장을 동일하게 복원할 수 없습니다.');
     if (s.day < MM.HIST || s.day > MM.HIST + 252 * 70) throw new Error('저장 데이터의 날짜가 올바르지 않습니다.');
     const cfg = Object.assign({}, s.cfg, { seed: s.seed }), M = MM.createMarket(s.seed, MM.buildOpt(cfg, s.player.world && s.player.world.ov), s.day), P = s.player, dyn = (P.world && P.world.dyn) || {}, ok = k => typeof k === 'string' && (!!M.assets[k] || !!dyn[k]);   // 신규 상장 종목은 저장 파일 안의 가격 기록으로 복원된다

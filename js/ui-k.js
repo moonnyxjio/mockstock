@@ -44,7 +44,7 @@
       <p>© 2026 Evelyn. All rights reserved.</p><p class="cr-thanks">Special thanks to 방연우</p><p class="cr-quote">Without him, none of this unnecessary madness would have happened.</p><hr>
       <p class="t2">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ · Icons by <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a></p>
       <p class="t3" style="font-size:10.5px;white-space:pre-line">${esc(N.notice)}</p><p><a data-act="licOpen" style="cursor:pointer">Third-Party Licenses</a></p><hr>
-      <div class="cr-priv"><b>개인정보 안내</b><br>이 게임에는 계정도 서버도 없습니다. 게임 진행은 이 기기의 브라우저 저장소에만 저장되고 밖으로 보내지 않습니다. 다만 글꼴(Google Fonts)과 차트 라이브러리(unpkg · jsDelivr)를 외부 서버에서 받아 오기 때문에, 그 과정에서 해당 서비스에 접속 정보(IP 주소 등)가 전달됩니다. 등장하는 기업·인물·브랜드·가격·뉴스는 모두 지어낸 것이며 실제 금융 정보나 투자 조언이 아닙니다.</div></div>
+      <div class="cr-priv"><b>개인정보 안내</b><br>이 게임에는 계정도 서버도 없습니다. 게임 진행은 이 기기의 브라우저 저장소에만 저장되고 밖으로 보내지 않습니다. 글꼴과 차트 라이브러리도 게임 파일 안에 들어 있어 외부 서버에 접속하지 않습니다. 등장하는 기업·인물·브랜드·가격·뉴스는 모두 지어낸 것이며 실제 금융 정보나 투자 조언이 아닙니다.</div></div>
       <div class="f"><button class="btn pri" data-act="close">닫기</button></div>`); };
   UI.licModal = function () { const N = MM.NOTICES;
     UI.modal(`<h3>Third-Party Licenses</h3><div class="b"><div class="edu" style="margin-bottom:8px"><b>외부 라이브러리와 글꼴</b> 이 게임이 쓰는 외부 구성 요소와 라이선스 원문입니다. MARKET MASTERS 자체의 코드·문구·그림·가상 브랜드는 여기에 포함되지 않습니다 (© 2026 Evelyn).</div>
