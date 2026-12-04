@@ -60,7 +60,7 @@
   const infl = c => c.mkt.pref / MK(c.mk).pref;
   const cmdF = (c, M) => { const mk = MK(c.mk); let f = 1; for (const s in mk.cmd || {}) f *= Math.pow(M.assets[s].last / c.cmd0[s], mk.cmd[s]); return clamp(f, 0.6, 2.2); };
   const active = c => c.prods.filter(p => p.alive);
-  MM.bizUnitCost = function (c, M, p) { const mk = MK(c.mk), T = c.mkt.T, learn = clamp(Math.pow(1 + p.cum / (c.mkt.size / 12 / c.mkt.pref * 6), -0.07), 0.75, 1); return c.mkt.pref * mk.ucr * clamp(1 + 0.008 * (p.Q - T), 0.7, 1.6) * learn * (1.08 - eff(c, 'COO') / 500) * cmdF(c, M); };
+  MM.bizUnitCost = function (c, M, p) { const mk = MK(c.mk), T = c.mkt.T, learn = clamp(Math.pow(1 + p.cum / (c.mkt.size / 12 / c.mkt.pref * 6), -0.07), 0.75, 1); return c.mkt.pref * mk.ucr * clamp(1 + 0.008 * (p.Q - T), 0.7, 1.6) * learn * (1.08 - eff(c, 'COO') / 500) * cmdF(c, M) * (MM.techFx ? 1 - MM.techFx(c).cost : 1); };
   MM.bizM0 = c => (c.mkt.size / 12) * 0.015 * (0.5 + 5 * (c.fin.length ? c.fin[c.fin.length - 1].share : 0));     // 이만큼 쓰면 광고 효과가 절반 수준에 이른다
   const ttm = (c, k, n = 12, off = 0) => c.fin.slice(c.fin.length - n - off, c.fin.length - off).reduce((s, f) => s + f[k], 0);
   MM.bizTTM = ttm;
@@ -118,12 +118,15 @@
   /* 역방향 연결: 이 시장에서 플레이어·라이벌 회사가 차지한 몫만큼, 같은 시장의 상장 경쟁사 매출이 줄어든다.
      상장사 매출에서 이 시장이 차지하는 비중은 40%(두 시장에 걸쳐 있으면 25%씩)로 본다. 0.5% 넘게 달라질 때만 기록하고, 25거래일 뒤에 반영된다 */
   const LINK_LAG = 25, LINK_EXP = n => (n > 1 ? 0.25 : 0.4);
+  /* 상장사 매출 배수의 목표값 = (신생 기업에 내준 몫) × (기술 변화로 달라진 업종 전망) */
+  const linkV = (W, sym) => { const r = (W.cp || {})[sym], ks = r ? Object.keys(r.mk) : [], e = LINK_EXP(ks.length); return +((1 - ks.reduce((s, k) => s + e * r.mk[k], 0)) * ((W.tf || {})[sym] || 1)).toFixed(4); };
+  MM.linkPush = function (G, sym) { const { M, P } = G; if (!M.v2 || !M.opt.ov) return; const W = world(P), cp = W.cp || (W.cp = {}), r = cp[sym] || (cp[sym] = { mk: {}, v: 1 }), v = linkV(W, sym); if (v === r.v) return; r.v = v; W.ov.push({ d: M.day + LINK_LAG, sym, v, q: 1 }); };
   function linkLog(G, K, S) {
     const { M, P } = G; if (!M.v2 || !M.opt.ov) return; const W = world(P), cp = W.cp || (W.cp = {});
     for (const n of K.npc) { if (!n.sym || !M.assets[n.sym] || !M.assets[n.sym].active) continue; const r = cp[n.sym] || (cp[n.sym] = { mk: {}, v: 1 }); r.mk[K.k] = +S.toFixed(4);
-      const ks = Object.keys(r.mk), e = LINK_EXP(ks.length), v = +(1 - ks.reduce((s, k) => s + e * r.mk[k], 0)).toFixed(4); if (Math.abs(v - r.v) < 0.005) continue;
+      const v = linkV(W, n.sym); if (Math.abs(v - r.v) < 0.005) continue;
       r.v = v; W.ov.push({ d: M.day + LINK_LAG, sym: n.sym, v, mk: MK(K.k).ko, s: +S.toFixed(4) }); } }
-  MM.linkOf = function (G, sym) { const W = world(G.P), r = (W.cp || {})[sym], co = G.M.cos[sym]; if (!G.M.v2 || !co) return null; const pend = W.ov.filter(e => e.sym === sym && e.d > G.M.day).pop() || null; return { comp: co.comp, mk: r ? Object.keys(r.mk).map(k => ({ k, ko: MK(k).ko, s: r.mk[k] })) : [], target: r ? r.v : 1, pend, exp: r ? LINK_EXP(Object.keys(r.mk).length) : 0.4 }; };
+  MM.linkOf = function (G, sym) { const W = world(G.P), r = (W.cp || {})[sym], co = G.M.cos[sym]; if (!G.M.v2 || !co) return null; const pend = W.ov.filter(e => e.sym === sym && e.d > G.M.day).pop() || null; return { comp: co.comp, mk: r ? Object.keys(r.mk).map(k => ({ k, ko: MK(k).ko, s: r.mk[k] })) : [], target: r ? r.v : 1, tf: (W.tf || {})[sym] || 1, pend, exp: r ? LINK_EXP(Object.keys(r.mk).length) : 0.4 }; };
   function marketTick(G, K, out) {
     const { M, P } = G, mk = MK(K.k), mc = M.macro, d = M.day, cs = firms(P, K.k); K.m++; const R = MM.rng(h32(M.seed, K.k, K.m, 'mkt')), say = (t, m, pause) => cs.forEach(c => { log(c, d, t, m); if (c.owner === 'me') out.push({ t, k: 'biz', bid: c.id, m: `[${c.name}] ${m}`, pause: pause ? 1 : 0 }); });
     const RU = MM.bizRules(P); if (K.mat == null) K.mat = 1; K.mat += (0.5 - K.mat) / 180;                // 시장은 성숙할수록 느리게 자란다. 혁신 제품이 나오면 다시 넓어진다
@@ -210,7 +213,7 @@
   MM.bizDevStart = function (G, id, o) {
     const c = co(G, id), mk = c && MK(c.mk); if (!c) return no('회사를 찾을 수 없습니다.'); if (c.dev) return no('이미 진행 중인 개발이 있습니다.'); if (active(c).length >= 3) return no('한 회사가 동시에 파는 제품은 3개까지입니다. 낡은 제품을 단종하세요.');
     const name = String(o.name || '').trim().slice(0, 16), delta = clamp(+o.delta || 0, -10, 20), budget = rnd(+o.budget), risk = o.risk === 'bold' ? 'bold' : 'safe'; if (!name) return no('제품 이름을 입력하세요.'); if (!(budget >= mk.devBase / mk.devMon * 0.25)) return no(`월 개발비는 최소 ${big(mk.devBase / mk.devMon * 0.25)}원입니다.`);
-    const R = MM.rng(h32(G.M.seed, c.id, c.pseq + 1, 'dev')), sd = (risk === 'bold' ? 7 : 3) * mk.hit * (1.15 - eff(c, 'CTO') / 250); let z = R.n() * sd + MM.bizRules(G.P).rd + Math.max(0, resEff(c) - 35) / 20; if (risk === 'bold' && R.chance(0.15)) z += 8;
+    const R = MM.rng(h32(G.M.seed, c.id, c.pseq + 1, 'dev')), sd = (risk === 'bold' ? 7 : 3) * mk.hit * (1.15 - eff(c, 'CTO') / 250); let z = R.n() * sd + MM.bizRules(G.P).rd + Math.max(0, resEff(c) - 35) / 20 + (MM.techFx ? MM.techFx(c).z : 0); if (risk === 'bold' && R.chance(0.15)) z += 8;
     c.dev = { name, target: c.mkt.T + delta, delta, budget, risk, need: MM.bizDevNeed(c, delta, risk), prog: 0, spent: 0, months: 0, delays: 0, z, sig: null, st: 'run', lead: (c.execs.RES || c.execs.CTO || {}).tid || null }; log(c, G.M.day, '', `「${name}」 개발 착수 — 목표 품질 ${(c.mkt.T + delta).toFixed(0)}`); return ok(`「${name}」 개발을 시작했습니다`);
   };
   MM.bizDevBudget = function (G, id, b) { const c = co(G, id); if (!c || !c.dev || c.dev.st !== 'run') return no('진행 중인 개발이 없습니다.'); const mk = MK(c.mk); b = rnd(+b); if (!(b >= mk.devBase / mk.devMon * 0.25)) return no(`월 개발비는 최소 ${big(mk.devBase / mk.devMon * 0.25)}원입니다.`); c.dev.budget = b; return ok('월 개발비를 바꿨습니다'); };

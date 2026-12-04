@@ -283,7 +283,7 @@
 
   /* 역방향 연결(엔진 2): 제품 시장 계층이 남긴 기록을 정해진 날에 반영한다. 기록은 항상 25거래일 뒤 날짜로 남기므로 미리 돌려 둔 시장도 같은 날 같은 값을 본다 */
   function applyOv(M, e) {
-    const co = M.cos[e.sym], a = M.assets[e.sym]; if (!co || !a || !a.active) return; co.comp = clamp(+e.v || 1, 0.4, 1.2);
+    const co = M.cos[e.sym], a = M.assets[e.sym]; if (!co || !a || !a.active) return; co.comp = clamp(+e.v || 1, 0.4, 1.2); if (e.q) { co.cpNews = co.comp; return; }
     if (Math.abs(co.comp - co.cpNews) >= 0.03) { const down = co.comp < co.cpNews, imp = pct(co.comp - 1); co.cpNews = co.comp;
       news(M, 'compete', Math.abs(co.comp - 1) >= 0.1 ? 3 : 2, down ? `${a.ko}, ${e.mk} 시장에서 신생 기업에 밀려` : `${a.ko}, ${e.mk} 시장 점유율 되찾아`,
         `${e.mk} 시장에서 신생 기업들의 점유율이 ${(e.s * 100).toFixed(0)}%${down ? '까지 올랐다' : '로 내려왔다'}. ${jo(a.ko, '은', '는')} 이 시장을 주력 사업의 하나로 두고 있어, 회사 전체 매출에 미치는 영향은 신생 기업이 없을 때와 비교해 ${imp}로 추정된다.`, [e.sym],

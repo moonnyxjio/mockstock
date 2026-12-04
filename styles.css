@@ -175,3 +175,11 @@ main > .vw { animation: vin .22s ease-out; } @keyframes vin { from { opacity: 0;
 .lnk { cursor: pointer; } .lnk:hover { text-decoration: underline; }
 
 .ngrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px 6px; align-items: end; } .ngrid > * { min-width: 0; } .ngrid input.in { width: 100%; box-sizing: border-box; }
+
+.ttree { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; padding-bottom: 4px; }
+.tnode { flex: 0 0 132px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 8px 9px; border: 1px solid var(--line2); border-radius: 3px; background: var(--p2); cursor: pointer; min-height: 86px; }
+.tnode b { font-weight: 600; font-size: 12px; line-height: 1.3; } .tnode small { font-size: 10px; line-height: 1.3; } .tnode:hover { border-color: var(--acc); }
+.tnode.lock { opacity: .5; } .tnode.pat { border-color: rgba(242, 184, 75, .55); } .tnode.own, .tnode.buy, .tnode.pub { border-color: rgba(25, 198, 146, .45); } .tnode.run, .tnode.pq { border-color: rgba(143, 123, 255, .6); } .tnode.can { border-style: dashed; border-color: rgba(25, 198, 146, .6); }
+.tarrow { align-self: center; color: var(--t3); flex: none; padding: 0 1px; }
+
+.tb.wrap { table-layout: fixed; width: 100%; } .tb.wrap td { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; vertical-align: top; } .tb.wrap td:first-child { width: 32%; }
