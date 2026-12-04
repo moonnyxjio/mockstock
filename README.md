@@ -22,9 +22,10 @@
 | `js/talent.js` | 고유 인재: 능력치·잠재력·성향, 발굴과 조사, 협상, 성장, CEO 위임 |
 | `js/tech.js` | 연구시설, 기술 트리, 연구 프로젝트, 특허와 기술료 |
 | `js/deal.js` | 인수합병(실사·협상·차입 인수·공개매수·사업부 인수·합병), 그룹·지주회사·자회사, 분사·합작 |
+| `js/group.js` | 연결 결산, 조직도, 계열사 대여, 자동 배당, 그룹 자본배분, 승인 대기열, 회장 비서실 보고 |
 | `js/board.js` | 경영 결정 카드, 기업 뉴스, 결정 이후 경과 추적, 기업 지표, 부문별 순위 |
 | `js/ui-*.js`, `js/icons.js` | 9개 메뉴 화면 |
 
 차트는 TradingView Lightweight Charts(CDN), 아이콘은 Lucide를 사용합니다.
 
-문서: [V7.6 인수합병과 그룹](docs/takeover-v7.6.md) · [V7.5 연구와 특허](docs/inventor-v7.5.md) · [V7.4 인재 시스템](docs/talent-v7.4.md) · [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)
+문서: [V7.7 그룹 결산과 자동경영](docs/autopilot-v7.7.md) · [V7.6 인수합병과 그룹](docs/takeover-v7.6.md) · [V7.5 연구와 특허](docs/inventor-v7.5.md) · [V7.4 인재 시스템](docs/talent-v7.4.md) · [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)

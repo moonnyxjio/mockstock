@@ -128,8 +128,8 @@
     if (P.pend) { UI.setAuto(false, true); UI.decision(); return; }
     for (let i = 0; i < n; i++) {
       const r = MM.advance(G); done++; r.out.forEach(e => evs.push(e));
-      if (r.report && (n < 200 || r.report.year)) rep = r.report;
-      const hard = r.dec || r.out.some(e => e.pause && (e.k !== 'news' || cfg.brk) && (e.k !== 'move' || cfg.hold)) || (rep && cfg.report);
+      if (r.report && ((n < 200 && !S.long) || r.report.year)) rep = r.report;
+      const hard = r.dec || r.out.some(e => e.pause && (e.k !== 'news' || (cfg.brk && S.long !== 1)) && (e.k !== 'move' || (cfg.hold && S.long !== 1))) || (rep && cfg.report && !S.long);
       if (hard && i < n - 1) { stopped = true; break; }
     }
     const brk = evs.filter(e => e.t === 'brk').pop(), fills = evs.filter(e => e.k === 'fill' && e.t === 'ok'), divs = evs.filter(e => e.k === 'div'), rest = evs.filter(e => e.k !== 'div' && e.k !== 'auto' && e.t !== 'brk' && !(e.k === 'fill' && e.t === 'ok') && e.k !== 'news');
@@ -138,10 +138,10 @@
     const fx = evs.filter(e => e.fx).pop(); if (fx && !fills.length) UI.fillFx(fx.k === 'duel' ? '승리' : '추월', fx.m, 'gold');
     if (divs.length) UI.toast(divs.length > 1 ? `배당·이자 ${divs.length}건, 합계 ${F.won(divs.reduce((s, e) => s + e.net, 0))}원 입금` : divs[0].m, 'ok');
     rest.slice(-4).forEach(e => UI.toast(e.m, e.t === 'gold' ? 'gold' : e.t)); if (rest.length > 4) UI.toast(`그 외 알림 ${rest.length - 4}건 — HOME에서 확인`, '');
-    if (stopped) { UI.setAuto(false, true); if (n > 1) UI.toast(`${done}거래일 진행 후 주요 사건으로 일시정지`, ''); } else if (rep && cfg.report && S.auto) UI.setAuto(false, true);
+    if (stopped) { UI.setAuto(false, true); if (n > 1 && !S.long) UI.toast(`${done}거래일 진행 후 주요 사건으로 일시정지`, ''); } else if (rep && cfg.report && S.auto) UI.setAuto(false, true);
     if (!M.assets[S.sym].active) S.sym = M.stocks.find(s => M.assets[s].active);
     UI.save(); UI.render(); if (P.peak > peak0 * 1.0005) { const e = $('#nwv'); if (e) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
-    const show = rep && (cfg.report || rep.year) ? rep : null; if (P.pend) { UI.setAuto(false, true); UI._rep = show; UI.decision(); } else if (show) UI.showReport(show);
+    const show = rep && (cfg.report || rep.year) && !S.long ? rep : null; if (P.pend) { UI.setAuto(false, true); UI._rep = show; UI.decision(); } else if (show) UI.showReport(show);
   };
   /* 결정의 순간: 선택해야 시간이 다시 흐른다 */
   UI.decision = function () {
@@ -175,7 +175,7 @@
     $('#top').innerHTML = `<div class="brand" data-act="nav" data-v="home" style="cursor:pointer">MARKET <b>MASTERS</b></div><span class="sep"></span>
       <div class="clock"><span class="num">${MM.dateOf(M.day)}</span><span>${Math.floor((M.day - P.startDay) / 252) + 1}년차 · D+${M.day - P.startDay}</span></div>
       <span class="chip" title="현재 경기 국면">${ic('activity')} 경기 ${ph.ko}</span><span class="sep"></span>
-      <div class="tc"><button class="btn sm" data-act="adv" data-n="1" title="하루 진행 (.)">${ic('step-forward')} 1일</button><button class="btn sm" data-act="adv" data-n="5">1주</button><button class="btn sm" data-act="adv" data-n="21">1개월</button><button class="btn sm" data-act="adv" data-n="252">1년</button>
+      <div class="tc"><button class="btn sm" data-act="adv" data-n="1" title="하루 진행 (.)">${ic('step-forward')} 1일</button><button class="btn sm" data-act="adv" data-n="5">1주</button><button class="btn sm" data-act="adv" data-n="21">1개월</button><button class="btn sm" data-act="adv" data-n="252">1년</button><button class="btn sm" data-act="longOpen" title="여러 달·여러 해를 한 번에">장기</button>
         <button class="btn sm ${S.auto ? 'gold-on' : ''}" data-act="auto" title="자동 진행 / 일시정지 (Space)">${ic(S.auto ? 'pause' : 'play')} ${S.auto ? '일시정지' : '자동'}</button></div>
       <div class="top-r"><span class="apchip" data-act="nav" data-v="research" title="분석 포인트 — 심층 리서치에 사용, 매주 ${MM.apWeekly(P)} 지급">${ic('microscope')} AP ${P.ap}</span>
         <div class="xpbar" data-act="nav" data-v="career" title="경험치 ${P.xp} / ${need}"><div class="row"><span>LV.${P.lv} ${MM.TIERS[P.tier].ko}</span><span>${P.sp > 0 ? `+${P.sp} 포인트` : ''}</span></div><div class="bar"><i style="width:${Math.min(100, (P.xp / need) * 100).toFixed(0)}%"></i></div></div>

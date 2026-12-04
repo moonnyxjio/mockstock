@@ -121,7 +121,7 @@
     x.ps.forEach((p, j) => { if (Math.abs(p.price / pr0[j] - 1) >= 0.05) MM.bizEmit(G, c, 'price', { name: p.name, from: pr0[j], to: p.price }); }); Object.keys(c.execs).forEach((r, j) => { if (ex0[j] && !c.execs[r] && !Object.values(c.execs).some(e => e && e.name === ex0[j].name) && !(W_(P).wev || []).some(e => e.type === 'exec' && e.cid === c.id && e.name === ex0[j].name)) MM.bizEmit(G, c, 'exec', { name: ex0[j].name, role: MM.BIZ_ROLES[r].ko }); });
     if (c.dead) c.flaw = null; c.bcd = c.bcd || {}; c.bcd[D.bk] = c.m; c.bLast = c.m; c.log.push({ d: M.day, t: 'gold', m: `경영 결정 — ${D.title}: ${D.opts[i].ko}` }); if (c.log.length > 60) c.log.shift();
     P.decs.push({ id: D.id, k: D.k, biz: c.id, cname: c.name, d: D.d, sym: null, title: D.title, body: D.body, urg: D.urg, opts: D.opts.map(o => o.ko), pick: i, due: 1e9, res: null, base, track: [], m0: c.m, note: msg }); if (P.decs.length > 40) P.decs.shift();
-    P.decLast = M.day; P.pend = null; return { ok: true, msg: `결정: ${D.opts[i].ko}`, msgs: msg ? [msg] : [], out: [] };
+    P.decLast = M.day; P.pend = null; if (MM.talSync) MM.talSync(G); return { ok: true, msg: `결정: ${D.opts[i].ko}`, msgs: msg ? [msg] : [], out: [] };   // 결정으로 사람이 떠났으면 그 자리에서 정리한다
   };
   /* 결정 뒤 1·3·6개월의 실제 경과를 기록한다(다른 선택의 결과는 계산하지 않는다) */
   function follow(G, out) {

@@ -183,3 +183,9 @@ main > .vw { animation: vin .22s ease-out; } @keyframes vin { from { opacity: 0;
 .tarrow { align-self: center; color: var(--t3); flex: none; padding: 0 1px; }
 
 .tb.wrap { table-layout: fixed; width: 100%; } .tb.wrap td { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; vertical-align: top; } .tb.wrap td:first-child { width: 32%; }
+
+/* 조직도 */
+.org ul { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 1px solid var(--line2); } .org > ul { border-left: 0; padding-left: 0; }
+.org li { position: relative; margin: 6px 0; } .org ul ul > li::before { content: ''; position: absolute; left: -22px; top: 18px; width: 18px; border-top: 1px solid var(--line2); }
+.onode { border: 1px solid var(--line2); border-radius: 3px; padding: 8px 10px; background: var(--p2); cursor: pointer; } .onode:hover { border-color: var(--acc); } .onode.dim { cursor: default; opacity: .85; }
+.ometa { display: flex; gap: 4px 14px; flex-wrap: wrap; margin-top: 5px; font-size: 11.5px; } .ometa i { font-style: normal; color: var(--t3); margin-right: 2px; }
