@@ -1,0 +1,81 @@
+# ROADMAP — 버전별 개발 로드맵
+
+기준: [COMMERCIAL RELEASE MASTER PLAN V3.0 PART II](specs/commercial-release-master-plan.md) (21~44장). 미완료 항목의 세부는 [BACKLOG](BACKLOG.md).
+버전 번호는 완료율이 아니다. 실제 진행은 Airtable 「MARKET MASTERS — RELEASE」의 업무 상태로 본다.
+
+## 1. 실제 배포 이력 (git 기록 기준)
+
+| 실제 태그 | 커밋 | 내용 | MASTER PLAN 버전명 | 릴리스 |
+|---|---|---|---|---|
+| V1~V6 | 0d0b693 ~ cdfc709 | 투자 시뮬레이션, 창업, 상장, 이사회, 실패 경로, 인재 발굴 | THE INVESTOR · V7.0~7.3.1 | — |
+| V7.5 | a6cfe24, 2777160 | 연구소·기술 트리·특허 | (V7.3.1–7.5 BUSINESS REALISM) | — |
+| V7.6 | 2777160, 73a52ad | 인수합병·그룹·지주회사 | HOLDINGS | — |
+| V7.7 | 1b8c7a2 | 연결 결산·자동경영 | THE CHAIRMAN | — |
+| V7.7.1 | e62d9d2 | 경영진 효과·고유 특성 | GENIUS EFFECT | — |
+| V7.8 | 77ff8d0 | 가계부·주거·쇼핑 | THE GOOD LIFE | B |
+| V7.9 | 2a4c7cb | 상장사 엑시트·유동성·진단 | IPO EXIT & CAPITALISM FIX | A 1차 |
+| V8.0 | 5c0ac07 | 상품 300·중고·컬렉션 22·투자 부동산 | PRIVATE WEALTH | B · C |
+| V8.1 | e0bb11f | 점포 9업종·프랜차이즈·스타트업 카드 | BUSINESS WORLD | C · UI1 |
+| V8.2 | 20ad05d | 기업 분석 머리말·디자인 시스템·점포 20업종 | THE ART OF CAPITALISM | C · UI1 완료 |
+| V8.3 | 32a8db8 | 경영 계약·주총 재신임·이사회 승인·프리셋 4종 | CORPORATE GOVERNANCE | A 2차 |
+| V8.4 | f133473 | 상권 6곳·법인 전환·투자 유치 / UI2 일부 | LOCAL CAPITALISM | C · UI2 |
+| (번호 없음) | 81c691c | INNER CIRCLE 1차 — 비서실·명령 8종 | V9.4 일부 선행 | — |
+| V8.5 | 81c18c9 | 인재 도감·대학 설립·졸업생, UI2 일부(LIFE 머리말·영수증) | **계획상 V8.8·V8.9 일부** (계획의 V8.5 FROM STORE TO EMPIRE와 다름 — 실제 이력 우선) | D 1차 · UI2 |
+| (번호 없음) | 2026-12-05 T1 커밋 | T1 저장 안전 1차(압축·예비 칸·손상 복구), QA 도구 | TECH T1 일부 | — |
+
+**번호 충돌:** 실제 V8.5 태그가 대학·인재 도감으로 먼저 쓰였다. 계획의 「FROM STORE TO EMPIRE」는 다음 빈 번호로 배포한다. 이미 배포된 번호는 바꾸지 않는다(21장).
+
+### 옛 계획 번호와의 충돌 (Airtable 01-0x)
+
+Airtable의 계획 번호 01-06~01-10은 이전 계획의 버전명이다. 업무 ID는 그대로 두고 대응만 기록한다.
+
+| Airtable | 옛 이름 | 실제/새 위치 |
+|---|---|---|
+| 01-05 | V8.0 CAPITALISM | 실제 V8.0은 PRIVATE WEALTH. 경제 통합은 V8.5~V8.7 |
+| 01-06 | V8.1 PRIVATE WEALTH | 실제 V7.8 + V8.0에서 구현 |
+| 01-07 | V8.2 THE ACADEMY | V8.9 THE ACADEMY |
+| 01-08 | V8.3 THE BANKER | V9.7 THE BANKER |
+| 01-09 | V8.4 THE FUTURE | V9.0 LIVING WORLD(기술혁신) · V9.6 |
+| 01-10 | V8.5 THE LEGACY | V9.8 THE LEGACY |
+
+## 2. 릴리스 A~F ↔ 새 버전
+
+| LIVING CAPITALISM 릴리스 | 새 버전 |
+|---|---|
+| A — CAPITALISM FIX | V7.9 · V8.3 완료, 남은 것 → V8.7 THE PRICE OF POWER |
+| B — THE GOOD LIFE | V7.8 · V8.0 완료 |
+| C — BUSINESS WORLD | V8.1 · V8.2 · V8.4 완료, 남은 것 → V8.5 FROM STORE TO EMPIRE · V8.6 INDUSTRIAL REVOLUTION |
+| D — HUMAN CAPITAL | V8.8 GENIUS COLLECTION · V8.9 THE ACADEMY |
+| E — THE LEGACY | V9.8 |
+| F — LIVING CAPITALISM | V9.0 · V9.1 · V9.5 · V8.7 일부(라이벌 지주회사 등) |
+
+## 3. 앞으로의 버전 (계획 — 미구현)
+
+| 버전 | 이름 | 핵심 완료 기준 | Airtable |
+|---|---|---|---|
+| V8.5→다음 번호 | FROM STORE TO EMPIRE | 카페 1호점 → 직영 → 가맹 → 법인 → 투자 → IPO → 지분 매각 전 경로 작동, 자산 중복 0 | MM-R12·13, MM-R57 |
+| V8.6 | INDUSTRIAL REVOLUTION | 원자재 가격 → 원가 → 가격 → 실적 → 주가 연결 | MM-R14 |
+| V8.7 | THE PRICE OF POWER | 위험 원인을 장부·시장·판단·사건으로 설명, 매각 기업의 독립 역사 | MM-R06, MM-R15, MM-R17·18 |
+| V8.8 | GENIUS COLLECTION | 공통 인물 ID, 중복 생성 0, 미영입 인재의 독립 성장 | MM-R20·21 |
+| V8.9 | THE ACADEMY | 장학생 → 연구자 → 창업 → 시장 경쟁 | MM-R22·23, 01-07 |
+| V9.0 | THE LIVING WORLD | 10~200년 신규 기업·인재·기술 지속 발생 | MM-R16·17·19 |
+| V9.1 | THE HUMAN FACTOR | 관계·기억 유지, NPC 독립 목표 | MM-R24 |
+| V9.2 | CAPITALISM & IDIOTS | 대사와 세계 상태 일치, 외부 AI 없이 작동 | MM-R35~42 |
+| V9.3 | LOVE & CAPITAL | 배우자 독립 자산, 모듈 끄기 가능 | MM-R25·26 |
+| V9.4 | THE INNER CIRCLE | 비서가 실제 엔진으로 업무 수행 (1차 완료) | MM-R27~30 |
+| V9.5 | THE POWER GAME | 순자산 1위 ≠ 모든 권력 1위 | MM-R31·32 |
+| V9.6 | GLOBAL EMPIRE | 국가별 조건 반영, 환율 연결회계 | MM-R34, 01-04 |
+| V9.7 | THE BANKER | 고객 자산 분리, 무제한 자금 생성 불가 | 01-08 |
+| V9.8 | THE LEGACY | 세대교체 후 세계 존속 | MM-R33, 01-10 |
+| V9.9 | THE COMPLETE WORLD | 시스템 간 순환 작동, 200년 시뮬레이션 | MM-R55 |
+| V10.0 | GOLD MASTER | 출시 필수 업무 완료 + 창립자 승인 | 09-06 |
+
+## 4. 병렬 트랙
+
+- UI RELEASE 1(완료) → 2(진행) → 3 → 4 → 5 → 6: MM-R43~48
+- TECH T1 저장(03-02~06) · T2 다국어(05) · T3 성능(03-09·10) · T4 모바일(04) · T5 상용 기반(06) · T6 출시 안전(07)
+
+## 5. 의존 순서 (41장)
+
+V8.5 → V8.6 → V8.7 / V8.8 → V8.9 / V9.0 → V9.1 → V9.2 / V9.3 → V9.4 → V9.5 / V9.6 → V9.7 / V9.8 → V9.9 → V10.0.
+V8.8 공통 인물 엔진은 Release D 승인에 따라 경제 모듈과 병렬로 진행할 수 있다.

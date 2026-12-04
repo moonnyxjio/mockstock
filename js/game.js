@@ -28,7 +28,7 @@
   };
   MM.serialize = G => JSON.stringify({ app: 'MARKET MASTERS', ver: MM.ENGINE_VER, seed: G.M.seed, day: G.M.day, cfg: G.P.cfg, rs: MM.rngState(G.M), player: G.P });   // rs: 난수 흐름의 현재 상태 — 불러와 다시 만든 시장이 같은 자리에 와 있는지 확인하는 지점
   MM.restore = function (json) {
-    const s = typeof json === 'string' ? JSON.parse(json) : json;
+    const s = typeof json === 'string' ? JSON.parse(MM.unpack ? MM.unpack(json.trimStart()) : json) : json;   // 압축 저장(MMZ1…)도 읽는다. 압축 본문에는 공백 문자가 섞일 수 있어 앞쪽만 다듬는다
     if (!s || s.app !== 'MARKET MASTERS' || !Number.isFinite(s.seed) || !Number.isFinite(s.day) || !s.player || !s.cfg || !Array.isArray(s.player.eq)) throw new Error('MARKET MASTERS 저장 파일이 아닙니다.');
     if (s.ver !== MM.ENGINE_VER) throw new Error('엔진 버전(' + s.ver + ')이 현재(' + MM.ENGINE_VER + ')와 달라 시장을 동일하게 복원할 수 없습니다.');
     if (s.day < MM.HIST || s.day > MM.HIST + 252 * 70) throw new Error('저장 데이터의 날짜가 올바르지 않습니다.');

@@ -166,7 +166,7 @@
     sysSet: e => { const c = S.P.cfg, k = e.dataset.k, v = +e.dataset.v; if (k === 'speed') { c.speed = v; UI.setAuto(S.auto, true); } else if (k === 'hint') c.hint = !!v; else c.pause[k] = !!v; UI.save(); UI.act.system(); UI.render(); },
     toStart: () => { UI.closeModal(); UI.setAuto(false, true); S.view = 'start'; UI.render(); try { location.hash = 'start'; } catch (e) {} },
     repro: () => { const el = $('#repro'); el.textContent = '계산 중…'; setTimeout(() => { const a = checksum(S.M), b = checksum(MM.createMarket(S.M.seed, MM.buildOpt(S.P.cfg, S.P.world && S.P.world.ov), S.M.day)); el.className = a === b ? 'em' : 'up'; el.textContent = a === b ? `일치 (${a})` : `불일치 ${a} ≠ ${b}`; }, 30); },
-    export: () => { const js = MM.serialize(S.G); UI.modal(`<h3>게임 데이터 내보내기</h3><div class="b"><div class="t2">아래 내용을 복사해 보관하세요. 불러오기에 붙여 넣으면 같은 시장과 계좌가 복원됩니다. (${(js.length / 1024).toFixed(0)} KB)</div><textarea class="in" id="exp" readonly></textarea></div><div class="f"><button class="btn" data-act="close">닫기</button><button class="btn" data-act="dlSave" id="dlbtn" style="display:none">${ic('download')} 파일로 저장</button><button class="btn pri" data-act="copyExp">${ic('copy')} 복사</button></div>`); $('#exp').value = js;
+    export: () => { const raw = MM.serialize(S.G), js = raw.length > 1e6 ? MM.pack(raw) : raw; UI.modal(`<h3>게임 데이터 내보내기</h3><div class="b"><div class="t2">아래 내용을 복사해 보관하세요. 불러오기에 붙여 넣으면 같은 시장과 계좌가 복원됩니다. (${(js.length / 1024).toFixed(0)} KB)</div><textarea class="in" id="exp" readonly></textarea></div><div class="f"><button class="btn" data-act="close">닫기</button><button class="btn" data-act="dlSave" id="dlbtn" style="display:none">${ic('download')} 파일로 저장</button><button class="btn pri" data-act="copyExp">${ic('copy')} 복사</button></div>`); $('#exp').value = js;
       const blobDl = { save: o => new Promise(res => { const u = URL.createObjectURL(new Blob([o.data], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = o.filename; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); res(); }) };
       try { const p = window.claude && window.claude.use && window.claude.use('downloads'); if (p && p.then) p.then(d => { if (d && $('#dlbtn')) { UI._dl = d; $('#dlbtn').style.display = ''; } }).catch(() => {}); else if (!window.claude && $('#dlbtn')) { UI._dl = blobDl; $('#dlbtn').style.display = ''; } } catch (e) {} },
     copyExp: () => { const t = $('#exp'); t.select(); const ok = () => UI.toast('복사했습니다.', 'ok'); try { navigator.clipboard.writeText(t.value).then(ok).catch(() => { try { document.execCommand('copy'); ok(); } catch (e) { UI.toast('자동 복사가 막혀 있습니다. 직접 선택해 복사하세요.', 'bad'); } }); } catch (e) { UI.toast('직접 선택해 복사하세요.', 'bad'); } },
@@ -177,7 +177,12 @@
 
   UI.boot = function () {
     UI.shell(); UI.bind(); let ok = false;
-    try { const raw = localStorage.getItem(UI.KEY); if (raw) { UI.load(raw); ok = true; S.saved = new Date(); } } catch (e) { ok = false; }
+    let raw = null; try { raw = localStorage.getItem(UI.KEY); if (raw) { UI.load(raw); ok = true; S.saved = new Date(); } } catch (e) { ok = false; }
+    if (!ok && raw) {   // 본 저장을 읽지 못했다 — 덮어쓰기 전에 따로 보관하고 예비 칸에서 복구를 시도한다
+      try { localStorage.setItem(UI.KEY + '-unreadable', raw); } catch (e) {}
+      try { const bak = localStorage.getItem(UI.KEY + '-bak'); if (bak) { UI.load(bak); ok = true; S.saved = new Date(); setTimeout(() => UI.toast('저장 파일을 읽지 못해 예비 저장(최대 10분 전)에서 복구했습니다. 읽지 못한 원본은 따로 보관했습니다.', 'bad'), 600); } } catch (e) { ok = false; }
+      if (!ok) setTimeout(() => UI.toast('저장 파일을 읽지 못했습니다. 원본은 지우지 않고 따로 보관했습니다.', 'bad'), 600);
+    }
     if (ok) { const h = location.hash.slice(1); S.view = UI.views[h] && h !== 'start' ? h : 'home'; } else S.view = 'start';
     UI.render();
   };

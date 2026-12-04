@@ -117,8 +117,21 @@
 
   /* ── 저장·불러오기 */
   const KEY = (UI.KEY = 'market-masters-save-v' + MM.ENGINE_VER);
-  const saveText = () => (S.canStore ? `<span class="dot"></span>자동 저장됨${S.saved ? ' ' + S.saved.toLocaleTimeString(KO, { hour: '2-digit', minute: '2-digit' }) : ''}` : '<span class="dot" style="background:var(--warn)"></span>이 브라우저에서는 자동 저장을 쓸 수 없습니다 — 설정에서 내보내기를 이용하세요');
-  UI.save = function () { if (!S.G) return; try { localStorage.setItem(KEY, MM.serialize(S.G)); S.saved = new Date(); S.canStore = true; } catch (e) { S.canStore = false; } const f = $('#savest'); if (f) f.innerHTML = saveText(); };
+  const saveText = () => (S.canStore ? `<span class="dot"></span>자동 저장됨${S.saved ? ' ' + S.saved.toLocaleTimeString(KO, { hour: '2-digit', minute: '2-digit' }) : ''}${S.packed ? ' · 압축' : ''}` : '<span class="dot" style="background:var(--warn)"></span>자동 저장 실패 — 저장 공간이 부족하거나 이 브라우저에서 저장을 쓸 수 없습니다. 설정 › 내보내기로 보관하세요');
+  /* 저장: 작은 게임은 평문 JSON 그대로, 250만 자를 넘거나 저장소가 가득 차면 압축(MM.pack, 약 3배)해서 쓴다.
+     큰 저장은 압축에 시간이 걸리므로 10초에 한 번만 쓰고, 탭을 닫거나 숨길 때 바로 쓴다.
+     10분마다 마지막 정상 저장을 예비 칸(-bak)에 복사해 두고, 본 저장을 읽지 못하면 예비 칸에서 복구한다. */
+  const BIG = 2.5e6; let lastBig = 0, bigT = null, lastBak = 0;
+  UI.save = function (force) {
+    if (!S.G) return;
+    if (!force && S.bigSave && Date.now() - lastBig < 10000) { if (!bigT) bigT = setTimeout(() => { bigT = null; UI.save(true); }, 10000 - (Date.now() - lastBig)); return; }
+    const raw = MM.serialize(S.G); let ok = false, out = raw; S.bigSave = raw.length >= BIG;
+    if (!S.bigSave) { try { localStorage.setItem(KEY, raw); ok = true; } catch (e) { ok = false; } }
+    if (!ok) { try { out = MM.pack(raw); localStorage.setItem(KEY, out); ok = true; S.bigSave = true; } catch (e) { ok = false; } lastBig = Date.now(); }
+    S.canStore = ok; if (ok) { S.saved = new Date(); S.packed = out !== raw; if (Date.now() - lastBak > 600000) { lastBak = Date.now(); try { localStorage.setItem(KEY + '-bak', out); } catch (e) { try { localStorage.removeItem(KEY + '-bak'); } catch (e2) {} } } }
+    const f = $('#savest'); if (f) f.innerHTML = saveText();
+  };
+  try { addEventListener('pagehide', () => UI.save(true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') UI.save(true); }); } catch (e) {}
   UI.setGame = function (G) { S.G = G; S.M = G.M; S.P = G.P; for (const k in LG) delete LG[k]; if (!S.M.assets[S.sym] || !S.M.assets[S.sym].active) S.sym = S.M.stocks.find(s => S.M.assets[s].active); S.v.nw.sel = null; S.v.nw.rsel = null; S.v.pf.rv = null; S.v.pf.dsel = null; };
   UI.load = json => UI.setGame(MM.restore(json));
 

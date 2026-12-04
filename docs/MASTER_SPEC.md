@@ -19,7 +19,7 @@
 
 | 명세 | 상태 |
 |---|---|
-| [COMMERCIAL RELEASE](COMMERCIAL_RELEASE.md) | 본문 미수령 — 고려 사항 8가지와 재작업 분석만 기록 |
+| [COMMERCIAL RELEASE](COMMERCIAL_RELEASE.md) · [MASTER PLAN 원문](specs/commercial-release-master-plan.md) · [ROADMAP](ROADMAP.md) | V2.0(00~20장)·V3.0 PART II(21~44장) 원문 보존, 장별 업무 대조 완료. 구현은 장별 상태 참고 |
 | [LICENSE AUDIT](LICENSE_AUDIT.md) · [THIRD-PARTY NOTICES](../THIRD_PARTY_NOTICES.md) | 외부 리소스 전수 조사 1차 완료, 원문 보존, 게임 안 고지 화면 |
 
 ## 공통 원칙
