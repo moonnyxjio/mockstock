@@ -267,6 +267,10 @@
     casual: { ko: 'CASUAL', cap: 1e8, fee: 0.5, crisis: 0.6, ap: 6, apAdd: 0, hint: 2, d: '초기 자본 1억 원 · 낮은 거래 비용 · 상세 힌트 · 완만한 위기' },
     normal: { ko: 'NORMAL', cap: 1e7, fee: 1, crisis: 1, ap: 4, apAdd: 0, hint: 1, d: '초기 자본 1,000만 원 · 일반적인 변동성 · 제한된 정보' },
     hard: { ko: 'HARDCORE', cap: 1e6, fee: 1, crisis: 1.5, ap: 3, apAdd: 1, hint: 0, d: '초기 자본 100만 원 · 비싼 정보 · 큰 위기와 부도 · 힌트 없음' },
+    tycoon: { ko: 'TYCOON', cap: 10e8, fee: 0.5, crisis: 0.7, ap: 5, apAdd: 0, hint: 1, d: '초기 자본 10억 원 · 낮은 조직 비용 · 쉬운 자본조달 · 완만한 위기 — 빠른 확장' },
+    realism: { ko: 'REALISM', cap: 3e7, fee: 1, crisis: 1.3, ap: 4, apAdd: 0, hint: 1, bankr: 1.6, d: '초기 자본 3,000만 원 · 높은 조직 비용 · 강한 경쟁 · 어려운 자본조달 · 잦은 부도' },
+    genius: { ko: 'GENIUS', cap: 3e8, fee: 1, crisis: 1, ap: 4, apAdd: 0, hint: 1, d: '초기 자본 3억 원 · 연구개발 성공률 높음 · 경쟁은 조금 강함 — 기술로 승부' },
+    wall: { ko: 'WALL STREET', cap: 1e8, fee: 0.6, crisis: 1.2, ap: 7, apAdd: 0, hint: 1, d: '초기 자본 1억 원 · 낮은 거래 비용 · 분석 포인트 주 7 · 큰 위기 · 쉬운 자본조달 — 금융 투자 중심' },
     sandbox: { ko: 'SANDBOX', cap: 1e7, fee: 1, crisis: 1, ap: 4, apAdd: 0, hint: 1, d: '자본과 경제 조건을 직접 설정' }
   };
   /* 캠페인: scen.macro 시작 경제 상태, scen.script [[시작 후 거래일, 이벤트]], scen.m 업종별 초기 과열/침체, ban 매수 금지 */

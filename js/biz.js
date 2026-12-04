@@ -22,7 +22,8 @@
   const MK = k => (k === 'hold' ? MM.BIZ_HOLD : MM.BIZ_MARKETS.find(m => m.k === k));
   MM.bizMk = MK;
   /* 경제 규칙 v2 — 난이도별 강도. 샌드박스는 P.cfg.sbx 로 항목별 배수(0.5~1.5)를 고른다 */
-  const RULE = { casual: { org: 0.6, fund: 0.7, grace: 4, rehab: 2, comp: 0.8, rd: 1 }, normal: { org: 1, fund: 1, grace: 3, rehab: 1, comp: 1, rd: 0 }, hard: { org: 1.25, fund: 1.3, grace: 2, rehab: 1, comp: 1.3, rd: -1 } };
+  const RULE = { casual: { org: 0.6, fund: 0.7, grace: 4, rehab: 2, comp: 0.8, rd: 1 }, normal: { org: 1, fund: 1, grace: 3, rehab: 1, comp: 1, rd: 0 }, hard: { org: 1.25, fund: 1.3, grace: 2, rehab: 1, comp: 1.3, rd: -1 },
+    tycoon: { org: 0.6, fund: 0.7, grace: 4, rehab: 2, comp: 0.85, rd: 0 }, realism: { org: 1.25, fund: 1.3, grace: 2, rehab: 1, comp: 1.3, rd: 0 }, genius: { org: 1, fund: 1, grace: 3, rehab: 1, comp: 1.1, rd: 2 }, wall: { org: 1, fund: 0.85, grace: 3, rehab: 1, comp: 1, rd: 0 } };
   MM.SBX = [['mg', '시장 성장 속도'], ['rd', '연구개발 성공 가능성'], ['comp', '경쟁 강도'], ['rec', '경기 침체의 충격'], ['rivalF', '라이벌의 창업 적극성'], ['mgmt', '경영 난이도(조직 비용)'], ['fund', '자본조달 난이도'], ['evt', '경영 사건 빈도']];
   MM.bizRules = function (P) { const b = RULE[P.cfg && P.cfg.diff] || RULE.normal, x = (P.cfg && P.cfg.diff === 'sandbox' && P.cfg.sbx) || {}, v = k => clamp(+x[k] || 1, 0.5, 1.5);
     return { org: b.org * v('mgmt'), fund: b.fund * v('fund'), grace: b.grace, rehab: b.rehab, comp: b.comp * v('comp'), rd: b.rd + (v('rd') - 1) * 4, mg: v('mg'), rec: v('rec'), rivalF: v('rivalF'), evt: v('evt') }; };

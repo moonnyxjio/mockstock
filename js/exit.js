@@ -55,11 +55,11 @@
   function lose(G, c, why, out) { const { M } = G, p = MM.bizParent(G, c), k = newExt(G, c.name + ' 이사회', 'board'); if (c.own > 0) { if (p) { c.inv.push({ name: p.name, sh: c.own, d: M.day, amt: c.basis || 0, kind: 'stake', by: p.id }); c.own = 0; } else toBroker(G, c, c.own); }
     hand(G, c, k, '경영권 상실'); log(c, M.day, 'bad', `경영권 상실 — ${why}`); news(G, c, `${c.name}, 창업자 경영권 상실`, `${why}. 이사회가 전문경영인을 선임했다.`, 3); const m = `${c.name}의 경영권을 잃었습니다 — ${why}. 이제 이 회사를 직접 경영할 수 없습니다`; alert_(G, 'bad', m); if (out) out.push({ t: 'bad', k: 'biz', pause: 1, m }); }
   /* 의결권 점검: 내가 직접 가진 주식 + 증권계좌 보유분(직접 소유일 때) */
-  function ctl(G, c, out) { const L = c.listed; if (!L || !mine(G, c) || G.M.day < L.lock) return; const f = votes(G, c) / c.shares;
+  function ctl(G, c, out) { const L = c.listed; if (!L || !mine(G, c) || c.ctr || G.M.day < L.lock) return; const f = votes(G, c) / c.shares;
     if (f < MM.EX_GONE) return lose(G, c, `의결권이 ${(f * 100).toFixed(1)}%로 줄었습니다`, out);
     if (f < MM.EX_CTL) { if (L.warn == null) { L.warn = G.M.day; const m = `${c.name}: 의결권이 ${(f * 100).toFixed(1)}%입니다 — 석 달 안에 20% 이상으로 되돌리지 못하면 이사회가 경영진을 바꿉니다`; alert_(G, 'bad', m); if (out) out.push({ t: 'bad', k: 'biz', pause: 1, m }); } else if (G.M.day - L.warn >= 63) lose(G, c, `의결권 ${(f * 100).toFixed(1)}% — 석 달 동안 20%를 회복하지 못했습니다`, out); }
     else if (L.warn != null) delete L.warn; }
-  MM.exCtl = ctl;
+  MM.exCtl = ctl; MM.exLose = lose; MM.exSubs = allSubs; MM.exVotes = (G, c) => votes(G, c);
 
   /* ═════════ 3 · 4. 경영권 매각 / 전량 매각과 은퇴 ═════════ 인수 후보가 값을 부른다. 웃돈은 사업에만 붙고(쌓아 둔 현금에는 붙지 않는다) 후보가 가진 돈만큼만 사 간다 */
   MM.exBids = function (G, id) { const { M, P } = G, c = coOf(G, id), L = c && c.listed; if (!L || !mine(G, c)) return { no: '내가 경영하는 상장사만 가능합니다.' }; if (M.day < L.lock) return { no: `보호예수 기간입니다 (${L.lock - M.day}거래일 남음).` }; if ((c.lent || 0) > 0 || (c.owed || 0) > 0) return { no: '계열사 간 대여금을 먼저 정리하세요.' }; if (!(c.own > 0)) return { no: '넘길 지분이 없습니다.' };

@@ -244,3 +244,9 @@ main > .vw { animation: vin .22s ease-out; } @keyframes vin { from { opacity: 0;
 .ch-ks { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; margin-top: 12px; } .ch-k { background: var(--p2); border: 1px solid var(--line); border-radius: 3px; padding: 7px 9px; min-width: 0; } .ch-k small { display: block; color: var(--t3); font-size: 10px; } .ch-k b { display: block; font-size: 14px; font-weight: 600; margin: 2px 0 1px; } .ch-k i { font-style: normal; font-size: 10.5px; color: var(--t2); }
 .ch-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 12px; } .ch-g small { display: block; color: var(--t3); font-size: 10px; margin-bottom: 3px; } .ch-spark { width: 100%; height: 46px; display: block; } .ch-k b.warn { color: var(--warn); } .ch-k b.em { color: var(--em); }
 @media (max-width: 640px) { .ch { padding: 11px 12px; } .ch-ks { grid-template-columns: repeat(3, 1fr); } .ch-k { padding: 6px 7px; } .ch-k b { font-size: 12.5px; } .ch-spark { height: 34px; } .ch-biz { display: none; } }
+
+/* 주주총회 · 이사회 · 경영 계약 */
+.gv .kv { padding: 4px 0; } .gv-h { font: 600 13px var(--fb); margin-bottom: 6px; } .gv-h small { font-weight: 400; color: var(--t3); font-size: 11px; margin-left: 6px; } .gv-p { margin: 0 0 8px; color: var(--t2); }
+.gv-n { font-size: 11.5px; color: var(--t2); line-height: 1.65; background: var(--p2); border: 1px solid var(--line); border-radius: 3px; padding: 8px 10px; margin-top: 8px; } .gv-n b { color: var(--t1); font-weight: 600; }
+.gv-seat { display: flex; gap: 5px; margin: 4px 0; } .gv-seat i { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2); background: var(--p3); } .gv-seat i.me { background: var(--acc); border-color: var(--acc); }
+.gv .warn { color: var(--warn); } .gv .em { color: var(--em); }
