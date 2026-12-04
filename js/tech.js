@@ -7,7 +7,7 @@
   const big = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e8 ? s + (a / 1e8).toFixed(a >= 1e10 ? 0 : 1) + '억' : s + rnd(a / 1e4).toLocaleString(KO) + '만'; };
   const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
   const h32 = (...xs) => { let h = 2166136261; for (const x of xs) { const s = String(x); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ 0x9e3779b9, 2246822519); } return h >>> 0; };
-  const MK = k => MM.BIZ_MARKETS.find(m => m.k === k);
+  const MK = k => MM.bizMk(k);
   const ok = msg => ({ ok: true, msg }), no = msg => ({ ok: false, msg });
   const log = (c, d, t, m) => { c.log.push({ d, t, m }); if (c.log.length > 60) c.log.shift(); };
   const W_ = P => MM.world(P), cos = P => MM.ensureBiz(P).cos, coOf = (P, id) => cos(P).find(c => c.id === id);
@@ -223,8 +223,9 @@
     return e; };
 
   /* 발명가로 시작하면 첫 회사에 개인 연구실이 딸려 온다 */
+  for (const fn of ['labBuild', 'labAdd', 'resStart', 'techBuy']) { const f0 = MM[fn]; MM[fn] = function (G, cid, a) { const c = mine(G, cid); if (c && c.hold) return no('지주회사는 연구를 직접 하지 않습니다 — 자회사에서 하세요.'); return f0(G, cid, a); }; }
   const found0 = MM.bizFound;
-  MM.bizFound = function (G, o) { const r = found0(G, o), P = G.P; if (r.ok && r.c.owner === 'me' && P.cfg && P.cfg.path === 'inventor' && !P.invLab) { P.invLab = 1; r.c.lab = { lv: 1, add: {}, own: 1 }; log(r.c, G.M.day, 'gold', '개인 연구실을 열었습니다 — 「연구」 탭에서 첫 연구를 시작하세요'); } return r; };
+  MM.bizFound = function (G, o) { const r = found0(G, o), P = G.P; if (r.ok && r.c.owner === 'me' && !r.c.hold && P.cfg && P.cfg.path === 'inventor' && !P.invLab) { P.invLab = 1; r.c.lab = { lv: 1, add: {}, own: 1 }; log(r.c, G.M.day, 'gold', '개인 연구실을 열었습니다 — 「연구」 탭에서 첫 연구를 시작하세요'); } return r; };
 
   /* ═════════ 하루 진행 ═════════ */
   const adv0 = MM.advance;

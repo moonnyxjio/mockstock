@@ -5,7 +5,7 @@
   const MM = root.MM, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), KO = 'ko-KR', rnd = Math.round;
   const big = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e12 ? s + (a / 1e12).toFixed(2) + '조' : a >= 1e8 ? s + (a / 1e8).toFixed(a >= 1e10 ? 0 : 1) + '억' : s + rnd(a / 1e4).toLocaleString(KO) + '만'; }, pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
   const h32 = (...xs) => { let h = 2166136261; for (const x of xs) { const s = String(x); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ 0x9e3779b9, 2246822519); } return h >>> 0; };
-  const MK = k => MM.BIZ_MARKETS.find(m => m.k === k), ttm = MM.bizTTM, W_ = P => MM.world(P);
+  const MK = k => MM.bizMk(k), ttm = MM.bizTTM, W_ = P => MM.world(P);
 
   /* ═════════ 기업 뉴스: 사건 하나에 ID 하나. 알림·동향·연대기가 같은 ID를 가리킨다 ═════════ */
   function news(G, c, ct, head, body, sev) { const W = W_(G.P); W.cn = W.cn || []; W.cseq = (W.cseq || 0) + 1; const n = { id: 1e9 + W.cseq, d: G.M.day, type: 'corp', ct, sev: sev || 1, head, body: body || '', syms: c.listed ? [c.tick] : [], cid: c.id, owner: c.owner }; W.cn.push(n); if (W.cn.length > 320) W.cn.shift(); return n; }
@@ -108,7 +108,7 @@
   function build(G, c, k, s, x) { const C = CARDS[k]; return { id: ++G.P.decSeq, k: 'b_' + k, bk: k, biz: c.id, d: G.M.day, def: typeof C.def === 'function' ? C.def(c, x, s, G) : C.def, urg: C.urg, due: 1e9, s, stg: x.stg.ko, title: C.title(c, x, s, G), body: C.body(c, x, s, G), opts: C.o.map(o => ({ ko: typeof o[0] === 'function' ? o[0](c, x, s, G) : o[0], d: o[1](c, x, s, G), dis: o[3] ? o[3](c, x, G) : '' })) }; }
   function trigger(G, evs) {
     const { M, P } = G; if (P.pend) return null;
-    for (const c of MM.ensureBiz(P).cos) { if (c.owner !== 'me' || c.dead || c.m < 2 || (c.bLast != null && c.m - c.bLast < 2)) continue; c.bcd = c.bcd || {}; const x = ctx(G, c); x.R = MM.rng(h32(M.seed, c.id, c.m, 'board'));
+    for (const c of MM.ensureBiz(P).cos) { if (c.owner !== 'me' || c.dead || c.hold || c.m < 2 || (c.bLast != null && c.m - c.bLast < 2)) continue; c.bcd = c.bcd || {}; const x = ctx(G, c); x.R = MM.rng(h32(M.seed, c.id, c.m, 'board'));
       for (const k of ORDER) { const C = CARDS[k]; if (c.bcd[k] != null && c.m - c.bcd[k] < C.cd / MM.bizRules(P).evt) continue; const s = C.on(G, c, x, evs); if (!s) continue; return build(G, c, k, s, x); } }
     return null;
   }

@@ -5,7 +5,7 @@
   const MM = root.MM, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), KO = 'ko-KR';
   const big = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e12 ? s + (a / 1e12).toFixed(2) + '조' : a >= 1e8 ? s + (a / 1e8).toFixed(a >= 1e10 ? 0 : 1) + '억' : s + Math.round(a / 1e4).toLocaleString(KO) + '만'; };
   const h32 = (...xs) => { let h = 2166136261; for (const x of xs) { const s = String(x); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ 0x9e3779b9, 2246822519); } return h >>> 0; };
-  const MK = k => MM.BIZ_MARKETS.find(m => m.k === k), ttm = MM.bizTTM;
+  const MK = k => MM.bizMk(k), ttm = MM.bizTTM;
 
   /* 성향별 사업 방식. 여기 없는 라이벌(단기 모멘텀·거시경제·위험관리)은 창업하지 않고 투자만 한다 */
   MM.VENTURE = {

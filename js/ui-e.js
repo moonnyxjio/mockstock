@@ -1,7 +1,7 @@
 /* MARKET MASTERS — 화면 E: 이사회(경영 결정 기록 · 기업 뉴스 · 신규 상장기업 분석 · 부문별 순위 · 기업 성장 기록) */
 (function () {
   const MM = window.MM, UI = MM.UI, S = UI.S, F = UI.F, V = UI.views, ic = UI.ic, panel = UI.panel, stat = UI.stat, esc = UI.esc;
-  const MK = k => MM.BIZ_MARKETS.find(m => m.k === k), NA = '<span class="t3">N/A</span>', cos = () => MM.ensureBiz(S.P).cos, who = k => (k === 'me' ? '나' : (S.M.rivals.find(r => r.k === k) || {}).ko || k);
+  const MK = k => MM.bizMk(k), NA = '<span class="t3">N/A</span>', cos = () => MM.ensureBiz(S.P).cos, who = k => (k === 'me' ? '나' : (S.M.rivals.find(r => r.k === k) || {}).ko || k);
   const x1 = v => (v == null ? NA : v.toFixed(1) + '배'), p1 = v => (v == null ? NA : `<span class="${F.cls(v)}">${F.pct(v, 1)}</span>`), q1 = v => (v == null ? NA : (v * 100).toFixed(1) + '%'), bw = v => `<span class="${v < 0 ? 'dn' : ''}">${F.big(v)}</span>`;
   UI.CT = { found: '설립', launch: '신제품', profit1: '흑자 전환', raise: '투자 유치', ipo: '상장', ipofail: '공모 연기', bust: '부도', close: '청산', dev: '제품 개발', div: '배당', fo: '유상증자', earn: '분기 실적', share: '점유율', recall: '리콜', price: '가격', exec: '임원', rehab: '회생', rehabok: '회생 졸업', sold: '매각', innov: '혁신', layoff: '구조조정', debtre: '채무 조정' };
   UI.CT.ma = '인수합병'; UI.NT.corp = '기업'; UI.NT.compete = '경쟁'; UI.NT.tech = '기술';
