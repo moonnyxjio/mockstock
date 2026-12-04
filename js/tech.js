@@ -81,7 +81,7 @@
     if (miss.length) why.push('선행 기술: ' + miss.map(p => NODE[p].ko).join(', '));
     return { ok: !why.length, why: why.join(' · '), miss, patentable: !w, know: (c.rk && c.rk[k]) || 0 }; };
   const needOf = (c, n, base) => n.cost * (1 - ((c.rk && c.rk[n.k]) || 0)) * (base ? 0.85 : 1);
-  const stepOf = (c, p, b) => { const n = NODE[p.tech], b0 = n.cost / n.mon, tf = 0.55 + teamPower(c, p) / 130; return (b0 * Math.pow(Math.max(b, 1) / b0, 0.7) * tf * (p.risk === 'bold' ? 1.15 : 1) * (c.lean > c.m ? 0.85 : 1) * (p.team.some(r => c.execs[r] && c.execs[r].self) ? 1.3 : 1)) / p.need; };
+  const stepOf = (c, p, b) => { const n = NODE[p.tech], b0 = n.cost / n.mon, tf = 0.55 + teamPower(c, p) / 130; return (b0 * Math.pow(Math.max(b, 1) / b0, 0.7) * tf * (p.risk === 'bold' ? 1.15 : 1) * (c.lean > c.m ? 0.85 : 1) * (p.team.some(r => c.execs[r] && c.execs[r].self) ? 1.3 : 1) * (1 + (c.fx ? c.fx.res : 0))) / p.need; };
   MM.resEta = function (c, p) { const s = stepOf(c, p, p.budget), m = (1 - p.prog) / Math.max(s, 1e-9); return [Math.max(1, Math.floor(m * 0.9)), Math.ceil(m * (p.risk === 'bold' ? 1.6 : 1.35)) + 1]; };
   MM.resStart = function (G, cid, o) {
     const c = mine(G, cid), n = NODE[o.tech]; if (!c || !n) return no('시작할 수 없습니다.'); const ck = MM.resCheck(G, c, n.k); if (!ck.ok) return no(ck.why);

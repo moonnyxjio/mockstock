@@ -32,6 +32,45 @@
   MM.talGrade = t => gradeOf(0.5 * best(t).ab + 0.5 * t.pot);                     // 실제 등급(화면에는 talView가 아는 만큼만 보여 준다)
   const note = (G, t, x) => { t.hist.push({ d: G.M.day, x }); if (t.hist.length > 40) t.hist.shift(); };
 
+  /* ═════════ 고유 특성 ═════════ 잠재력이 아주 높은 드문 사람만 가진다. 타고나는 것이라 평생 바뀌지 않는다(잠재력과 고유번호로 정해진다).
+     능력치를 올려 주는 것이 아니라, 맞는 자리와 맞는 회사에 앉았을 때 그 사람만 낼 수 있는 효과를 낸다 */
+  MM.TAL_SIGS = {
+    cap: { en: 'CAPITAL ALLOCATOR', ko: '자본배분 전문가', roles: ['CEO', 'CFO', 'CIO'], d: '쉬는 현금을 굴리고, 인수 값을 깎고, 지주회사에서는 자본배분을 빈틈없이 한다' },
+    turn: { en: 'TURNAROUND GENIUS', ko: '부실기업 회생 전문가', roles: ['CEO', 'COO'], d: '적자이거나 위기에 빠진 회사에서만 힘을 쓴다 — 관리비·원가·대출 금리를 크게 줄인다. 흑자 회사에서는 평범하다' },
+    vis: { en: 'VISIONARY', ko: '미래를 먼저 보는 사람', roles: ['CEO', 'CTO'], d: '차기 제품의 품질이 오르고, 새 사업 기회를 더 자주 찾아온다' },
+    tech: { en: 'TECH PRODIGY', ko: '기술 천재', roles: ['CTO', 'CEO', 'RES', 'RS2', 'RS3', 'RS4', 'RS5', 'RS6'], d: '차기 제품 품질이 크게 오르고 연구가 빨라진다' },
+    nego: { en: 'NEGOTIATOR', ko: '협상가', roles: ['CEO', 'CFO'], d: '회사·사업부를 살 때 파는 쪽이 받아들이는 값이 내려간다' },
+    org: { en: 'ORGANIZATION MASTER', ko: '조직 운영의 대가', roles: ['CEO', 'COO', 'CFO', 'CIO'], d: '관리비를 줄이고 다른 임원의 성과를 끌어올린다. 지주회사 관리비도 크게 줄인다' },
+    cost: { en: 'COST KILLER', ko: '원가 절감 전문가', roles: ['COO', 'CFO', 'CEO'], d: '제조원가와 관리비를 줄인다' },
+    brand: { en: 'BRAND ARCHITECT', ko: '브랜드 설계자', roles: ['CMO', 'CEO'], d: '같은 마케팅비로 브랜드가 더 빨리 쌓인다' },
+    risk: { en: 'RISK MASTER', ko: '위험 관리의 대가', roles: ['CFO', 'CEO', 'CIO'], d: '대출 금리가 내려가고 쉬는 현금에 이자가 붙는다' },
+    founder: { en: 'SERIAL FOUNDER', ko: '연쇄 창업가', roles: ['CEO'], d: '세운 지 4년이 안 된 회사에서 제품 품질과 비용이 모두 좋아진다. 그 뒤로는 평범하다' }
+  };
+  const SIG_BY = { tech: ['tech', 'tech', 'vis'], prod: ['brand', 'brand', 'vis', 'nego'], ops: ['org', 'cost', 'turn'], fin: ['cap', 'risk', 'nego'], mgmt: ['cap', 'turn', 'vis', 'org', 'founder', 'nego', 'risk'] };
+  MM.talSig = t => { if (!t || t.self || !(t.pot >= 85)) return null; const L = SIG_BY[t.field]; return L[h32(t.id, t.name, 'sig') % L.length]; };
+  /* 산업 경력: 사람마다 주로 일해 온 시장이 있고(나이만큼 쌓여 있다), 우리 회사에서 일한 달수도 더해진다. 0~1 */
+  const homeOf = t => MM.BIZ_MARKETS[h32(t.id, t.name, 'home') % MM.BIZ_MARKETS.length].k;
+  MM.talHome = t => ({ mk: homeOf(t), mon: clamp((t.age - 26) * 6, 0, 96) });
+  MM.talInd = (t, mk) => clamp(((homeOf(t) === mk ? clamp((t.age - 26) * 6, 0, 96) : 0) + ((t.xp && t.xp[mk]) || 0)) / 72, 0, 1);
+  /* 경영 판단 프로필: 그 자리에 앉은 사람의 능력치가 실제 결정에 쓰인다. 0(평범)~1(최고). 낯선 산업에서는 덜, 익숙한 산업에서는 더 */
+  const jv = v => clamp((v - 40) / 50, 0, 1);
+  function profile(P, c, role) { const e = c.execs[role]; if (!e) return null; const t = e.tid ? byId(P, e.tid) : null; if (!t) { const j = jv(e.ab); return { strat: j, exec: j, lead: j, nego: j, fin: j, org: j, mkt: j, tech: j, ind: 0.5, sig: null, k: 1 }; }
+    const ind = c.hold ? 0.5 : MM.talInd(t, c.mk), k = (0.85 + 0.2 * (t.sat / 100)) * (0.82 + 0.32 * ind), s = t.st, J = { ind, sig: MM.talSig(t), k }; for (const [a, b] of [['strat', s.strat], ['exec', s.exec], ['lead', s.lead], ['nego', s.nego], ['fin', Math.max(s.fin, s.inv)], ['org', s.org], ['mkt', s.mkt], ['tech', Math.max(s.rnd, s.plan)]]) J[a] = jv(b * k); return J; }
+  MM.talJ = profile;
+  /* 경영진 효과: 달마다 다시 계산해 회사에 적어 둔다(c.fx). 경영 엔진은 이 값만 읽는다. 내 회사에만 있다 */
+  function fxCalc(G, c) { const { M, P } = G, fx = { over: 0, cost: 0, z: 0, yld: 0, rate: 0, brand: 0, lead: 0, nego: 0, res: 0, why: [] }, J = profile(P, c, 'CEO'), F = profile(P, c, 'CFO'), h = MM.coHealth(c).k, hard = h >= 3 || c.lean > c.m || (c.rehab && !c.rehab.ok) || (c.st.launched && c.fin.length >= 30 && ttm(c, 'ni') < 0);   // 어려운 회사: 위기 상태이거나, 자리 잡을 때가 지났는데도 최근 한 해 적자(갓 세운 회사의 적자는 치지 않는다)
+    if (J) { fx.over += 0.15 * J.exec; fx.lead += 0.16 * (J.lead - 0.4); fx.z += 2.2 * J.strat; fx.J = { strat: +J.strat.toFixed(2), nego: +J.nego.toFixed(2), exec: +J.exec.toFixed(2), ind: +J.ind.toFixed(2) }; }
+    fx.yld = 0.6 * Math.max(J ? J.fin : 0, F ? F.fin : 0);
+    for (const role in c.execs) { const e = c.execs[role], t = e && e.tid ? byId(P, e.tid) : null, k = t && MM.talSig(t); if (!k || !MM.TAL_SIGS[k].roles.includes(role)) continue; const S = MM.TAL_SIGS[k]; let on = true;
+      if (k === 'cap') { fx.yld += 0.4; fx.nego += 0.05; } else if (k === 'turn') { if (hard) { fx.over += 0.25; fx.cost += 0.04; fx.rate += 1.5; } else on = false; } else if (k === 'vis') fx.z += 2; else if (k === 'tech') { fx.z += role === 'CEO' || role === 'CTO' ? 3 : 1; fx.res += 0.25; }
+      else if (k === 'nego') fx.nego += 0.1; else if (k === 'org') { fx.over += c.hold ? 0.3 : 0.1; fx.lead += 0.05; } else if (k === 'cost') { fx.cost += 0.04; fx.over += 0.06; } else if (k === 'brand') fx.brand += 0.3; else if (k === 'risk') { fx.rate += 1; fx.yld += 0.2; }
+      else if (k === 'founder') { if (c.m <= 48) { fx.z += 2; fx.over += 0.1; } else on = false; }
+      fx.why.push(`${t.name} · ${S.en}${on ? '' : ' (지금 이 회사에서는 발휘되지 않음)'}`); }
+    fx.over = +clamp(fx.over, 0, 0.42).toFixed(3); fx.cost = +clamp(fx.cost, 0, 0.08).toFixed(3); fx.yld = +clamp(fx.yld, 0, 1.2).toFixed(2); fx.lead = +clamp(fx.lead, -0.06, 0.16).toFixed(3); fx.z = +fx.z.toFixed(2); fx.nego = +clamp(fx.nego, 0, 0.15).toFixed(2); c.fx = fx;
+    /* 임원 평가용 기록: 누적 급여와, 맡은 날의 회사·시장 상태 */
+    for (const role in c.execs) { const e = c.execs[role]; if (!e) continue; e.paid = (e.paid || 0) + rnd(e.sal / 12); if (!e.b0) { const n = c.fin.length, f = c.fin[n - 1]; e.b0 = { m: c.m, d: M.day, late: e.tid && byId(P, e.tid) && byId(P, e.tid).emp && c.m - byId(P, e.tid).emp.m0 > 1 ? 1 : 0, ab: e.ab, rev: rnd(ttm(c, 'rev')), ni: rnd(ttm(c, 'ni')), share: f ? f.share : 0, val: rnd(MM.bizValue(P, M, c)), size: c.hold ? 0 : rnd(c.mkt.size), n: Math.min(12, n) }; } } }
+  MM.talFxCalc = fxCalc;
+
   /* ═════════ 인재 생성 ═════════ */
   function make(G, R, src, o) {
     const { M, P } = G, T = store(P); o = o || {}; const fk = o.field || R.pick(src === 'univ' || src === 'contest' ? ['tech', 'tech', 'tech', 'prod', 'fin'] : src === 'head' ? ['mgmt', 'mgmt', 'ops', 'fin', 'tech', 'prod'] : ['tech', 'prod', 'ops', 'fin', 'mgmt']), F = MM.TAL_FIELDS[fk];
@@ -52,7 +91,7 @@
     return { st, pot, cur, best: best({ st }).role, grade: g[0][0] === g[1][0] ? g[0][0] : g[0][0] + '~' + g[1][0], gradeKo: pot ? (g[0][0] === g[1][0] ? g[1][1] : '잠재력에 따라 달라짐') : '현재 능력만 본 평가 — 잠재력 미확인', pers: k >= 2 ? t.pers : null, goal: k >= 2 ? GOALS[t.goal] : null, want: want(t) };
   };
   MM.talScout = function (G, tid) { const P = G.P, t = byId(P, tid); if (!t || t.gone) return { ok: false, msg: '찾을 수 없는 인재입니다.' }; if (t.known >= 2) return { ok: false, msg: '이미 정밀 조사를 마쳤습니다.' }; const ap = t.known + 1; if (P.ap < ap) return { ok: false, msg: `분석 포인트 ${ap}이 필요합니다 (매주 충전).` };
-    P.ap -= ap; t.known++; note(G, t, t.known === 1 ? '스카우트 보고서 — 능력치와 잠재력 범위 확인' : '정밀 조사 — 성향과 목표 확인'); const v = MM.talView(G, t); return { ok: true, msg: `${t.name}: 등급 ${v.grade} · 잠재력 ${v.pot[0]}~${v.pot[1]}${t.known === 2 ? ' · 목표 「' + v.goal + '」' : ''}` }; };
+    P.ap -= ap; t.known++; note(G, t, t.known === 1 ? '스카우트 보고서 — 능력치와 잠재력 범위 확인' : '정밀 조사 — 성향과 목표 확인'); const v = MM.talView(G, t); return { ok: true, msg: `${t.name}: 등급 ${v.grade} · 잠재력 ${v.pot[0]}~${v.pot[1]}${t.known === 2 ? ' · 목표 「' + v.goal + '」' : ''}${t.known === 1 && MM.talSig(t) ? ' · 고유 특성 발견 — ' + MM.TAL_SIGS[MM.talSig(t)].en : ''}` }; };
 
   /* ═════════ 영입 협상 ═════════ */
   const stakeOf = (c, t) => c.inv.filter(i => i.tid === t.id).reduce((s, i) => s + i.sh, 0) / c.shares;
@@ -129,8 +168,8 @@
   const envOf = (c, t) => { const e = t.emp, peer = Math.max(0, ...Object.values(c.execs).filter(x => x && x.tid !== t.id).map(x => x.ab)), tech = isTech(e.role); return 1 + (c.execs[e.role] && c.execs[e.role].proj ? 0.6 : tech && c.dev && c.dev.st === 'run' ? (c.dev.risk === 'bold' ? 0.7 : 0.5) : 0) + (e.lab > 0 ? 0.3 : 0) + (e.own ? 0.3 : 0) + (e.auto && t.pers.auto > 0.5 ? 0.2 : 0) + (peer >= roleAb(t, e.role) + 8 ? 0.2 : 0) - (c.lean > c.m ? 0.3 : 0); };
   function coMonth(G, c, out) {                                  // 회사의 월 결산 날, 그 회사 사람들
     const { M, P } = G, me = c.owner === 'me';
-    for (const role in c.execs) { const e = c.execs[role], t = e && e.tid && byId(P, e.tid); if (!t || !t.emp) continue; const em = t.emp, ten = c.m - em.m0, env = envOf(c, t), af = t.age < 30 ? 1.3 : t.age < 40 ? 1 : t.age < 50 ? 0.6 : 0.25; let grew = 0;
-      for (const k of SK) { const g = (RW[role][k] ? 0.035 * env * af : 0.004) * (t.pot - t.st[k]); if (g > 0) { t.st[k] = Math.min(t.pot, +(t.st[k] + g).toFixed(2)); if (RW[role][k]) grew += g * RW[role][k]; } }
+    for (const role in c.execs) { const e = c.execs[role], t = e && e.tid && byId(P, e.tid); if (!t || !t.emp) continue; const em = t.emp, ten = c.m - em.m0, env = envOf(c, t), af = t.age < 30 ? 1.3 : t.age < 40 ? 1 : t.age < 50 ? 0.6 : 0.25, gx = (em.auto ? 1.1 : 1) * (Object.values(c.execs).some(x => x && x.tid !== t.id && x.ab >= 80) ? 1.12 : 1) * (MM.coHealth(c).k >= 3 ? 1.15 : 1) * (role === 'CEO' && c.auto && c.auto.on ? 1.15 : 1); let grew = 0; if (!c.hold) (t.xp = t.xp || {})[c.mk] = (t.xp[c.mk] || 0) + 1;
+      for (const k of SK) { const g = (RW[role][k] ? 0.035 * env * af * gx : 0.004) * (t.pot - t.st[k]); if (g > 0) { t.st[k] = Math.min(t.pot, +(t.st[k] + g).toFixed(2)); if (RW[role][k]) grew += g * RW[role][k]; } }
       if (t.self) { t.sat = 100; t.loy = 100; e.ab = rnd(clamp(roleAb(t, role), 1, 99)); e.age = t.age; e.sal = 0; continue; }
       const w = want(t), pay = em.sal / w, F = MM.TAL_FIELDS[t.field], h = MM.coHealth(c).k, fitv = F.roles.includes(role) ? 0 : -10, peer = Object.values(c.execs).some(x => x && x.tid !== t.id && x.ab >= 80);
       const tg = 52 + clamp(40 * (pay - 1), -22, 18) * (0.5 + t.pers.money) + (t.pers.auto > 0.55 ? (em.auto ? 10 : -12) : em.auto ? 3 : 0) + (t.pers.env > 0.5 ? (em.lab > 0 || em.own ? 9 : -6) : 0) + (grew > 0.25 ? 6 : 0) + (h >= 6 ? -15 : h >= 3 ? -8 : 0) + (c.lean > c.m ? -6 : 0) + (c.listed ? 4 : 0) + fitv + (peer ? 4 : 0) + (stakeOf(c, t) > 0 || em.opt ? 6 + 8 * t.pers.indep : t.pers.indep > 0.7 && ten > 24 ? -8 : 0);
@@ -174,7 +213,7 @@
     const { M, P } = G, a = c.auto && MM.autoOf(c), ceo = c.execs.CEO; if (!a || !a.on) return; if (!ceo) { a.on = false; out.push({ t: 'bad', k: 'biz', bid: c.id, pause: 1, m: `[${c.name}] CEO 자리가 비어 위임이 끝났습니다 — 직접 경영으로 돌아갑니다` }); return; }
     const skill = clamp(((ceo.ab - 40) / 50) * MM.autoFit(P, c, a.goal).f, 0, 1), V = (MM.AUTO_GOALS[a.goal] || MM.AUTO_GOALS.bal).V, lag = MM.rng(h32(M.seed, c.id, c.m, 'ceolag')).chance(0.5 * (1 - skill)), o = { perm: a.perm, minCash: a.minCash, maxSpend: a.maxSpend, maxRD: a.maxRD, maxDebt: a.maxLev >= 0 ? Math.max(0, rnd(a.maxLev * (c.paidIn + c.retained))) : a.maxDebt, skill, lag }, done = MM.manageCo(G, c, V, o) || [], K = c.mkt;   // 역량이 낮을수록 결정을 미루는 달이 많다
     if (lag) done.push('판단 지연 — 이번 달은 개발·마케팅·설비·채용 결정을 미룸');
-    if (a.perm.price && !lag) for (const p of c.prods.filter(x => x.alive)) { const mis = Math.exp(MM.rng(h32(M.seed, c.id, p.id, 'ceoprice', ceo.tid || 0)).n() * 0.2 * (1 - skill)), fair = K.pref * V.price * (1 + 0.01 * (p.Q - K.T)) * mis, gap = fair / p.price - 1; if (Math.abs(gap) > 0.06) { const np = rnd(p.price * (1 + clamp(gap, -0.04, 0.04))); MM.bizPrice(G, c.id, p.id, np); done.push(`「${p.name}」 가격 ${gap > 0 ? '인상' : '인하'}`); } }
+    if (a.perm.price && !lag) for (const p of c.prods.filter(x => x.alive)) { const mis = Math.exp(MM.rng(h32(M.seed, c.id, p.id, 'ceoprice', ceo.tid || 0)).n() * 0.2 * (1 - skill)), cap0 = c.cap > 0 ? clamp(MM.bizIdleCap(c) / c.cap, 0, 1) : 0, read = 1 + (c.fx && c.fx.J ? c.fx.J.strat : skill) * clamp(0.6 * (c.lost || 0) - 0.12 * Math.max(0, cap0 - 0.25), -0.06, 0.12), fair = K.pref * V.price * (1 + 0.01 * (p.Q - K.T)) * mis * read, gap = fair / p.price - 1; if (Math.abs(gap) > 0.06) { const np = rnd(p.price * (1 + clamp(gap, -0.04, 0.04))); MM.bizPrice(G, c.id, p.id, np); done.push(`「${p.name}」 가격 ${gap > 0 ? '인상' : '인하'}`); } }
     if (a.perm.res && !lag && MM.resStart && c.lab && c.lab.lv) { const I = MM.labInfo(c), fr = MM.BIZ_TEAM.filter(r => c.execs[r] && !c.execs[r].proj);
       if (fr.length && I.used < I.cap) { const R2 = MM.rng(h32(M.seed, c.id, c.m, 'ceores')), V2 = MM.techView(G, c).filter(v => v.st === 'can' && v.n.cost / v.n.mon <= Math.min(a.maxSpend, a.maxRD) && c.cash - v.n.cost * 1.5 > a.minCash), fit = V2.filter(v => MM.TECH_TREES[v.n.tree].mk.includes(c.mk) && v.ck.patentable), pool = fit.length && R2.chance(0.4 + 0.6 * skill) ? fit : V2, v = pool.sort((x, y) => x.n.cost - y.n.cost)[0];
         if (v) { const r = MM.resStart(G, c.id, { tech: v.n.k, budget: v.n.cost / v.n.mon, risk: a.goal === 'growth' || a.goal === 'tech' ? 'bold' : 'safe', team: fr.slice(0, Math.max(1, Math.ceil(fr.length / (I.cap - I.used)))) }); if (r.ok) done.push(`「${v.n.ko}」 연구 착수`); } } }
@@ -234,7 +273,7 @@
   MM.advance = function (G) {
     const { M, P } = G, B = MM.ensureBiz(P), ms = {}; B.cos.forEach(c => (ms[c.id] = c.m)); const res = adv0(G), out = [], T = store(P);
     migrate(G); sync(G); selfSync(G); if (Math.floor((M.day - P.startDay) / 21) !== T.mon && M.day >= P.startDay) poolMonth(G, out);
-    for (const c of B.cos) { if (c.dead || ms[c.id] === undefined || c.m === ms[c.id]) continue; coMonth(G, c, out); if (c.owner === 'me') autoRun(G, c, out); }
+    for (const c of B.cos) { if (c.dead || ms[c.id] === undefined || c.m === ms[c.id]) continue; coMonth(G, c, out); if (c.owner === 'me') { fxCalc(G, c); autoRun(G, c, out); } }
     sync(G); selfSync(G);
     if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d: M.day, t: e.t, m: e.m, bid: e.bid || null, tid: e.tid || null }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; }
     return res;

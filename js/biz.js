@@ -65,14 +65,16 @@
   const emit = (G, c, type, data) => { const W = MM.world(G.P); (W.wev = W.wev || []).push(Object.assign({ cid: c.id, owner: c.owner, type, d: G.M.day }, data || {})); };   // 저장에 포함된다 — 행동 직후 저장해도 사건이 사라지지 않는다
   const lvOf = (P, c) => (c.owner === 'me' ? P.lv : 10), bev = (G, K, type, data) => (G.bev = G.bev || []).push(Object.assign({ type, mk: K.k }, data || {}));
   MM.bizEmit = emit;
-  const eff = (c, role) => { const e = c.execs[role]; return e ? e.ab : 35; };
+  const FX0 = { over: 0, cost: 0, z: 0, yld: 0, rate: 0, brand: 0, lead: 0, nego: 0, res: 0 }, fxOf = c => c.fx || FX0;
+  const eff = (c, role) => { const e = c.execs[role]; return e ? (role !== 'CEO' && c.fx ? e.ab * (1 + c.fx.lead) : e.ab) : 35; };   // CEO의 리더십은 다른 임원이 내는 성과를 끌어올린다
+  MM.bizFx = fxOf;
   const TW = [1, 0.4, 0.25, 0.15, 0.15, 0.15], resEff = c => 35 + MM.BIZ_TEAM.map(r => c.execs[r]).filter(e => e && !e.proj).map(e => Math.max(0, e.ab - 35)).sort((x, y) => y - x).reduce((s, v, i) => s + v * TW[i], 0);   // 연구 인력의 힘: 가장 뛰어난 사람이 중심이고 나머지는 보탠다. 연구 프로젝트에 배치된 사람은 뺀다
   MM.resEff = resEff;       // 임원이 없으면 능력 35 수준으로 돌아간다
   const log = (c, d, t, m) => { c.log.push({ d, t, m }); if (c.log.length > 60) c.log.shift(); };
   const infl = c => c.mkt.pref / MK(c.mk).pref;
   const cmdF = (c, M) => { const mk = MK(c.mk); let f = 1; for (const s in mk.cmd || {}) f *= Math.pow(M.assets[s].last / c.cmd0[s], mk.cmd[s]); return clamp(f, 0.6, 2.2); };
   const active = c => c.prods.filter(p => p.alive);
-  MM.bizUnitCost = function (c, M, p) { const mk = MK(c.mk), T = c.mkt.T, learn = clamp(Math.pow(1 + p.cum / (c.mkt.size / 12 / c.mkt.pref * 6), -0.07), 0.75, 1); return c.mkt.pref * mk.ucr * clamp(1 + 0.008 * (p.Q - T), 0.7, 1.6) * learn * (1.08 - eff(c, 'COO') / 500) * cmdF(c, M) * (MM.techFx ? 1 - MM.techFx(c).cost : 1); };
+  MM.bizUnitCost = function (c, M, p) { const mk = MK(c.mk), T = c.mkt.T, learn = clamp(Math.pow(1 + p.cum / (c.mkt.size / 12 / c.mkt.pref * 6), -0.07), 0.75, 1); return c.mkt.pref * mk.ucr * clamp(1 + 0.008 * (p.Q - T), 0.7, 1.6) * learn * (1.08 - eff(c, 'COO') / 500) * cmdF(c, M) * (MM.techFx ? 1 - MM.techFx(c).cost : 1) * (1 - fxOf(c).cost - (c.proc || 0)); };
   MM.bizM0 = c => (c.mkt.size / 12) * 0.015 * (0.5 + 5 * (c.fin.length ? c.fin[c.fin.length - 1].share : 0));     // 이만큼 쓰면 광고 효과가 절반 수준에 이른다
   const ttm = (c, k, n = 12, off = 0) => c.fin.slice(c.fin.length - n - off, c.fin.length - off).reduce((s, f) => s + f[k], 0);
   MM.bizTTM = ttm;
@@ -86,7 +88,8 @@
       const dev = c.dev ? c.dev.prog : 0, launched = active(c).length ? 0.6 : 0; return rnd(Math.max(eq, 0) + Math.min((3e8 + 3e7 * lvOf(P, c)) * (0.5 + dev + launched) * (1 + c.know) * Math.pow(mk.minCap / 3e7, 0.75), 20 * Math.max(eq, c.put || 0, 0)) + pv); }   // 계획만으로 받는 값은 창업자가 넣은 돈의 20배까지
     const p12 = n >= 24 ? ttm(c, 'rev', 12, 12) : 0, p6 = n >= 12 ? ttm(c, 'rev', 6, 6) : 0, gr = p12 > 0 ? clamp(rev / p12 - 1, -0.3, 1) : p6 > 0 ? clamp((ttm(c, 'rev', 6) / p6 - 1) * 0.8, -0.3, 1) : 0.4, rate = Math.pow(4.5 / (M.macro.r + 1.5), 0.35), fin = 1 + (eff(c, 'CFO') - 35) / 600;
     const sh = c.fin[n - 1].share, head = clamp(1 - 1.5 * sh, 0.25, 1), mg = mk.g * (c.mkt.mat == null ? 1 : c.mkt.mat), g2 = 0.4 * gr * head + 0.6 * mg, e12 = n >= 24 ? 0.6 * ni + 0.4 * ttm(c, 'ni', 12, 12) : ni, psr = clamp(1.0 + 2 * g2, 0.7, 3) * Math.pow(mk.g / 0.08, 0.3), pe = clamp(9 + 20 * g2, 7, 24);
-    return rnd(Math.max(eq * 0.8, (0.5 * psr * rev + 0.5 * (e12 > 0 ? pe * e12 : 0.4 * psr * rev)) * rate * fin));
+    const need = Math.max(0, rev - ni) / 4, xs = Math.max(0, c.cash + (c.lent || 0) - need - c.debt - (c.owed || 0));
+    return rnd(Math.max(eq * 0.8, (0.5 * psr * rev + 0.5 * (e12 > 0 ? pe * e12 : 0.4 * psr * rev)) * rate * fin + xs));
   };
   MM.bizStake = c => c.own / c.shares;
   /* 지배주주 말고도 이름이 적힌 주주가 있다: 내가 개인으로 가진 소수 지분(by:'me'), 내 회사가 가진 지분(by:회사 id), 경영권을 넘긴 옛 창업자(rid) */
@@ -158,7 +161,7 @@
     if (K.npc.length < 5 - Math.min(2, cs.filter(c => c.owner !== 'me').length) && R.chance(((K.npc.length < 3 ? 0.12 : 0.025) + ((K.top || 0) >= 0.2 ? 0.04 : 0)) * RU.comp)) { const nm = mk.npc.find(x => !K.used.includes(x)); if (nm) { K.used.push(nm); const n = newNpc(K, R, nm, R.pick(Object.keys(STRAT)), K.T); n.next = K.m + 18; K.npc.push(n); say('', `새 경쟁사 ${nm} 진입 (${STRAT[n.strat].ko} 전략)`); } }
     // 회사: 설비 완공·브랜드·유통
     for (const c of cs) { const done = c.capQ.filter(q => q.m <= c.m + 1); if (done.length) { const u = done.reduce((s, q) => s + q.u, 0); c.cap += u; c.capQ = c.capQ.filter(q => q.m > c.m + 1); log(c, d, 'ok', `증설 완료 — 생산능력 +${won(u)} ${mk.unit}/월`); }
-      const cmo = 0.8 + eff(c, 'CMO') / 175, m0 = MM.bizM0(c), mx = c.mktg / (c.mktg + m0); c.B = clamp(c.B * 0.95 + 5 * mx * cmo, 0, 100); for (const p of active(c)) { const rq = p.Q - K.T, wom = 0.002 * clamp(rq + 2, 0, 10), churn = 0.02 + 0.002 * Math.max(0, -rq - 5); p.reach = clamp(p.reach + (1 - p.reach) * (wom + 0.1 * mx * cmo) - p.reach * churn, 0.02, 1); p.age++; } }   // 인지도는 쌓아 두는 재산이 아니다: 좋은 제품은 입소문으로 퍼지고, 나머지는 마케팅으로 사야 하며, 손을 놓으면 매달 2%씩 잊힌다
+      const cmo = (0.8 + eff(c, 'CMO') / 175) * (1 + fxOf(c).brand), m0 = MM.bizM0(c), mx = c.mktg / (c.mktg + m0); c.B = clamp(c.B * 0.95 + 5 * mx * cmo, 0, 100); for (const p of active(c)) { const rq = p.Q - K.T, wom = 0.002 * clamp(rq + 2, 0, 10), churn = 0.02 + 0.002 * Math.max(0, -rq - 5); p.reach = clamp(p.reach + (1 - p.reach) * (wom + 0.1 * mx * cmo) - p.reach * churn, 0.02, 1); p.age++; } }   // 인지도는 쌓아 두는 재산이 아니다: 좋은 제품은 입소문으로 퍼지고, 나머지는 마케팅으로 사야 하며, 손을 놓으면 매달 2%씩 잊힌다
     // 판매
     const al = allot(P, K, U), row = { m: K.m, me: 0 };
     K.npc.forEach((n, i) => { n.share = al.totU > 0 ? al.un[i] / al.totU : 0; n.low = n.share < 0.02 ? n.low + 1 : 0; row[n.id] = n.share; });
@@ -190,8 +193,9 @@
       if (rd < D.budget * 0.5) log(c, d, 'bad', '현금이 부족해 개발이 늦어지고 있습니다'); if (R.chance(D.risk === 'bold' ? 0.09 : 0.05) && D.prog > 0.15 && D.prog < 0.9) { D.prog = Math.max(0, D.prog - 0.08); D.delays++; push('bad', `「${D.name}」 개발 차질 — 일정이 밀렸습니다`); }
       D.prog = Math.min(1, D.prog + step); if (D.prog >= 0.5 && D.sig == null) { D.sig = R.chance(0.7) ? Math.sign(D.z) || 1 : -(Math.sign(D.z) || 1); log(c, d, '', `「${D.name}」 중간 평가: ${D.sig > 0 ? '기대 이상일 조짐' : '기대에 못 미칠 조짐'} (틀릴 수 있음)`); }
       if (D.prog >= 1) { D.st = 'done'; D.Q = D.target + D.z; D.res = D.z >= 5 ? '대성공' : D.z >= -2 ? '성공' : D.z >= -7 ? '기대 이하' : '실패'; c.know = Math.min(0.35, c.know + (D.res === '실패' ? 0.08 : 0.06)); emit(G, c, 'dev', { name: D.name, res: D.res, q: D.Q - K.T }); push(D.z >= -2 ? 'gold' : 'bad', `「${D.name}」 개발 완료 — ${D.res} (품질 ${D.Q.toFixed(0)}, 현재 시장 기술 수준 ${K.T.toFixed(0)})`, 1); } }
-    const RU = MM.bizRules(P), sc = scaleOf(c), fo = 1 - (eff(c, 'CFO') - 35) / 400, org = 0.08 + 0.04 * sc * RU.org * (1.2 - eff(c, 'COO') / 175), sga = rnd(rev * mk.sga * (1 - 0.08 * Math.min(1, share / 0.25))), sal = rnd(Object.values(c.execs).reduce((s, e) => s + (e ? e.sal : 0), 0) / 12), over = rnd((mk.over * infl(c) * (c.st.launched ? 1 + 0.15 * Math.max(0, ps.length - 1) : 0.35) + c.ppe * 0.004 + Math.max(rev - cogs, rev * 0.3) / 0.85 * org) * fo * (c.lean > c.m ? 0.75 : 1)), mktg = Math.min(c.mktg, Math.max(0, c.cash)), dep = Math.min(c.ppe, rnd(c.ppe / mk.dep * 1.6)), rate = Math.max(1, mc.r + 3.5 - (eff(c, 'CFO') - 35) / 60 - Math.min(1.5, 0.4 * sc) ) / 100, int = (c.rehab && !c.rehab.ok && c.m < c.rehab.until ? 0 : rnd(c.debt * rate / 12)) + (MM.grpIcPay ? MM.grpIcPay(G, c) : 0);          // 회생 절차 첫 1년은 은행 이자 유예. 계열사에서 빌린 돈의 이자는 그대로 낸다
+    const RU = MM.bizRules(P), sc = scaleOf(c), fo = 1 - (eff(c, 'CFO') - 35) / 400, org = 0.08 + 0.04 * sc * RU.org * (1.2 - eff(c, 'COO') / 175), sga = rnd(rev * mk.sga * (1 - 0.08 * Math.min(1, share / 0.25))), sal = rnd(Object.values(c.execs).reduce((s, e) => s + (e ? e.sal : 0), 0) / 12), over = rnd((mk.over * infl(c) * (c.st.launched ? 1 + 0.15 * Math.max(0, ps.length - 1) : 0.35) + c.ppe * 0.004 + Math.max(rev - cogs, rev * 0.3) / 0.85 * org) * fo * (c.lean > c.m ? 0.75 : 1) * (1 - fxOf(c).over)), mktg = Math.min(c.mktg, Math.max(0, c.cash)), dep = Math.min(c.ppe, rnd(c.ppe / mk.dep * 1.6)), rate = Math.max(1, mc.r + 3.5 - (eff(c, 'CFO') - 35) / 60 - Math.min(1.5, 0.4 * sc) - fxOf(c).rate) / 100, int = (c.rehab && !c.rehab.ok && c.m < c.rehab.until ? 0 : rnd(c.debt * rate / 12)) + (MM.grpIcPay ? MM.grpIcPay(G, c) : 0);          // 회생 절차 첫 1년은 은행 이자 유예. 계열사에서 빌린 돈의 이자는 그대로 낸다
     const cio = c.execs.CIO; let fi = 0; if (cio && c.fin.length) { const idle = Math.max(0, c.cash - 3 * (sal + over + mktg + rd)), ix = M.idx.ALL.c, ir = ix[d] / ix[Math.max(0, d - 21)] - 1; fi = rnd(idle * ((mc.r / 100 / 12) * 0.9 + 0.15 * ir + (((cio.ab - 55) / 100) * 0.04) / 12)); }
+    else if (fxOf(c).yld > 0 && c.fin.length) fi = rnd(Math.max(0, c.cash - 3 * (sal + over + mktg + rd)) * (mc.r / 100 / 12) * fxOf(c).yld);   // 재무에 밝은 경영진은 쉬는 현금을 예금에 넣어 둔다
     const rdx = c.rdx || 0; c.rdx = 0; rd += rdx; const oth = (c.oth || 0) + fi; c.oth = 0; c.fi = fi;
     const one = c.oneoff || 0; c.oneoff = 0; const pre = rev - cogs - sga - mktg - rd - sal - over - dep - int - one + oth; let tax = 0;
     if (pre > 0) { const use = Math.min(c.lossCF, pre); c.lossCF -= use; tax = rnd((pre - use) * 0.22); } else c.lossCF += -pre;
@@ -213,8 +217,8 @@
   /* 지주회사의 월 결산. 나가는 돈은 임원 급여·관리비·이자, 들어오는 돈은 자금 운용 수익. 자회사 배당은 손익을 거치지 않고 이익잉여금으로 바로 들어온다 */
   function holdMonth(G, c, out) {
     const { M, P } = G, mc = M.macro, d = M.day; c.m++; const push = (t, m, pause) => { log(c, d, t, m); out.push({ t, k: 'biz', bid: c.id, m: `[${c.name}] ${m}`, pause: pause ? 1 : 0 }); };
-    const RU = MM.bizRules(P), nsub = P.biz.cos.filter(x => !x.dead && x.par === c.id).length, sal = rnd(Object.values(c.execs).reduce((s, e) => s + (e ? e.sal : 0), 0) / 12), over = rnd(MM.BIZ_HOLD.over * infl(c) * (1 + 0.2 * nsub) * (1 - (eff(c, 'CFO') - 35) / 400)), hv = MM.grpHold ? MM.grpHold(P, M, c) : 0, over45 = c.debt > 0 && c.debt > hv * 0.45, int = rnd((c.debt * (Math.max(1, mc.r + 3.5 - (eff(c, 'CFO') - 35) / 60) + (over45 ? 3 : 0))) / 100 / 12) + (MM.grpIcPay ? MM.grpIcPay(G, c) : 0); c.hv = rnd(hv);   // 지분 담보 대출: 담보 가치의 45%를 넘으면 가산금리
-    const cio = c.execs.CIO; let fi = 0; if (cio && c.fin.length) { const idle = Math.max(0, c.cash - 3 * (sal + over)), ix = M.idx.ALL.c, ir = ix[d] / ix[Math.max(0, d - 21)] - 1; fi = rnd(idle * ((mc.r / 100 / 12) * 0.9 + 0.15 * ir + (((cio.ab - 55) / 100) * 0.04) / 12)); }
+    const RU = MM.bizRules(P), nsub = P.biz.cos.filter(x => !x.dead && x.par === c.id).length, sal = rnd(Object.values(c.execs).reduce((s, e) => s + (e ? e.sal : 0), 0) / 12), over = rnd(MM.BIZ_HOLD.over * infl(c) * (1 + 0.2 * nsub) * (1 - (eff(c, 'CFO') - 35) / 400) * (1 - fxOf(c).over)), hv = MM.grpHold ? MM.grpHold(P, M, c) : 0, over45 = c.debt > 0 && c.debt > hv * 0.45, int = rnd((c.debt * (Math.max(1, mc.r + 3.5 - (eff(c, 'CFO') - 35) / 60) + (over45 ? 3 : 0))) / 100 / 12) + (MM.grpIcPay ? MM.grpIcPay(G, c) : 0); c.hv = rnd(hv);   // 지분 담보 대출: 담보 가치의 45%를 넘으면 가산금리
+    const cio = c.execs.CIO; let fi = 0; if (cio && c.fin.length) { const idle = Math.max(0, c.cash - 3 * (sal + over)), ix = M.idx.ALL.c, ir = ix[d] / ix[Math.max(0, d - 21)] - 1; fi = rnd(idle * ((mc.r / 100 / 12) * 0.9 + 0.15 * ir + (((cio.ab - 55) / 100) * 0.04) / 12)); } else if (fxOf(c).yld > 0 && c.fin.length) fi = rnd(Math.max(0, c.cash - 3 * (sal + over)) * (mc.r / 100 / 12) * fxOf(c).yld);
     const oth = (c.oth || 0) + fi; c.oth = 0; c.fi = fi; c.rdx = 0; const one = c.oneoff || 0; c.oneoff = 0; const pre = oth - sal - over - int - one; let tax = 0;
     if (pre > 0) { const use = Math.min(c.lossCF, pre); c.lossCF -= use; tax = rnd((pre - use) * 0.22); } else c.lossCF += -pre;
     const ni = pre - tax; c.cash += ni; c.retained += ni;
@@ -244,7 +248,7 @@
   MM.bizDevStart = function (G, id, o) {
     const c = co(G, id), mk = c && MK(c.mk); if (!c) return no('회사를 찾을 수 없습니다.'); if (c.dev) return no('이미 진행 중인 개발이 있습니다.'); if (active(c).length >= 3) return no('한 회사가 동시에 파는 제품은 3개까지입니다. 낡은 제품을 단종하세요.');
     const name = String(o.name || '').trim().slice(0, 16), delta = clamp(+o.delta || 0, -10, 20), budget = rnd(+o.budget), risk = o.risk === 'bold' ? 'bold' : 'safe'; if (!name) return no('제품 이름을 입력하세요.'); if (!(budget >= mk.devBase / mk.devMon * 0.25)) return no(`월 개발비는 최소 ${big(mk.devBase / mk.devMon * 0.25)}원입니다.`);
-    const R = MM.rng(h32(G.M.seed, c.id, c.pseq + 1, 'dev')), sd = (risk === 'bold' ? 7 : 3) * mk.hit * (1.15 - eff(c, 'CTO') / 250); let z = R.n() * sd + MM.bizRules(G.P).rd + Math.max(0, resEff(c) - 35) / 20 + (MM.techFx ? MM.techFx(c).z : 0); if (risk === 'bold' && R.chance(0.15)) z += 8;
+    const R = MM.rng(h32(G.M.seed, c.id, c.pseq + 1, 'dev')), sd = (risk === 'bold' ? 7 : 3) * mk.hit * (1.15 - eff(c, 'CTO') / 250); let z = R.n() * sd + MM.bizRules(G.P).rd + Math.max(0, resEff(c) - 35) / 20 + (MM.techFx ? MM.techFx(c).z : 0) + fxOf(c).z; if (risk === 'bold' && R.chance(0.15)) z += 8;
     c.dev = { name, target: c.mkt.T + delta, delta, budget, risk, need: MM.bizDevNeed(c, delta, risk), prog: 0, spent: 0, months: 0, delays: 0, z, sig: null, st: 'run', lead: (c.execs.RES || c.execs.CTO || {}).tid || null }; log(c, G.M.day, '', `「${name}」 개발 착수 — 목표 품질 ${(c.mkt.T + delta).toFixed(0)}`); return ok(`「${name}」 개발을 시작했습니다`);
   };
   MM.bizDevBudget = function (G, id, b) { const c = co(G, id); if (!c || !c.dev || c.dev.st !== 'run') return no('진행 중인 개발이 없습니다.'); const mk = MK(c.mk); b = rnd(+b); if (!(b >= mk.devBase / mk.devMon * 0.25)) return no(`월 개발비는 최소 ${big(mk.devBase / mk.devMon * 0.25)}원입니다.`); c.dev.budget = b; return ok('월 개발비를 바꿨습니다'); };

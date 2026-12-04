@@ -88,7 +88,7 @@
   MM.maOffer = function (G, o) {
     const { M, P } = G, pl = MM.maPlan(G, o); if (pl.err) return no(pl.err); const { T, B, X } = pl, A = ma(P), q = Math.floor((M.day - P.startDay) / 63), tr = A.tr[o.key] && A.tr[o.key].q === q ? A.tr[o.key] : (A.tr[o.key] = { q, n: 0 }); if (tr.n >= 3) return no('이번 분기에는 더 제안할 수 없습니다 — 세 번 거절당했습니다. 다음 분기에 다시 시도하세요.'); if (pl.C > B.cash) return no(`${B.me ? '주문 가능 현금' : B.name + '의 현금'}이 부족합니다 (현금으로 낼 돈 ${big(pl.C)}원).`);
     if (A.war && A.war.key === o.key) return no('경쟁 입찰이 진행 중입니다 — 먼저 응할지 물러설지 정하세요.');
-    const S = seller(G, T), dd = ddOf(G, o.key), res = pl.kind === 'part' ? S.base * Math.max(1.05, S.m * 0.9) : S.base * S.m - (dd ? S.hid : 0), eff = X * (1 - 0.1 * (pl.pay ? pl.S / pl.pay : 0)); tr.n++;
+    const S = seller(G, T), dd = ddOf(G, o.key), res = (pl.kind === 'part' ? S.base * Math.max(1.05, S.m * 0.9) : S.base * S.m - (dd ? S.hid : 0)) * (1 - (B.c && B.c.fx ? B.c.fx.nego : 0)), eff = X * (1 - 0.1 * (pl.pay ? pl.S / pl.pay : 0)); tr.n++;
     if (S.refuse && pl.kind !== 'part') return { ok: true, st: 'reject', msg: `${T.name}: 지금은 팔 생각이 없다고 합니다.${T.t === 'co' && T.c.listed ? ' 상장사이므로 공개매수로 주주들에게 직접 제안할 수 있습니다.' : ' 다음 분기에 사정이 달라질 수 있습니다.'}` };
     if (pl.kind === 'part' && !S.sick && eff < S.base * 1.05) return { ok: true, st: 'reject', msg: `${T.name}: 급하지 않아 지분을 헐값에 넘기지 않겠다고 합니다.` };
     if (eff >= res) return close(G, pl, dd, S);
@@ -154,7 +154,7 @@
     const X = rnd(+o.X); if (!(X > 0)) return { err: '값을 입력하세요.' }; const f = b.fin[b.fin.length - 1], sh = (f ? f.share : 0) + (D.p.share || 0); if (sh > 0.5) return { err: `인수하면 점유율이 ${pc(sh)}가 됩니다 — 50%를 넘는 결합은 공정거래 심사를 통과하지 못합니다.` };
     const Dbt = rnd(X * clamp(+o.lev || 0, 0, 0.6)), lim = Math.max(0, MM.bizLoanLimit(b) - b.debt); if (Dbt > lim) return { err: `차입 한도를 넘습니다 (추가로 빌릴 수 있는 돈 ${big(lim)}원).` }; return { D, b, X, Dbt, C: X - Dbt }; };
   MM.maDivOffer = function (G, o) { const pl = MM.maDivPlan(G, o); if (pl.err) return no(pl.err); const { D, b, X } = pl, t = divTry(G, D); if (t.n >= 3) return no('이번 분기에는 더 제안할 수 없습니다 — 세 번 거절당했습니다. 다음 분기에 다시 시도하세요.'); if (pl.C > Math.max(0, b.cash)) return no(`${b.name}의 현금이 부족합니다 (현금으로 낼 돈 ${big(pl.C)}원).`);
-    const S = divSeller(G, D), res = S.base * S.m, dd = ddOf(G, o.key); t.n++;
+    const S = divSeller(G, D), res = S.base * S.m * (1 - (b.fx ? b.fx.nego : 0)), dd = ddOf(G, o.key); t.n++;
     if (S.refuse) return { ok: true, st: 'reject', msg: `${D.c.name}: 「${D.p.name}」은 주력 사업이라 내놓지 않겠다고 합니다. 다음 분기에 사정이 달라질 수 있습니다.` };
     if (X >= res) return divClose(G, pl);
     if (X >= res * 0.85) { const ask = Math.ceil((res * 1.02) / 1e6) * 1e6; return { ok: true, st: 'counter', ask, msg: `${D.c.name}: 그 값으로는 어렵다고 합니다. ${big(ask)}원이면 「${D.p.name}」 사업을 넘기겠다고 합니다.` }; }

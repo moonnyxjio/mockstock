@@ -28,4 +28,4 @@
 
 차트는 TradingView Lightweight Charts(CDN), 아이콘은 Lucide를 사용합니다.
 
-문서: [V7.7 그룹 결산과 자동경영](docs/autopilot-v7.7.md) · [V7.6 인수합병과 그룹](docs/takeover-v7.6.md) · [V7.5 연구와 특허](docs/inventor-v7.5.md) · [V7.4 인재 시스템](docs/talent-v7.4.md) · [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)
+문서: [V7.7.1 인재의 값어치](docs/genius-v7.7.1.md) · [V7.7 그룹 결산과 자동경영](docs/autopilot-v7.7.md) · [V7.6 인수합병과 그룹](docs/takeover-v7.6.md) · [V7.5 연구와 특허](docs/inventor-v7.5.md) · [V7.4 인재 시스템](docs/talent-v7.4.md) · [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)

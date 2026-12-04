@@ -6,7 +6,7 @@
   const mine = () => MM.ensureBiz(S.P).cos.filter(c => !c.dead && c.owner === 'me'), co = id => mine().find(c => c.id === +id);
   const hchip = h => `<span class="chip ${h.t === 'bad' ? 'up' : h.t === 'warn' ? 'warn' : 'em'}">${h.ko}</span>`;
   const tr = (a, b, cls) => `<tr class="${cls || ''}"><td>${a}</td><td class="n">${b}</td></tr>`, sgn = v => `<span class="${F.cls(v)}">${F.big(v)}원</span>`;
-  const TABS = [['office', '회장실'], ['org', '조직도'], ['auto', '자동경영'], ['cap', '자본배분'], ['rep', '보고서']];
+  const TABS = [['office', '회장실'], ['org', '조직도'], ['auto', '자동경영'], ['cap', '자본배분'], ['exec', '임원 평가'], ['rep', '보고서']];
   UI.OFFICE_TABS = TABS;
 
   /* ── 승인 대기 ── */
@@ -67,9 +67,30 @@
       <div class="grid" style="margin-top:10px">${SEC.map(([k, l]) => `<div class="c6"><div style="font-weight:600;margin-bottom:3px">${l}</div>${(r.it[k] || []).length ? r.it[k].map(x => `<div class="t2" style="font-size:11.5px;line-height:1.5;padding:2px 0;border-bottom:1px solid var(--line)">${esc(x)}</div>`).join('') : '<div class="t3" style="font-size:11px">해당 없음</div>'}</div>`).join('')}</div>
       <div class="t3" style="font-size:10.5px;margin-top:8px">매출·순이익은 이 기간 동안 각 회사 월 결산을 더한 값(내부 거래 제거 전)입니다. 연결 수치는 「회장실」에서 봅니다.</div>`; }
 
+  /* ── 임원 평가: 그 사람이 맡은 날부터 지금까지. 회사 실적을 통째로 개인의 공으로 돌리지 않도록 시장 변화를 나란히 적는다 ── */
+  const GC = g => (/SS/.test(g) ? 'gold' : /S/.test(g) ? 'acc' : /A/.test(g) ? 'em' : '');
+  function execs() { const R = MM.grpExecs(S.G); if (!R.length) return '<div class="empty" style="padding:16px">임원이 없습니다 — 회사의 「인재」 탭에서 영입하세요</div>'; const v = S.v.bz, ord = ['CEO', 'CFO', 'CIO', 'CTO', 'CMO', 'COO'];
+    R.sort((a, b) => a.c.id - b.c.id || (ord.indexOf(a.role) < 0 ? 9 : ord.indexOf(a.role)) - (ord.indexOf(b.role) < 0 ? 9 : ord.indexOf(b.role)));
+    const dl = (a, b) => `<span class="${F.cls(b - a)}">${b - a >= 0 ? '+' : ''}${F.big(b - a)}</span>`, sig = r => (r.sig ? MM.TAL_SIGS[r.sig] : null);
+    const card = r => { const s = sig(r), q = r.rec, grew = r.ab - r.ab0;
+      return `<div class="c6"><div style="border:1px solid ${s ? 'var(--gold)' : 'var(--line2)'};border-radius:4px;padding:10px 12px;background:var(--p2);display:flex;flex-direction:column;gap:6px;height:100%">
+        <div style="display:flex;gap:10px;align-items:center"><span class="${GC(r.grade)}" style="flex:none;width:44px;height:44px;border-radius:5px;background:var(--p3, #1c2233);display:inline-flex;align-items:center;justify-content:center;font:700 15px var(--fb);letter-spacing:.02em">${r.grade}</span>
+          <div style="flex:1;min-width:0"><div><span class="${r.tid ? 'lnk' : ''}" ${r.tid ? `data-act="talProf" data-id="${r.tid}"` : ''}><b style="font-weight:600">${esc(r.name)}</b></span> <small class="t3">${r.roleKo}</small></div><div class="t3" style="font-size:11px"><span class="lnk" data-act="grpGo" data-id="${r.c.id}" data-t="over">${esc(r.c.name)}</span> · 재직 ${Math.floor(r.ten / 12)}년 ${r.ten % 12}개월${r.ind != null ? ` · 이 시장 경력 ${(r.ind * 100).toFixed(0)}` : ''}</div></div>
+          <div style="text-align:right;flex:none"><b class="gold num" style="font-size:16px">${r.ab}</b><small class="t3">/100</small>${grew ? `<div class="${F.cls(grew)}" style="font-size:10.5px">맡은 뒤 ${grew > 0 ? '+' : ''}${grew}</div>` : ''}</div></div>
+        ${s ? `<div><b class="gold" style="font-size:11.5px;letter-spacing:.04em">${s.en}</b> <span class="t2" style="font-size:11.5px">${s.d}</span></div>` : ''}
+        <div class="ometa"><span><i>연봉</i> ${F.big(r.sal)}원</span><span><i>누적 급여</i> ${F.big(r.paid)}원</span>${r.term != null ? `<span><i>계약</i> ${r.term > 0 ? r.term + '개월 남음' : '끝남'}</span>` : ''}${r.eq > 0 ? `<span><i>지분</i> ${pct(r.eq, 1)}</span>` : ''}${r.opt ? '<span>스톡옵션</span>' : ''}${r.bonus > 0 ? `<span><i>성과급</i> 연봉의 ${pct(r.bonus)}</span>` : ''}${r.auto ? '<span>자율권</span>' : ''}${r.sat != null ? `<span><i>만족도</i> <span class="${r.sat >= 60 ? 'em' : r.sat < 40 ? 'up' : ''}">${Math.round(r.sat)}</span></span>` : ''}</div>
+        ${q ? `<table class="tb wrap" style="font-size:11.5px"><thead><tr><th>맡은 뒤 회사 (${MM.dateOf(q.d).slice(2)}~)</th><th class="n">그때</th><th class="n">지금</th><th class="n">변화</th></tr></thead><tbody><tr><td>연 매출</td><td class="n">${F.big(q.rev0)}</td><td class="n">${F.big(q.rev1)}</td><td class="n">${dl(q.rev0, q.rev1)}</td></tr><tr><td>연 순이익</td><td class="n">${F.big(q.ni0)}</td><td class="n">${F.big(q.ni1)}</td><td class="n">${dl(q.ni0, q.ni1)}</td></tr><tr><td>점유율</td><td class="n">${pct(q.sh0, 1)}</td><td class="n">${pct(q.sh1, 1)}</td><td class="n"><span class="${F.cls(q.sh1 - q.sh0)}">${q.sh1 >= q.sh0 ? '+' : ''}${((q.sh1 - q.sh0) * 100).toFixed(1)}%p</span></td></tr><tr><td>기업가치</td><td class="n">${F.big(q.val0)}</td><td class="n">${F.big(q.val1)}</td><td class="n">${dl(q.val0, q.val1)}</td></tr></tbody></table>
+          <div class="t3" style="font-size:10.5px;line-height:1.5">같은 기간 시장 크기 ${q.mkt == null ? '–' : (q.mkt >= 0 ? '+' : '') + pct(q.mkt)} — 시장이 큰 덕인지 이 사람 덕인지 가려 보세요.${r.late ? ' 평가 기록은 이 기능이 생긴 날부터 시작합니다.' : ''}${q.n0 < 12 ? ' 맡을 때 회사가 한 해가 안 돼 그때 수치는 일부 기간만입니다.' : ''}</div>` : ''}
+        ${r.cfo ? `<div class="ometa"><span><i>출자</i> ${r.cfo.nInj}건 ${F.big(r.cfo.inj)}원</span><span><i>빚 상환</i> ${F.big(r.cfo.repay)}원</span><span><i>지원 보류</i> ${r.cfo.hold}건</span><span><i>걷은 배당(누계)</i> ${F.big(r.cfo.divIn)}원</span><span><i>그룹 외부 차입</i> ${F.big(r.cfo.debt)}원</span></div><div class="t3" style="font-size:10.5px">자본배분 책임자는 순자산이 아니라 움직인 현금, 줄인 빚, 살린 회사로 평가합니다.</div>` : ''}
+        ${r.fx && r.fx.why && r.fx.why.length ? `<div class="gold" style="font-size:11px">${r.fx.why.map(esc).join(' · ')}</div>` : ''}
+        ${r.decs.length ? `<div><div class="t3" style="font-size:10.5px">최근 결정</div>${r.decs.map(x => `<div class="t2" style="font-size:11px;line-height:1.45">· ${esc(x.length > 80 ? x.slice(0, 80) + '…' : x)}</div>`).join('')}</div>` : ''}
+        ${r.wins.length ? `<div><div class="t3" style="font-size:10.5px">성과</div>${r.wins.map(x => `<div class="em" style="font-size:11px;line-height:1.45">· ${esc(x)}</div>`).join('')}</div>` : ''}${r.fails.length ? `<div><div class="t3" style="font-size:10.5px">실패</div>${r.fails.map(x => `<div class="up" style="font-size:11px;line-height:1.45">· ${esc(x)}</div>`).join('')}</div>` : ''}</div></div>`; };
+    v.xf = v.xf || 'top'; const L = v.xf === 'top' ? R.filter(r => ['CEO', 'CFO', 'CIO'].includes(r.role)) : R;
+    return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><div class="seg"><button data-act="set" data-k="bz.xf" data-v="top" class="${v.xf === 'top' ? 'on' : ''}">대표 · 재무 · 투자</button><button data-act="set" data-k="bz.xf" data-v="all" class="${v.xf === 'all' ? 'on' : ''}">전체 ${R.length}명</button></div><span class="t3" style="font-size:11px">누적 급여 합계 ${F.big(R.reduce((s, r) => s + r.paid, 0))}원 · 고유 특성 ${R.filter(r => r.sig).length}명</span></div><div class="grid">${L.map(card).join('')}</div>`; }
+
   /* 지주회사 화면에서는 탭을 받아 쓰고, 지주회사가 없으면 스스로 탭 줄을 그린다 */
   UI.office = function (c, tab) { const v = S.v.bz; if (!tab) { v.ot = v.ot || 'office'; tab = v.ot; }
-    const body = tab === 'org' ? org() : tab === 'auto' ? auto() : tab === 'cap' ? cap(c) : tab === 'rep' ? rep() : dash(c);
+    const body = tab === 'org' ? org() : tab === 'auto' ? auto() : tab === 'cap' ? cap(c) : tab === 'exec' ? execs() : tab === 'rep' ? rep() : dash(c);
     return `<div style="padding:8px">${c ? '' : `<div class="seg" style="margin-bottom:8px;flex-wrap:wrap">${TABS.map(([k, l]) => `<button data-act="set" data-k="bz.ot" data-v="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`}${body}</div>`; };
 
   /* 자동 배당 설정 창 */
