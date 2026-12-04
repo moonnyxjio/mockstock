@@ -13,12 +13,14 @@
 | [CAPITALISM & IDIOTS](specs/capitalism-and-idiots.md) | 블랙코미디 대사 엔진, 콘텐츠 데이터 분리 | 백로그 · [대사 원고 VOL.01](content/dialogue-vol01.md) |
 | [THE POWER GAME](specs/power-game.md) | 다차원 권력 지표, 정부·정책, 기관 (W1~W8) | 백로그 |
 | [THE INNER CIRCLE](specs/inner-circle.md) | 개인 비서실, 명령 센터, 저택 시설, VIP | 백로그 |
+| [THE ART OF CAPITALISM](specs/visual-experience-2.md) | VISUAL EXPERIENCE 2.0 — 콘텐츠별 화면 재설계, UI RELEASE 1~6 | 백로그 (상품·건물 그림, 쇼핑·부동산 화면은 V8.0에 1차 반영) |
 
 ## 상용화
 
 | 명세 | 상태 |
 |---|---|
 | [COMMERCIAL RELEASE](COMMERCIAL_RELEASE.md) | 본문 미수령 — 고려 사항 8가지와 재작업 분석만 기록 |
+| [LICENSE AUDIT](LICENSE_AUDIT.md) · [THIRD-PARTY NOTICES](../THIRD_PARTY_NOTICES.md) | 외부 리소스 전수 조사 1차 완료, 원문 보존, 게임 안 고지 화면 |
 
 ## 공통 원칙
 

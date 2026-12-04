@@ -38,6 +38,19 @@
     const blobDl = { save: o => new Promise(res => { const u = URL.createObjectURL(new Blob([o.data], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = o.filename; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); res(); }) };
     try { const p = window.claude && window.claude.use && window.claude.use('downloads'); if (p && p.then) p.then(x => { if (x && $('#dlbtn')) { UI._dl = x; $('#dlbtn').style.display = ''; } }).catch(() => {}); else if (!window.claude && $('#dlbtn')) { UI._dl = blobDl; $('#dlbtn').style.display = ''; } } catch (e) {} };
 
+  /* ── 크레딧 · 외부 라이선스 ── */
+  UI.creditsModal = function () { const N = MM.NOTICES[0];
+    UI.modal(`<h3>크레딧</h3><div class="b cr"><div class="cr-brand">MARKET <span>MASTERS</span></div><hr>
+      <p>© 2026 Evelyn. All rights reserved.</p><p class="cr-thanks">Special thanks to 방연우</p><p class="cr-quote">Without him, none of this unnecessary madness would have happened.</p><hr>
+      <p class="t2">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ · Icons by <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a></p>
+      <p class="t3" style="font-size:10.5px;white-space:pre-line">${esc(N.notice)}</p><p><a data-act="licOpen" style="cursor:pointer">Third-Party Licenses</a></p><hr>
+      <div class="cr-priv"><b>개인정보 안내</b><br>이 게임에는 계정도 서버도 없습니다. 게임 진행은 이 기기의 브라우저 저장소에만 저장되고 밖으로 보내지 않습니다. 다만 글꼴(Google Fonts)과 차트 라이브러리(unpkg · jsDelivr)를 외부 서버에서 받아 오기 때문에, 그 과정에서 해당 서비스에 접속 정보(IP 주소 등)가 전달됩니다. 등장하는 기업·인물·브랜드·가격·뉴스는 모두 지어낸 것이며 실제 금융 정보나 투자 조언이 아닙니다.</div></div>
+      <div class="f"><button class="btn pri" data-act="close">닫기</button></div>`); };
+  UI.licModal = function () { const N = MM.NOTICES;
+    UI.modal(`<h3>Third-Party Licenses</h3><div class="b"><div class="edu" style="margin-bottom:8px"><b>외부 라이브러리와 글꼴</b> 이 게임이 쓰는 외부 구성 요소와 라이선스 원문입니다. MARKET MASTERS 자체의 코드·문구·그림·가상 브랜드는 여기에 포함되지 않습니다 (© 2026 Evelyn).</div>
+      ${N.map(n => `<details class="lic"><summary><b>${esc(n.name)}</b> <span class="num">${esc(n.ver)}</span><span class="chip">${esc(n.lic)}</span></summary><div class="kv"><span>저작권자</span><span>${esc(n.holder)}</span></div><div class="kv"><span>쓰는 곳</span><span>${esc(n.use)}</span></div><div class="kv"><span>쓰는 방식</span><span>${esc(n.how)}</span></div><div class="kv"><span>출처</span><span><a href="${n.url}" target="_blank" rel="noopener">${esc(n.url.replace('https://', ''))}</a></span></div>${n.notice ? `<pre class="lic-t">${esc(n.notice)}</pre>` : ''}<pre class="lic-t">${esc(n.text)}</pre></details>`).join('')}</div>
+      <div class="f"><button class="btn" data-act="credits">크레딧</button><button class="btn pri" data-act="close">닫기</button></div>`); const d = $('#modal .dlg'); if (d) d.style.width = 'min(760px, 100%)'; };
+
   Object.assign(UI.act, {
     exOpen: e => UI.exitModal(+e.dataset.id || S.v.bz.id),
     exDep: e => { const r = MM.bizDeposit(S.G, UI._exId, +e.dataset.p); if (done(r)) UI.exitModal(UI._exId); },
@@ -48,7 +61,7 @@
     exTobAsk: () => { const id = UI._exId, o = MM.exTenderOffer(S.G, id); if (o.no) return UI.toast(o.no, 'bad'); UI.confirm('공개매수 · 상장폐지', `<div style="line-height:1.65">시장에 풀린 ${pc(o.pct)}를 주당 ${F.won(o.px)}원(웃돈 ${pc(o.prem, 0)})에 모두 사들입니다. <b>${pr(o.cost)}원</b>이 ${esc(o.payer)}에서 나갑니다.<br>상장폐지 뒤에는 주식 시장에서 거래되지 않고, 다시 상장할 수 없습니다.</div>`, '공개매수', () => done(MM.exTender(S.G, id))); },
     exAuto: () => { UI.closeModal(); const v = S.v.bz; v.id = UI._exId; v.tab = 'ppl'; v.pt = 'auto'; v.ma = false; v.neu = false; UI.nav('business'); },
     exDpol: () => { if (UI.dpolModal) UI.dpolModal(UI._exId); },
-    exChron: () => UI.chronModal(), diagOpen: () => UI.diagModal(),
+    exChron: () => UI.chronModal(), diagOpen: () => UI.diagModal(), credits: () => UI.creditsModal(), licOpen: () => UI.licModal(),
     dlDiag: () => { if (UI._dl) UI._dl.save({ filename: `market-masters-diag-${MM.dateOf(S.M.day)}.json`, data: UI._diag }).then(() => UI.toast('파일 저장을 요청했습니다.', 'ok')).catch(() => UI.toast('파일 저장이 취소되었습니다.', '')); }
   });
 })();
