@@ -21,7 +21,7 @@
       auto: { on: true, dca: [], drip: false, reb: { on: false, w: {}, every: 63, band: 5 }, cashMin: 0 },
       priv: { deals: [], inv: [], seq: 0, done: [] }, fund: null, hold: { market: [], subs: [], seq: 0, inc: 0 }, life: [], fundFees: 0, peak: opt.cap, tierMax: 0 });
     MM.SKILLS.forEach(s => (P.sk[s.k] = 0)); if (cfg.allOpen) { P.tier = 4; P.tierMax = 4; }
-    if (camp.k === 'free' && cfg.path === 'founder') P.alerts.push({ d: M.day, t: 'gold', m: '창업가로 시작했습니다 — BUSINESS에서 시장을 골라 회사를 세우세요' }); else if (camp.k === 'free' && cfg.path === 'fund') P.alerts.push({ d: M.day, t: 'gold', m: '투자사 대표로 시작했습니다 — WEALTH › 자산운용사에서 회사를 세우세요' });
+    if (camp.k === 'free' && cfg.path === 'founder') P.alerts.push({ d: M.day, t: 'gold', m: '창업가로 시작했습니다 — BUSINESS에서 시장을 골라 회사를 세우세요' }); else if (camp.k === 'free' && cfg.path === 'inventor') P.alerts.push({ d: M.day, t: 'gold', m: '발명가로 시작했습니다 — BUSINESS에서 첫 회사를 세우면 개인 연구실이 생기고, 내가 직접 연구원으로 들어갑니다' }); else if (camp.k === 'free' && cfg.path === 'fund') P.alerts.push({ d: M.day, t: 'gold', m: '투자사 대표로 시작했습니다 — WEALTH › 자산운용사에서 회사를 세우세요' });
     if (camp.port) for (const sym in camp.port) { const a = M.assets[sym], q = Math.floor((opt.cap * camp.port[sym]) / a.last); if (q > 0) MM.placeOrder(P, M, { sym, side: 'buy', type: 'market', qty: q }); }      // 캠페인 시작 포트폴리오
     const G0 = { M, P }; P.priv.boot = 1; privQuarter(G0, []); holdQuarter(G0, []);
     return G0;

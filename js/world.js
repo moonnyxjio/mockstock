@@ -21,7 +21,7 @@
 
   /* 라이벌의 개인 순자산 = 금융자산(사업에 넣은 돈 제외) + 보유 회사 지분 가치 */
   const rnw0 = MM.rivalNW;
-  MM.rivalBiz = (G, k) => live(G.P, k).reduce((s, c) => s + MM.bizMyValue(G.P, G.M, c), 0);
+  MM.rivalBiz = (G, k) => live(G.P, k).reduce((s, c) => s + MM.bizMyValue(G.P, G.M, c), 0) + MM.ensureBiz(G.P).cos.reduce((s, c) => s + (c.dead ? 0 : c.inv.reduce((x, i) => x + (i.rid === k ? (c.listed ? i.sh * c.listed.last : (i.sh / c.shares) * MM.bizValue(G.P, G.M, c)) : 0), 0)), 0);
   MM.rivalNW = function (M, r) { const G = M.G; if (!G || G.M !== M || !G.P.world) return rnw0(M, r); const W = G.P.world, nav = r.nav.length ? r.nav[r.nav.length - 1] : 1000; return rnw0(M, r) - (W.wd[r.k] || 0) * nav + MM.rivalBiz(G, r.k); };
   const rank0 = MM.rank; MM.rank = function (P, M) { const rk = rank0(P, M); rk.byNw.forEach(x => { if (x.r) { x.nw = MM.rivalNW(M, x.r); x.biz = M.G ? MM.rivalBiz(M.G, x.k) : 0; } }); rk.byNw.sort((a, b) => b.nw - a.nw); rk.me = rk.byNw.findIndex(x => x.me) + 1; return rk; };
 
@@ -110,5 +110,5 @@
     return res;
   };
   /* 무결성: 라이벌의 인출 기록과 회사 장부 */
-  MM.worldAudit = function (G) { const { M, P } = G, e = [], W = W_(P); for (const r of M.rivals) { const fin = MM.rivalFin(G, r.k); if (!isFinite(fin)) e.push(`${r.ko}: 금융자산 값 이상`); if (fin < -1e6) e.push(`${r.ko}: 금융자산 음수 ${Math.round(fin)}`); if ((W.wd[r.k] || 0) < -1e-6 && !cosOf(P, r.k).length) e.push(`${r.ko}: 근거 없는 입금`); } for (const s in W.dyn) { const a = M.assets[s], dy = W.dyn[s]; if (!a) e.push(`${s}: 상장 종목이 시장에 없음`); else if (dy.c.length !== dy.o.length || dy.c.length !== dy.v.length || (!dy.gone && dy.d0 + dy.c.length - 1 !== M.day)) e.push(`${s}: 가격 기록 길이 불일치`); } return e; };
+  MM.worldAudit = function (G) { const { M, P } = G, e = [], W = W_(P); for (const r of M.rivals) { const fin = MM.rivalFin(G, r.k); if (!isFinite(fin)) e.push(`${r.ko}: 금융자산 값 이상`); if (fin < -1e6) e.push(`${r.ko}: 금융자산 음수 ${Math.round(fin)}`); if ((W.wd[r.k] || 0) < -1e-6 && !cosOf(P, r.k).length && !MM.ensureBiz(P).cos.some(c => (c.exOwn || []).includes(r.k) || c.inv.some(i => i.rid === r.k))) e.push(`${r.ko}: 근거 없는 입금`); } for (const s in W.dyn) { const a = M.assets[s], dy = W.dyn[s]; if (!a) e.push(`${s}: 상장 종목이 시장에 없음`); else if (dy.c.length !== dy.o.length || dy.c.length !== dy.v.length || (!dy.gone && dy.d0 + dy.c.length - 1 !== M.day)) e.push(`${s}: 가격 기록 길이 불일치`); } return e; };
 })(typeof window !== 'undefined' ? window : globalThis);

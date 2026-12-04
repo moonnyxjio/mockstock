@@ -21,9 +21,10 @@
 | `js/world.js` | 라이벌의 독립 창업·경영, 경제인 프로필, 경제 연대기 |
 | `js/talent.js` | 고유 인재: 능력치·잠재력·성향, 발굴과 조사, 협상, 성장, CEO 위임 |
 | `js/tech.js` | 연구시설, 기술 트리, 연구 프로젝트, 특허와 기술료 |
+| `js/deal.js` | 인수합병(실사·협상·차입 인수·공개매수·합병), 그룹과 자회사, 분사·합작 |
 | `js/board.js` | 경영 결정 카드, 기업 뉴스, 결정 이후 경과 추적, 기업 지표, 부문별 순위 |
 | `js/ui-*.js`, `js/icons.js` | 9개 메뉴 화면 |
 
 차트는 TradingView Lightweight Charts(CDN), 아이콘은 Lucide를 사용합니다.
 
-문서: [V7.5 연구와 특허](docs/inventor-v7.5.md) · [V7.4 인재 시스템](docs/talent-v7.4.md) · [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)
+문서: [V7.6 인수합병과 그룹](docs/takeover-v7.6.md) · [V7.5 연구와 특허](docs/inventor-v7.5.md) · [V7.4 인재 시스템](docs/talent-v7.4.md) · [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)

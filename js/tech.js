@@ -43,7 +43,7 @@
   Object.keys(TREES).forEach(tk => TREES[tk].nodes.forEach((n, i) => {
     const T = TREES[tk], tier = i + 1, cost = rnd(T.base * Math.pow(2, i)), z0 = 0.8 + 0.5 * tier, c0 = 0.006 + 0.004 * tier;
     const node = { k: tk + '.' + n[0], tree: tk, tier, ko: n[1], cost, mon: 6 + 2 * tier, diff: +(0.2 * i).toFixed(2), pre: (i ? [tk + '.' + T.nodes[i - 1][0]] : []).concat(n[2] || []),
-      z: T.fx === 'z' ? z0 : T.fx === 'both' ? z0 * 0.6 : 0, cut: T.fx === 'cost' ? c0 : T.fx === 'both' ? c0 * 0.6 : 0, roy: 0.3 + 0.05 * tier, nMax: 3 + tier };
+      z: T.fx === 'z' ? z0 : T.fx === 'both' ? z0 * 0.6 : 0, cut: T.fx === 'cost' ? c0 : T.fx === 'both' ? c0 * 0.6 : 0, roy: 0.45 + 0.03 * tier, nMax: 3 + tier };
     MM.TECH.push(node); NODE[node.k] = node; }));
   MM.techNode = k => NODE[k];
   const succ = k => MM.TECH.filter(n => n.pre.includes(k));
@@ -60,7 +60,7 @@
     return { z: Math.min(FXCAP.z, z), cost: Math.min(FXCAP.cut, cut), list }; };
 
   const labOf = c => (c.lab && c.lab.lv ? MM.LABS[c.lab.lv] : null), runs = c => (c.res || []).filter(p => p.st === 'run');
-  MM.labInfo = function (c) { const L = labOf(c), adds = c.lab ? Object.keys(c.lab.add || {}) : []; return { lv: L ? L.lv : 0, L, next: MM.LABS[(L ? L.lv : 0) + 1] || null, upCost: MM.LABS[(L ? L.lv : 0) + 1] ? MM.LABS[(L ? L.lv : 0) + 1].build - (L ? L.build : 0) : 0, adds, keep: (L ? L.keep : 0) + adds.reduce((s, a) => s + MM.LAB_ADD[a].keep, 0), cap: L ? L.cap : 0, used: runs(c).length, team: MM.teamCap(c), tier: L ? L.tier : 0 }; };
+  MM.labInfo = function (c) { const L = labOf(c), adds = c.lab ? Object.keys(c.lab.add || {}) : []; return { lv: L ? L.lv : 0, L, next: MM.LABS[(L ? L.lv : 0) + 1] || null, upCost: MM.LABS[(L ? L.lv : 0) + 1] ? MM.LABS[(L ? L.lv : 0) + 1].build - (L ? L.build : 0) : 0, adds, keep: (L && !(c.lab.own && L.lv === 1) ? L.keep : 0) + adds.reduce((s, a) => s + MM.LAB_ADD[a].keep, 0), cap: L ? L.cap : 0, used: runs(c).length, team: MM.teamCap(c), tier: L ? L.tier : 0 }; };
   MM.labBuild = function (G, cid) { const c = mine(G, cid); if (!c) return no('회사를 찾을 수 없습니다.'); const I = MM.labInfo(c); if (!I.next) return no('가장 큰 연구시설입니다.'); if (I.upCost > c.cash) return no(`법인 현금이 부족합니다 (필요 ${big(I.upCost)}원).`);
     c.cash -= I.upCost; c.ppe += I.upCost; c.lab = c.lab || { lv: 0, add: {} }; c.lab.lv = I.next.lv; log(c, G.M.day, 'gold', `${I.next.ko} ${I.lv ? '확장' : '설립'} — ${big(I.upCost)}원`); return ok(I.lv ? `${ro(I.next.ko)} 확장했습니다` : `${MM.jo(I.next.ko, '을', '를')} 세웠습니다`); };
   MM.labAdd = function (G, cid, a) { const c = mine(G, cid), A = MM.LAB_ADD[a]; if (!c || !A) return no('지을 수 없습니다.'); if (!labOf(c) || c.lab.lv < 3) return no('전문 시설은 산업 연구센터 이상에 붙여 짓습니다.'); if (c.lab.add[a]) return no('이미 있습니다.'); if (A.build > c.cash) return no(`법인 현금이 부족합니다 (필요 ${big(A.build)}원).`);
@@ -81,7 +81,7 @@
     if (miss.length) why.push('선행 기술: ' + miss.map(p => NODE[p].ko).join(', '));
     return { ok: !why.length, why: why.join(' · '), miss, patentable: !w, know: (c.rk && c.rk[k]) || 0 }; };
   const needOf = (c, n, base) => n.cost * (1 - ((c.rk && c.rk[n.k]) || 0)) * (base ? 0.85 : 1);
-  const stepOf = (c, p, b) => { const n = NODE[p.tech], b0 = n.cost / n.mon, tf = 0.55 + teamPower(c, p) / 130; return (b0 * Math.pow(Math.max(b, 1) / b0, 0.7) * tf * (p.risk === 'bold' ? 1.15 : 1) * (c.lean > c.m ? 0.85 : 1)) / p.need; };
+  const stepOf = (c, p, b) => { const n = NODE[p.tech], b0 = n.cost / n.mon, tf = 0.55 + teamPower(c, p) / 130; return (b0 * Math.pow(Math.max(b, 1) / b0, 0.7) * tf * (p.risk === 'bold' ? 1.15 : 1) * (c.lean > c.m ? 0.85 : 1) * (p.team.some(r => c.execs[r] && c.execs[r].self) ? 1.3 : 1)) / p.need; };
   MM.resEta = function (c, p) { const s = stepOf(c, p, p.budget), m = (1 - p.prog) / Math.max(s, 1e-9); return [Math.max(1, Math.floor(m * 0.9)), Math.ceil(m * (p.risk === 'bold' ? 1.6 : 1.35)) + 1]; };
   MM.resStart = function (G, cid, o) {
     const c = mine(G, cid), n = NODE[o.tech]; if (!c || !n) return no('시작할 수 없습니다.'); const ck = MM.resCheck(G, c, n.k); if (!ck.ok) return no(ck.why);
@@ -131,7 +131,7 @@
   const royFull = n => n.cost * n.roy;                                      // 계약이 다 찼을 때의 연 기술료(품질 100% 기준)
   const indOf = (G, p) => { const T = TREES[NODE[p.tech].tree], g = T.mk.length ? T.mk.reduce((s, k) => s + MK(k).g, 0) / T.mk.length : 0.06; return Math.pow(1 + g, (G.M.day - p.d) / 252) * (G.M.macro.phase === 'recession' ? 0.85 : 1); };
   MM.patIncome = (G, p) => { const n = NODE[p.tech]; return p.mode === 'lic' ? royFull(n) * p.q * (p.lic.length / n.nMax) * indOf(G, p) * (1 - p.sub) : 0; };   // 지금 계약 기준 연 기술료
-  MM.patValue = function (G, c, p) { const n = NODE[p.tech], yrs = Math.max(0, (p.exp - G.M.day) / 252); return rnd(royFull(n) * p.q * indOf(G, p) * (1 - p.sub) * Math.min(yrs, 6) * 0.75); };
+  MM.patValue = function (G, c, p) { const n = NODE[p.tech], yrs = Math.max(0, (p.exp - G.M.day) / 252); return rnd(royFull(n) * p.q * indOf(G, p) * (1 - p.sub) * Math.min(yrs, 4) * 0.7); };   // 지금 팔면 받을 값: 기술료 약 3년 치. 오래 쥐고 빌려주는 쪽이 더 번다
   function register(G, c, x, mode, out) {
     const { M, P } = G, n = NODE[x.tech], W = W_(P); c.pats = c.pats || []; c.patSeq = (c.patSeq || 0) + 1; W.tech = W.tech || {};
     const p = { id: c.patSeq, tech: n.k, q: x.q, d: M.day, exp: M.day + 252 * 15, mode, lic: [], sub: 0, cum: 0, tids: x.tids || [], auto: 1 }; c.pats.push(p);
@@ -157,7 +157,7 @@
   function coMonth(G, c, out) {
     const { M, P } = G, me = c.owner === 'me', W = W_(P); let spend = 0;
     const push = (t, m, pause) => { log(c, M.day, t, m); if (me) out.push({ t, k: 'biz', bid: c.id, pause: pause ? 1 : 0, m: `[${c.name}] ${m}` }); };
-    if (c.lab && c.lab.lv) spend += MM.labInfo(c).keep;
+    if (c.lab && c.lab.lv) spend += MM.labInfo(c).keep;                 // labInfo가 발명가의 개인 연구실 유지비 면제를 반영한다
     if (c.tk) for (const k in c.tk) if (c.tk[k].src === 'buy') { const fee = rnd(c.tk[k].fee / 12); spend += fee; const w = world(P, k), h = w && w.cid && coOf(P, w.cid); if (h && !h.dead && h !== c) h.oth = (h.oth || 0) + fee; if (w && w.open) { c.tk[k].src = 'pub'; c.tk[k].fee = 0; } }
     for (const p of runs(c)) { const n = NODE[p.tech], R = MM.rng(h32(M.seed, c.id, p.id, c.m, 'resm'));
       p.team = p.team.filter(r => c.execs[r] && c.execs[r].proj === p.id); if (!p.team.length) { if (!p.idle) { p.idle = 1; push('bad', `「${n.ko}」 연구가 멈췄습니다 — 배치된 연구원이 없습니다`, 1); } continue; } p.idle = 0;
@@ -171,7 +171,7 @@
     for (const p of (c.pats || []).slice()) { const n = NODE[p.tech], R = MM.rng(h32(M.seed, c.id, 'pat', p.id, c.m));
       if (M.day >= p.exp) { c.pats = c.pats.filter(x => x !== p); c.tk = c.tk || {}; c.tk[n.k] = { q: p.q, src: 'own' }; if (W.tech && W.tech[n.k]) W.tech[n.k].open = 1; push('', `「${n.ko}」 특허 만료 — 누구나 쓸 수 있는 기술이 됐습니다 (누적 기술료 ${big(p.cum)}원)`); continue; }
       p.sub = +(succ(n.k).some(x => { const w = world(P, x.k); return w && w.cid !== c.id; }) ? Math.min(0.5, p.sub + 0.02) : p.sub).toFixed(3); spend += rnd((n.cost * 0.005) / 12);
-      if (p.mode === 'lic') { if (p.lic.length < n.nMax && R.chance(0.35 * p.q * (1 - p.sub))) { const pool = licPool(G, n).filter(x => !p.lic.includes(x.name) && x.name !== c.name); if (pool.length) { const x = R.pick(pool); p.lic.push(x.name); const K = x.mk && W.mk[x.mk], o = K && K.npc.find(v => v.name === x.name); if (o) o.Q += n.z * p.q * 0.5; push('ok', `${MM.jo(x.name, '과', '와')} 「${n.ko}」 라이선스 계약 — 계약 기업 ${p.lic.length}/${n.nMax}곳`); if (me) ach(G, 'lic1'); } }
+      if (p.mode === 'lic') { if (p.lic.length < n.nMax && R.chance(0.6 * (0.5 + 0.5 * p.q) * (1 - p.sub))) { const pool = licPool(G, n).filter(x => !p.lic.includes(x.name) && x.name !== c.name); if (pool.length) { const x = R.pick(pool); p.lic.push(x.name); const K = x.mk && W.mk[x.mk], o = K && K.npc.find(v => v.name === x.name); if (o) o.Q += n.z * p.q * 0.5; push('ok', `${MM.jo(x.name, '과', '와')} 「${n.ko}」 라이선스 계약 — 계약 기업 ${p.lic.length}/${n.nMax}곳`); if (me) ach(G, 'lic1'); } }
         const inc = rnd(MM.patIncome(G, p) / 12); if (inc > 0) { c.oth = (c.oth || 0) + inc; p.cum += inc; } } }
     if (spend > 0) c.rdx = (c.rdx || 0) + rnd(spend);
   }
@@ -192,7 +192,7 @@
       body: (c, x, s, G) => { const n = NODE[s.tech], q = c.pq[0], T = TREES[n.tree]; return `${c.name}의 연구팀이 ${jq(n.ko, '을', '를')} 세계 최초로 완성했습니다 (${q.res}, 품질 ${pc(q.q)}). ${applies(c, n) ? `우리 제품에 쓰면 ${n.z ? `차기 제품 품질이 +${(n.z * q.q).toFixed(1)}` : ''}${n.z && n.cut ? ', ' : ''}${n.cut ? `제조원가가 −${(n.cut * q.q * 100).toFixed(1)}%` : ''} 됩니다. ` : `${T.mk.length ? MM.BIZ_MARKETS.filter(m => T.mk.includes(m.k)).map(m => m.ko).join('·') + ' 시장의 기술이라 ' : ''}우리 제품에 직접 쓰이지는 않습니다. `}라이선스를 주면 계약이 다 찼을 때 연 ${big(royFull(n) * q.q)}원쯤 들어오지만${applies(c, n) ? ', 같은 시장의 경쟁사도 그만큼 좋아집니다' : ''}. 특허는 15년 갑니다.`; },
       o: [['특허를 내고 우리만 쓴다', (c, x, s) => (applies(c, NODE[s.tech]) ? '경쟁사는 쓸 수 없다 — 나중에 라이선스로 바꿀 수 있다' : '쓸 제품이 없다 — 보유만 한다'), (G, c, x, s) => { const q = c.pq.shift(), out = []; register(G, c, q, 'excl', out); return `「${NODE[q.tech].ko}」 특허 등록 — 독점 적용`; }],
         ['특허를 내고 라이선스를 준다', (c, x, s) => `계약 기업이 차례로 늘어난다 (최대 ${NODE[s.tech].nMax}곳)`, (G, c, x, s) => { const q = c.pq.shift(), out = []; register(G, c, q, 'lic', out); return `「${NODE[q.tech].ko}」 특허 등록 — 라이선스 개시`; }],
-        ['특허를 내고 바로 판다', (c, x, s, G) => `약 ${big(royFull(NODE[s.tech]) * c.pq[0].q * 6 * 0.75)}원 — 내 제품에는 계속 쓸 수 있다`, (G, c, x, s) => { const q = c.pq.shift(), p = register(G, c, q, 'excl', []), v = sellPat(G, c, p, 1); return `특허를 ${big(v)}원에 매각했습니다`; }],
+        ['특허를 내고 바로 판다', (c, x, s, G) => `약 ${big(royFull(NODE[s.tech]) * c.pq[0].q * 4 * 0.7)}원 — 내 제품에는 계속 쓸 수 있다`, (G, c, x, s) => { const q = c.pq.shift(), p = register(G, c, q, 'excl', []), v = sellPat(G, c, p, 1); return `특허를 ${big(v)}원에 매각했습니다`; }],
         ['누구나 쓰도록 공개한다', () => '수익은 없다 — 브랜드가 오르고, 시장이 넓어지고, 연구원들이 자랑스러워한다', (G, c, x, s) => { const q = c.pq.shift(); openUp(G, c, q); return `${jq(NODE[q.tech].ko, '을', '를')} 공개 기술로 풀었습니다`; }]], def: 1 },
     resdelay: { cd: 6, urg: '운영', on: (G, c) => { const p = runs(c).find(p => p.dl); return p ? ((p.dl = 0), { pid: p.id }) : null; }, title: (c, x, s) => { const p = c.res.find(v => v.id === s.pid); return `「${NODE[p.tech].ko}」 연구가 벽에 부딪혔다`; },
       body: (c, x, s) => { const p = c.res.find(v => v.id === s.pid), n = NODE[p.tech], e = MM.resEta(c, p); return `「${n.ko}」 연구가 ${p.delays}번째 차질을 겪고 있습니다. 진척 ${pc(p.prog)}, 지금 속도라면 ${e[0]}~${e[1]}개월 더 걸립니다. 지금까지 ${big(p.spent)}원을 썼습니다.`; },
@@ -221,6 +221,10 @@
       if (MM.BIZ_TEAM.filter(r => c.execs[r]).length > MM.teamCap(c)) e.push(`${c.name}: 연구 인력이 정원을 넘음`); }
     const own = {}; for (const c of cos(P)) for (const p of c.pats || []) { if (own[p.tech] && !c.dead) e.push(`${NODE[p.tech].ko}: 특허권자가 둘`); if (!c.dead) own[p.tech] = 1; }
     return e; };
+
+  /* 발명가로 시작하면 첫 회사에 개인 연구실이 딸려 온다 */
+  const found0 = MM.bizFound;
+  MM.bizFound = function (G, o) { const r = found0(G, o), P = G.P; if (r.ok && r.c.owner === 'me' && P.cfg && P.cfg.path === 'inventor' && !P.invLab) { P.invLab = 1; r.c.lab = { lv: 1, add: {}, own: 1 }; log(r.c, G.M.day, 'gold', '개인 연구실을 열었습니다 — 「연구」 탭에서 첫 연구를 시작하세요'); } return r; };
 
   /* ═════════ 하루 진행 ═════════ */
   const adv0 = MM.advance;
