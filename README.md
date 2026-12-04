@@ -25,9 +25,11 @@
 | `js/group.js` | 연결 결산, 조직도, 계열사 대여, 자동 배당, 그룹 자본배분, 승인 대기열, 회장 비서실 보고 |
 | `js/exit.js` | 상장사 지분·경영권 거래(블록딜·경영권 매각·공개매수), 경영권 상실, 인수 자금, 창업자 연대기, 진단 보고 |
 | `js/life.js` | 개인 생활: 가계부, 생활 수준, 주거(월세·전세·매매·담보대출), 쇼핑 상품·한정판·경매·컬렉션, 개인 자산 평가 |
+| `js/estate.js` | 부동산 투자: 10개 유형·5개 지역, 임대료·공실·자본환원율, 담보대출, 대수선 |
+| `js/art.js` | 상품·집·건물 벡터 일러스트 (코드로 그림, 외부 이미지 없음) |
 | `js/board.js` | 경영 결정 카드, 기업 뉴스, 결정 이후 경과 추적, 기업 지표, 부문별 순위 |
 | `js/ui-*.js`, `js/icons.js` | 11개 메뉴 화면 |
 
 차트는 TradingView Lightweight Charts(CDN), 아이콘은 Lucide를 사용합니다.
 
-문서: [V7.9 CAPITALISM FIX](docs/capitalism-fix-v7.9.md) · [V7.8 THE MEANING OF WEALTH](docs/meaning-of-wealth-v7.8.md) · [백로그](docs/BACKLOG.md) · [V7.7.1 인재의 값어치](docs/genius-v7.7.1.md) · [V7.7 그룹 결산과 자동경영](docs/autopilot-v7.7.md) · [V7.6 인수합병과 그룹](docs/takeover-v7.6.md) · [V7.5 연구와 특허](docs/inventor-v7.5.md) · [V7.4 인재 시스템](docs/talent-v7.4.md) · [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)
+문서: [명세 목록](docs/MASTER_SPEC.md) · [백로그](docs/BACKLOG.md) · [상용화 준비](docs/COMMERCIAL_RELEASE.md) · [V8.0 THE GOOD LIFE 2차](docs/good-life-v8.0.md) · [V7.9 CAPITALISM FIX](docs/capitalism-fix-v7.9.md) · [V7.8 THE MEANING OF WEALTH](docs/meaning-of-wealth-v7.8.md) · [백로그](docs/BACKLOG.md) · [V7.7.1 인재의 값어치](docs/genius-v7.7.1.md) · [V7.7 그룹 결산과 자동경영](docs/autopilot-v7.7.md) · [V7.6 인수합병과 그룹](docs/takeover-v7.6.md) · [V7.5 연구와 특허](docs/inventor-v7.5.md) · [V7.4 인재 시스템](docs/talent-v7.4.md) · [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)

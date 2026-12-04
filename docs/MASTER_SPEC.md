@@ -1,0 +1,29 @@
+# MASTER SPEC — 명세 목록
+
+게임 개발 명세와 상용화 명세를 따로 관리한다. 구현 상태는 [BACKLOG](BACKLOG.md)에 적는다.
+
+## 게임 개발
+
+| 명세 | 요지 | 상태 |
+|---|---|---|
+| [LIVING CAPITALISM](specs/living-capitalism.md) | 전체 구조와 릴리스 A~F 순서 | 진행 중 (A·B 1차 완료) |
+| [THE PRICE OF POWER](specs/price-of-power.md) | 사업 위험, 소유권·경영권, 법률·평판 | A에서 일부 구현 |
+| [ANTI-BOREDOM](specs/anti-boredom.md) | 성공해도 사라지지 않는 전략적 깊이, 예고되는 위기 | 백로그 |
+| [THE HUMAN FACTOR](specs/human-factor.md) | 자율 NPC, 다차원 인간관계, 연애·가족·세대교체 (H1~H7) | 백로그 |
+| [CAPITALISM & IDIOTS](specs/capitalism-and-idiots.md) | 블랙코미디 대사 엔진, 콘텐츠 데이터 분리 | 백로그 · [대사 원고 VOL.01](content/dialogue-vol01.md) |
+| [THE POWER GAME](specs/power-game.md) | 다차원 권력 지표, 정부·정책, 기관 (W1~W8) | 백로그 |
+| [THE INNER CIRCLE](specs/inner-circle.md) | 개인 비서실, 명령 센터, 저택 시설, VIP | 백로그 |
+
+## 상용화
+
+| 명세 | 상태 |
+|---|---|
+| [COMMERCIAL RELEASE](COMMERCIAL_RELEASE.md) | 본문 미수령 — 고려 사항 8가지와 재작업 분석만 기록 |
+
+## 공통 원칙
+
+- 현재 진행 중인 개발을 중단하지 않고 단계적으로 넣는다.
+- 장식용 수치·가짜 버튼을 만들지 않는다. 구현되지 않은 기능은 표시하지 않는다.
+- 성공한 플레이어를 벌주는 난이도 보정, 근거 없는 자산 삭제, 무작위 파산은 하지 않는다.
+- 기존 저장 파일과 호환되게 한다.
+- 실제 테스트하지 않은 것을 완료로 적지 않는다.

@@ -47,7 +47,7 @@
     jet: { ko: '전용기', kind: 'dep', r0: 0.88, dr: 0.06, up: 0.08, ic: 'plane', fn: '이동 수단' }, heli: { ko: '헬리콥터', kind: 'dep', r0: 0.85, dr: 0.07, up: 0.07, ic: 'plane', fn: '이동 수단' }, yacht: { ko: '요트', kind: 'dep', r0: 0.85, dr: 0.08, up: 0.09, ic: 'mountain', fn: '여가 · 이동' }, trip: { ko: '여행·문화 경험', kind: 'use', ic: 'map-pin', fn: '경험(되팔 수 없음)' }
   };
   MM.LX_GRADES = ['', '일반', '프리미엄', '럭셔리', '하이엔드', '마스터피스'];
-  MM.LX_SETS = { wardrobe: { ko: '사계절 옷장', d: 'MAISON LUNE 네 벌' }, trio: { ko: '세 개의 시간', d: 'AURELIAN 컴플리케이션 3종' }, gems: { ko: '네 가지 빛', d: 'STELLA NOVA 보석 4종' }, garage: { ko: '꿈의 차고', d: '슈퍼카 세 대' }, study: { ko: '서재의 완성', d: '희귀 도서 다섯 권' }, dawn: { ko: '새벽 연작', d: '윤서하 「새벽」 연작 네 점' }, fleet: { ko: '하늘과 바다', d: '전용기 · 헬리콥터 · 요트' }, world: { ko: '일곱 번의 여행', d: '경험 일곱 가지' }, relic: { ko: '오래된 것들', d: '골동품 네 점' }, cards: { ko: '초판의 기억', d: '수집품 네 점' } };
+  MM.LX_SETS = { wardrobe: { ko: '사계절 옷장', d: 'MAISON LUNE 네 벌' }, trio: { ko: '세 개의 시간', d: 'AURELIAN 컴플리케이션 3종' }, gems: { ko: '네 가지 빛', d: 'STELLA NOVA 보석 4종' }, garage: { ko: '꿈의 차고', d: '슈퍼카 세 대' }, study: { ko: '서재의 완성', d: '희귀 도서 다섯 권' }, dawn: { ko: '새벽 연작', d: '윤서하 「새벽」 연작 네 점' }, fleet: { ko: '하늘과 바다', d: '전용기 · 헬리콥터 · 요트' }, world: { ko: '일곱 번의 여행', d: '경험 일곱 가지' }, relic: { ko: '오래된 것들', d: '골동품 네 점' }, cards: { ko: '초판의 기억', d: '수집품 네 점' }, runway: { ko: '런웨이', d: 'VERRE 드레스 세 벌' }, steps: { ko: '네 걸음', d: 'KORU 스니커즈 네 켤레' }, chrono: { ko: '한림의 시간', d: 'HANRIM 시계 3종' }, bloom: { ko: '개화', d: 'LUMIERE DOR 보석 3종' }, ev3: { ko: '조용한 차고', d: 'VOLTIS 전기차 세 대' }, salon: { ko: '살롱', d: 'CASA MIRA 가구 네 점' }, studio: { ko: '작업실', d: '크리에이터 장비 3종' }, maestro: { ko: '마에스트로', d: 'ARIA 현악기 3종' }, masters: { ko: '두 거장', d: '클라라 뮌츠 · 한서준 네 점' }, royal: { ko: '왕실의 방', d: '왕실 골동품 3종' }, legend: { ko: '전설의 순간', d: '스포츠 · 우표 네 점' }, voyage: { ko: '다섯 번의 원정', d: '경험 다섯 가지' } };
   const RAW = `fashion|MAISON LUNE|리넨 셔츠|18|1|0|0|
 fashion|MAISON LUNE|캐시미어 코트|420|3|0|0|wardrobe
 fashion|MAISON LUNE|실크 슬립 드레스|260|3|0|0|wardrobe
@@ -196,7 +196,158 @@ trip|원더루트|세계 일주 프라이빗 투어|38000|4|0|6|world
 trip|원더루트|심해 잠수정 탐사|72000|5|0|12|world
 trip|원더루트|준궤도 우주 비행|280000|5|0|36|
 trip|원더루트|미쉐린급 셰프 초청 만찬|900|2|0|0|
-trip|원더루트|단독 대관 콘서트|45000|4|0|9|`;
+trip|원더루트|단독 대관 콘서트|45000|4|0|9|
+fashion|VERRE|실크 블라우스|58|2|0|0|
+fashion|VERRE|플리츠 드레스|190|2|0|0|runway
+fashion|VERRE|오트쿠튀르 이브닝 드레스|2600|4|0|8|runway
+fashion|VERRE|런웨이 피날레 가운|7800|5|8|20|runway
+fashion|NORD AND CO|트렌치 코트|240|2|0|0|
+fashion|NORD AND CO|캐시미어 니트|88|2|0|0|
+fashion|ATELIER HAN|더블 블레이저|480|3|0|0|
+fashion|ATELIER HAN|벨벳 턱시도 재킷|1200|4|0|10|
+fashion|MAISON LUNE|레이스 드레스|540|3|0|4|
+fashion|MAISON LUNE|밍크 트리밍 코트|3200|4|0|14|
+fashion|KORU|후드 셋업|32|1|0|0|
+fashion|KORU|아티스트 협업 재킷|380|3|300|9|
+bag|ORSO|나일론 쇼퍼|22|1|0|0|
+bag|ORSO|가죽 호보백|160|2|0|0|
+bag|ORSO|위빙 토트|690|3|0|0|
+bag|SERIN|이브닝 클러치|420|3|0|0|
+bag|SERIN|캐리어 세트|2400|3|0|6|
+bag|VALMORE|미니 플랩백|880|3|0|0|
+bag|VALMORE|타조가죽 버킷백|5600|4|0|10|
+bag|VALMORE|장인 100주년 트렁크|14000|5|30|16|
+bag|ORSO|브리프 케이스|540|3|0|0|
+shoes|KORU|슬립온 스니커즈|9|1|0|0|steps
+shoes|KORU|레트로 러너|24|1|0|0|steps
+shoes|KORU|시그니처 하이톱|58|2|0|0|steps
+shoes|KORU|우주인 하이톱 한정판|2400|5|50|12|steps
+shoes|PASSO|스웨이드 더비|140|2|0|0|
+shoes|PASSO|첼시 부츠|210|2|0|0|
+shoes|PASSO|크리스털 펌프스|890|4|0|8|
+shoes|PASSO|몽크 스트랩|380|3|0|0|
+watch|HANRIM|필드 워치|48|1|0|0|
+watch|HANRIM|크로노 마스터|680|2|0|0|chrono
+watch|HANRIM|월드타이머 GMT|1900|3|0|0|chrono
+watch|HANRIM|문페이즈 그랜드|4200|4|0|6|chrono
+watch|MERIDIAN WERK|다이버 프로 600|1300|3|0|0|
+watch|MERIDIAN WERK|스켈레톤 오픈하트|9800|4|0|0|
+watch|MERIDIAN WERK|퍼페추얼 플래티넘|36000|5|60|14|
+watch|AURELIAN|크로노그래프 라트라팡테|74000|5|30|8|
+watch|AURELIAN|투르비용 사파이어|180000|5|12|20|
+watch|AURELIAN|왕실 회중시계 (복원)|420000|5|1|26||a
+jewel|LUMIERE DOR|진주 목걸이|360|2|0|0|
+jewel|LUMIERE DOR|다이아 귀걸이|980|3|0|0|bloom
+jewel|LUMIERE DOR|에메랄드 반지|4600|4|0|0|bloom
+jewel|LUMIERE DOR|루비 브로치 「개화」|12000|4|0|6|bloom
+jewel|STELLA NOVA|사파이어 귀걸이|2800|3|0|0|
+jewel|STELLA NOVA|다이아 뱅글 팔찌|6400|4|0|0|
+jewel|STELLA NOVA|에메랄드 리비에르 목걸이|58000|5|14|12|
+jewel|STELLA NOVA|20캐럿 다이아 반지|320000|5|3|22|
+jewel|STELLA NOVA|왕관 티아라 「여명」|900000|5|1|44||a
+car|DAON MOTORS|컴팩트 SUV|3400|1|0|0|
+car|DAON MOTORS|스포츠 세단|7800|2|0|0|
+car|DAON MOTORS|럭셔리 SUV|16500|3|0|4|
+car|HANRA|그랜드투어러 쿠페|21000|4|0|0|
+car|HANRA|방탄 리무진|62000|5|0|10|
+car|HANRA|헤리티지 로드스터|34000|4|80|14|
+car|BRIGA|픽업 SUV|5600|2|0|0|
+car|BRIGA|캠핑 SUV 에디션|8200|2|0|6|
+super|FALCONE|V8 스파이더|47000|4|0|0|
+super|FALCONE|창립 80주년 하이퍼카|520000|5|8|28|
+super|AETHERA|트랙 데이 쿠페|78000|4|0|6|
+super|AETHERA|하이퍼카 「제로 R」|640000|5|6|34|
+super|VANTIS|그란투리스모 스포츠|36000|4|0|0|
+ev|VOLTIS|시티 해치백 EV|2900|1|0|0|ev3
+ev|VOLTIS|7인승 SUV EV|9400|2|0|0|ev3
+ev|VOLTIS|플래그십 세단 EV|17000|3|0|8|ev3
+ev|NEONA|전기 쿠페|11000|3|0|0|
+ev|NEONA|전기 리무진|46000|4|0|16|
+furn|OAK AND STONE|원목 침대|420|2|0|0|
+furn|OAK AND STONE|북유럽 체어|130|1|0|0|
+furn|OAK AND STONE|6인 식탁 세트|560|2|0|0|
+furn|CASA MIRA|모듈 소파|1800|3|0|0|salon
+furn|CASA MIRA|거장의 라운지 체어|4200|4|0|0|salon
+furn|CASA MIRA|대리석 콘솔 테이블|2900|4|0|0|salon
+furn|CASA MIRA|콘서트 그랜드 피아노|42000|5|0|10|salon
+furn|OAK AND STONE|장인의 서재 책장|8800|4|0|6|
+interior|STUDIO DAM|스마트 조명 시스템|1200|2|0|0|
+interior|STUDIO DAM|셰프 주방|12000|3|0|0|
+interior|STUDIO DAM|돌비 홈 시네마|28000|4|0|8|
+interior|STUDIO DAM|인피니티 수영장|120000|5|0|16|
+interior|STUDIO DAM|일본식 정원|30000|4|0|4|
+interior|STUDIO DAM|지하 와인 저장고|36000|4|0|12|
+tech|QBIT LABS|폴더블 스마트폰|240|2|0|0|
+tech|QBIT LABS|AI 워크스테이션|3800|3|0|0|studio
+tech|NOVAEL|크리에이터 노트북|480|2|0|0|studio
+tech|NOVAEL|레퍼런스 디스플레이|9600|4|0|0|studio
+tech|NOVAEL|레퍼런스 스피커|32000|5|0|10|
+tech|QBIT LABS|엣지 서버|1600|2|0|0|
+tech|QBIT LABS|양자 연산 클러스터|260000|5|0|40|
+tech|NOVAEL|마이크로 LED 디스플레이|22000|4|0|14|
+hobby|LUMEN|필름 카메라 (복각)|1200|3|200|6|
+hobby|LUMEN|시네마 카메라|14000|4|0|0|
+hobby|ARIA|일렉트릭 기타|260|2|0|0|maestro
+hobby|ARIA|명장 수제 기타|4800|4|0|0|maestro
+hobby|ARIA|18세기 크레모나 바이올린|680000|5|2|18|maestro
+hobby|ARIA|명장 첼로|52000|5|0|8|
+hobby|GREENLINE|골프 투어 풀세트|1400|3|0|0|
+hobby|VELO|그래블 바이크|420|2|0|0|
+hobby|ARIA|반사 망원경|900|2|0|0|
+book|고서점 다솔|작가 서명본 시집|120|2|0|0|
+book|고서점 다솔|초판 동화 전집|3600|3|0|0|
+book|고서점 다솔|대항해 시대 세계 지도|62000|5|8|6|
+book|고서점 다솔|수도원 채색 필사본|180000|5|3|16|
+book|고서점 다솔|천문학자의 관측 노트|48000|4|0|4|
+book|고서점 다솔|첫 인쇄본 사전|9800|4|0|0|
+book|고서점 다솔|왕실 의궤 낱장|520000|5|1|38||a
+art|갤러리 온|신진 작가 판화|120|1|0|0|
+art|갤러리 온|청년 작가 유화|900|2|0|0|
+art|갤러리 온|이도현 「정원」|8400|3|0|0|
+art|갤러리 온|이도현 「정원 II」|12000|4|0|8|
+art|갤러리 온|마르코 벨리 조각 「걸음」|64000|5|0|6|
+art|갤러리 온|클라라 뮌츠 「빛의 방」|46000|4|0|0|masters
+art|갤러리 온|클라라 뮌츠 「물의 방」|52000|4|0|10|masters
+art|갤러리 온|한서준 「무제 (적)」|380000|5|2|14|masters
+art|갤러리 온|한서준 「무제 (황)」|420000|5|2|22|masters
+art|갤러리 온|거장의 청색 시대 초상|2400000|5|1|34||a
+art|갤러리 온|인상파 연못 습작|5800000|5|1|52||a
+art|갤러리 온|윤서하 대형 조각 「새벽의 문」|150000|5|4|26|
+antique|동방고미술|분청사기 항아리|6800|3|0|0|
+antique|동방고미술|나전칠기 반닫이|14000|4|0|0|royal
+antique|동방고미술|왕실 청화백자 항아리|180000|5|5|8|royal
+antique|동방고미술|왕실 자동인형 시계|240000|5|3|18|royal
+antique|동방고미술|고려 청자 주전자 매병|120000|5|6|4|
+antique|동방고미술|청동 거울 의기|32000|4|0|0|
+antique|동방고미술|달항아리|88000|5|10|12|
+antique|동방고미술|황금 장식 청동 의기|980000|5|1|46||a
+collect|민트 컬렉터스|루키 트레이딩 카드|340|2|0|0|legend
+collect|민트 컬렉터스|결승전 서명 야구공|4200|3|0|0|legend
+collect|민트 컬렉터스|올림픽 금메달|68000|5|4|10|legend
+collect|민트 컬렉터스|세계 최초 우표|420000|5|1|30|legend|a
+collect|민트 컬렉터스|싱글몰트 위스키 50년|26000|4|0|0|
+collect|민트 컬렉터스|철운석 대형 표본|18000|4|0|6|
+collect|민트 컬렉터스|초판 홀로그램 카드|9800|4|40|8|
+collect|민트 컬렉터스|초대 대회 우승 트로피 메달|34000|4|0|14|
+collect|민트 컬렉터스|화성 탐사 기록판|180000|5|2|36|
+collect|민트 컬렉터스|빈티지 와인 100년 컬렉션|52000|5|12|18|
+jet|SKYLARK|초경량 제트 L2|280000|3|0|0|
+jet|SKYLARK|장거리 제트 G14 플래그십|4800000|5|6|24|
+heli|ROTORIS|쌍발 헬리콥터 R4|380000|4|0|0|
+heli|ROTORIS|VIP 헬리콥터 R8 로열|980000|5|10|18|
+yacht|MARELUNA|스포츠 크루저 18m|98000|3|0|0|
+yacht|MARELUNA|세일링 슈퍼요트 50m|2400000|5|0|14|
+yacht|MARELUNA|익스플로러 슈퍼요트 85m|9800000|5|3|28|
+trip|원더루트|온천 료칸 주말|120|1|0|0|
+trip|원더루트|미쉐린 다이닝 투어|2200|3|0|0|voyage
+trip|원더루트|사파리 프라이빗 캠프|7800|4|0|0|voyage
+trip|원더루트|오로라 유리 돔 호텔|3400|3|0|0|voyage
+trip|원더루트|남극점 원정|26000|5|0|10|voyage
+trip|원더루트|오페라 개막 갈라|9800|4|0|6|voyage
+trip|원더루트|전세 콘서트 홀 공연|88000|5|0|16|
+trip|원더루트|세계 일주 전용기 투어|160000|5|0|20|
+trip|원더루트|우주 정거장 체류|1200000|5|0|48|
+trip|원더루트|심해 잠수정 난파선 탐사|98000|5|0|18|`;
   const CAT = RAW.split('\n').map((l, i) => { const [cat, brand, name, pr, gr, st, la, set, fl] = l.split('|'), C = MM.LX_CATS[cat]; return { sku: 'x' + (i + 1), cat, brand, name, price: +pr * 1e4, grade: +gr, stock: +st, launch: +la, set: set || '', auc: fl === 'a', kind: (+st > 0 && C.kind === 'dep' && +gr >= 4) ? 'col' : C.kind }; });
   const SKU = {}; CAT.forEach(x => (SKU[x.sku] = x)); MM.LX_ITEMS = CAT; MM.lxItem = k => SKU[k];
   MM.lxDesc = x => { const C = MM.LX_CATS[x.cat]; return `${x.brand}의 ${C.ko}. ${x.kind === 'use' ? '쓰고 나면 남는 것은 기억뿐입니다 — 되팔 수 없습니다' : x.kind === 'col' ? `수집품입니다 — 사자마자 ${x.auc ? '경매 수수료' : '거래 비용'}만큼 값이 빠지고, 그 뒤로는 해마다 오르내립니다` : `쓰는 물건입니다 — 사는 순간 되팔 값이 정가의 ${rnd((C.r0 || 0.8) * 100)}%가 되고 해마다 ${rnd((C.dr || 0.1) * 100)}%씩 떨어집니다`}.${x.stock ? ` 세상에 ${x.stock.toLocaleString(KO)}${x.stock === 1 ? '점뿐' : '점 한정'}입니다.` : ''}`; };
@@ -211,7 +362,7 @@ trip|원더루트|단독 대관 콘서트|45000|4|0|9|`;
     if (x.kind === 'col') return it.price * (x.auc ? 0.88 : 0.9) * Math.pow(1 + (C.g || 0.02) + 0.005 * (x.grade - 3) + (x.stock ? 0.005 : 0), y) * (y < 0.5 ? 1 : 1 + (C.w || 0.1) * Math.sin((h32(G.M.seed, it.id, x.sku) % 7) + Math.floor(y * 2) * 1.3));   // 물가를 조금 웃도는 정도로 오르고, 반년마다 시세가 ±10~18% 흔들린다. 금융투자보다 나은 수익원이 되지 않게 잡았다
     return it.price * Math.max(0.08, (C.r0 || 0.8) * Math.pow(1 - (C.dr || 0.1), y)); }
   MM.lxItemVal = itemVal; MM.lxPropVal = propVal;
-  function totals(G) { const L = G.P.lx; let props = 0, items = 0, cost = 0; for (const p of L.props) { props += propVal(G, p); cost += p.price; } for (const it of L.items) { items += itemVal(G, it); cost += it.price; } const dep = (L.home ? L.home.dep || 0 : 0), recv = L.recv.reduce((s, r) => s + r.amt, 0); return { props, items, dep, recv, cost: cost + dep, assets: props + items + dep + recv, debt: L.debt }; }
+  function totals(G) { const L = G.P.lx; let props = 0, items = 0, cost = 0; for (const p of L.props) { props += propVal(G, p); cost += p.price; } for (const it of L.items) { items += itemVal(G, it); cost += it.paid || it.price; } const dep = (L.home ? L.home.dep || 0 : 0), recv = L.recv.reduce((s, r) => s + r.amt, 0); return { props, items, dep, recv, cost: cost + dep, assets: props + items + dep + recv, debt: L.debt }; }
   MM.lxTotals = totals;
   /* 순자산: 되팔 수 있는 값과 돌려받을 보증금만 더하고 개인 대출을 뺀다 */
   const w0 = MM.wealth; MM.wealth = function (P, M) { const w = w0(P, M); if (P.lx) { const t = totals({ P, M }); w.lx = t.assets; w.lxDebt = t.debt; w.life += t.assets - t.debt; w.total += t.assets - t.debt; } return w; };
@@ -222,6 +373,7 @@ trip|원더루트|단독 대관 콘서트|45000|4|0|9|`;
     if (H) { const m = L.home.mode; if (m === 'rent' || m === 'start') r.rent = rnd(H.rent[1] * (m === 'start' ? c : L.home.rk || h)); r.fee += rnd(H.fee * c); }
     for (const p of L.props) { const hp = HOME(p.k), live = L.home && L.home.pid === p.id; if (!live) r.fee += rnd(hp.fee * c * 0.5); r.keep += rnd((propVal(G, p) * 0.004) / 12); }
     for (const it of L.items) { const C = MM.LX_CATS[SKU[it.sku].cat]; if (C.up) r.keep += rnd((it.price * C.up) / 12); }
+    r.biz = rnd((P.incomeLog || []).reduce((s, e) => s + (e.sym === 'CASH' && M.day - e.d < 252 && /배당$/.test(e.kind || '') ? e.net : 0), 0) / 12); r.exit = rnd(((P.ex && P.ex.log) || []).reduce((s, e) => s + (M.day - e.d < 252 && e.amt > 0 ? e.amt : 0), 0) + ((P.biz && P.biz.closed) || []).reduce((s, e) => s + (e.owner === 'me' && M.day - e.d < 252 && /^(매각|청산)$/.test(e.how) ? e.got || 0 : 0), 0)); r.rentInc = MM.reNet ? MM.reNet(G) : 0;
     r.int = rnd((L.debt * (M.macro.r + 2)) / 100 / 12); r.life = r.food + r.move + r.fun + r.etc; r.house = r.rent + r.fee; r.out = r.life + r.house + r.keep + r.int; r.net = r.out - r.wage; return r; }
   MM.lxBudget = budget;
   /* 만족도: 생활 수준 + 사는 집 + 가진 것(많을수록 덜 는다) + 완성한 컬렉션. 투자 수익과는 아무 상관이 없다 */
@@ -259,7 +411,7 @@ trip|원더루트|단독 대관 콘서트|45000|4|0|9|`;
   function buy(G, x, price, how) { const { M, P } = G, L = P.lx; pay(G, price); if (x.stock) L.sold[x.sku] = (L.sold[x.sku] || 0) + 1; if (x.kind !== 'use') L.items.push({ id: ++L.seq, sku: x.sku, d: M.day, price }); hist(G, 'buy', x.sku, price, how || ''); L.wish = L.wish.filter(s => s !== x.sku); L.cart = L.cart.filter(s => s !== x.sku); if (L.find && L.find.sku === x.sku) L.find = null; }
   MM.lxBuy = function (G, sku) { const { M, P } = G, L = P.lx, x = SKU[sku]; if (!L) return no('개인 생활을 먼저 시작하세요.'); if (!x || x.auc || !avail(G, x)) return no('살 수 없는 상품입니다.'); if (x.stock && left(G, x) <= 0) return no('한정 수량이 모두 팔렸습니다 — 경매에 나오기를 기다려야 합니다.'); const pr = priceOf(G, x); if (MM.availCash(P, M) < pr) return no(`주문 가능 현금이 부족합니다 (${big(pr)}원).`);
     buy(G, x, pr); const note = []; setCheck(G, note); L.sat = sat(G); const it = L.items[L.items.length - 1]; return ok(`${x.brand} ${x.name} 구매 — ${big(pr)}원${x.kind === 'use' ? '' : ` (지금 되팔면 ${big(itemVal(G, it))}원)`}${note.length ? ' · ' + note[0] : ''}`, { fx: x.grade >= 4 ? 1 : 0 }); };
-  MM.lxSell = function (G, id) { const L = G.P.lx, it = L && L.items.find(i => i.id === +id); if (!it) return no('물건을 찾을 수 없습니다.'); const x = SKU[it.sku], v = rnd(itemVal(G, it)); pay(G, -v); L.items = L.items.filter(i => i !== it); if (x.stock) L.sold[x.sku] = Math.max(0, (L.sold[x.sku] || 0) - 1); hist(G, 'sell', x.sku, v); L.sat = sat(G); return ok(`${x.brand} ${x.name} 매각 — ${big(v)}원 (산 값 ${big(it.price)}원)`); };
+  MM.lxSell = function (G, id) { const L = G.P.lx, it = L && L.items.find(i => i.id === +id); if (!it) return no('물건을 찾을 수 없습니다.'); const x = SKU[it.sku], v = rnd(itemVal(G, it)); pay(G, -v); L.items = L.items.filter(i => i !== it); if (x.stock) L.sold[x.sku] = Math.max(0, (L.sold[x.sku] || 0) - 1); hist(G, 'sell', x.sku, v); L.sat = sat(G); return ok(`${x.brand} ${x.name} 매각 — ${big(v)}원 (산 값 ${big(it.paid || it.price)}원)`); };
   MM.lxWish = function (G, sku) { const L = G.P.lx; if (!L || !SKU[sku]) return no('상품을 찾을 수 없습니다.'); const on = !L.wish.includes(sku); L.wish = on ? L.wish.concat(sku).slice(-40) : L.wish.filter(s => s !== sku); return ok(on ? '위시리스트에 담았습니다' : '위시리스트에서 뺐습니다'); };
   MM.lxCart = function (G, sku) { const L = G.P.lx; if (!L || !SKU[sku]) return no('상품을 찾을 수 없습니다.'); const on = !L.cart.includes(sku); L.cart = on ? L.cart.concat(sku).slice(-20) : L.cart.filter(s => s !== sku); return ok(on ? '장바구니에 담았습니다' : '장바구니에서 뺐습니다'); };
   MM.lxCheckout = function (G) { const { M, P } = G, L = P.lx, xs = L.cart.map(s => SKU[s]).filter(x => x && avail(G, x) && !x.auc && !(x.stock && left(G, x) <= 0)), sum = xs.reduce((s, x) => s + priceOf(G, x), 0); if (!xs.length) return no('장바구니가 비었습니다.'); if (MM.availCash(P, M) < sum) return no(`주문 가능 현금이 부족합니다 (합계 ${big(sum)}원).`);
@@ -273,8 +425,18 @@ trip|원더루트|단독 대관 콘서트|45000|4|0|9|`;
     if (amt < lot.res) { if (lot.n >= 2) lot.st = 'lost'; return ok(`${x.name}: 더 높이 부른 사람이 있습니다${lot.n >= 2 ? ' — 낙찰받지 못했습니다' : ' (한 번 더 응찰할 수 있습니다)'}`, { st: 'reject' }); }
     buy(G, x, amt, '경매 낙찰'); lot.st = 'won'; const note = []; setCheck(G, note); L.sat = sat(G); return ok(`낙찰 — ${x.brand} ${x.name}, ${big(amt)}원`, { fx: 1 }); };
 
+  /* ═════════ 중고 시장 ═════════ 달마다 여섯 점. 쓰던 물건은 감가된 값에 수수료를 얹어, 수집품은 지금 시세로 나온다. 매진된 한정판도 여기서 구할 수 있다 */
+  function usedNew(G) { const { M, P } = G, L = P.lx, m = mon(G), R = MM.rng(h32(M.seed, 'used', m)), pool = CAT.filter(x => avail(G, x) && !x.auc && x.kind !== 'use' && !(x.stock && (L.sold[x.sku] || 0) >= x.stock)), lots = [];
+    for (let i = 0; i < 6 && pool.length; i++) { const x = pool.splice(Math.floor(R.u() * pool.length), 1)[0], C = MM.LX_CATS[x.cat], list = rnd(x.price * L.cpi / 1e4) * 1e4, age = +(0.5 + R.u() * (x.kind === 'col' ? 12 : 6)).toFixed(1), d0 = M.day - rnd(age * 252);
+      const base = x.kind === 'col' ? list * Math.pow(1 + (C.g || 0.02) + 0.005 * (x.grade - 3) + (x.stock ? 0.005 : 0), age) * (0.9 + 0.3 * R.u()) * (x.stock && left(G, x) <= 0 ? 1.25 : 1) : itemVal(G, { id: 0, sku: x.sku, d: d0, price: list }) * (1.06 + 0.14 * R.u());
+      lots.push({ sku: x.sku, age, d0, list, price: Math.max(1e4, Math.ceil(base / 1e4) * 1e4), st: '' }); } L.used = { m, lots }; }
+  MM.lxUsed = G => { const L = G.P.lx; if (!L) return []; if (!L.used || L.used.m !== mon(G)) usedNew(G); return L.used.lots.map((l, i) => ({ i, l, x: SKU[l.sku], after: SKU[l.sku].kind === 'col' ? l.price * 0.9 : itemVal(G, { id: 0, sku: l.sku, d: l.d0, price: l.list }) })); };
+  MM.lxUsedBuy = function (G, i) { const { M, P } = G, L = P.lx; if (!L) return no('개인 생활을 먼저 시작하세요.'); MM.lxUsed(G); const l = L.used.lots[+i], x = l && SKU[l.sku]; if (!l || l.st) return no('이미 팔린 물건입니다.'); if (x.stock && (L.sold[x.sku] || 0) >= x.stock) return no('한정 수량을 이미 모두 가지고 있습니다.'); if (MM.availCash(P, M) < l.price) return no(`주문 가능 현금이 부족합니다 (${big(l.price)}원).`);
+    pay(G, l.price); if (x.stock) L.sold[x.sku] = (L.sold[x.sku] || 0) + 1; const it = x.kind === 'col' ? { id: ++L.seq, sku: x.sku, d: M.day, price: l.price, used: 1 } : { id: ++L.seq, sku: x.sku, d: l.d0, price: l.list, paid: l.price, used: 1 }; L.items.push(it); hist(G, 'buy', x.sku, l.price, '중고'); l.st = 'sold'; L.wish = L.wish.filter(s => s !== x.sku); const note = []; setCheck(G, note); L.sat = sat(G);
+    return ok(`${x.brand} ${x.name} 중고 구매 — ${big(l.price)}원 (지금 되팔면 ${big(itemVal(G, it))}원)${note.length ? ' · ' + note[0] : ''}`, { fx: x.grade >= 4 ? 1 : 0 }); };
+
   /* ═════════ 감사 ═════════ */
-  MM.lxAudit = function (G) { const L = G.P.lx, e = []; if (!L) return e; if (L.debt < -1) e.push('개인 대출 음수'); if (L.home && L.home.dep < 0) e.push('보증금 음수'); if (L.home && L.home.mode === 'own' && !L.props.some(p => p.id === L.home.pid)) e.push('사는 집이 보유 목록에 없음'); for (const it of L.items) { const x = SKU[it.sku]; if (!x) { e.push('없는 상품 ' + it.sku); continue; } const v = itemVal(G, it); if (!(v >= 0) || !isFinite(v)) e.push('상품 평가액 오류 ' + it.sku); if (x.kind === 'use') e.push('소비재가 자산 목록에 있음 ' + it.sku); if (v > it.price * 1.001 && yrs(G.M, it.d) < 0.01) e.push('사자마자 값이 산 값을 넘음 ' + it.sku); }
+  MM.lxAudit = function (G) { const L = G.P.lx, e = []; if (!L) return e; if (L.debt < -1) e.push('개인 대출 음수'); if (L.home && L.home.dep < 0) e.push('보증금 음수'); if (L.home && L.home.mode === 'own' && !L.props.some(p => p.id === L.home.pid)) e.push('사는 집이 보유 목록에 없음'); for (const it of L.items) { const x = SKU[it.sku]; if (!x) { e.push('없는 상품 ' + it.sku); continue; } const v = itemVal(G, it); if (!(v >= 0) || !isFinite(v)) e.push('상품 평가액 오류 ' + it.sku); if (x.kind === 'use') e.push('소비재가 자산 목록에 있음 ' + it.sku); if (v > (it.paid || it.price) * 1.001 && yrs(G.M, it.d) < 0.01) e.push('사자마자 값이 산 값을 넘음 ' + it.sku); }
     for (const k in L.sold) { const st = k.startsWith('h:') ? (HOME(k.slice(2)) || {}).stock : (SKU[k] || {}).stock; if (st && L.sold[k] > st) e.push('한정 수량 초과 ' + k); } if (L.debt > 0 && !L.props.length) e.push('집 없이 담보대출이 남음'); return e; };
 
   /* ═════════ 달마다 ═════════ 생활비·주거비·유지비·이자를 한 번에 정산한다. 손이 가지 않는다 */
