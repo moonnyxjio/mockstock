@@ -38,7 +38,7 @@
   /* 라이벌 회사의 월간 경영: 플레이어가 쓰는 것과 같은 경영 행동을 성향에 맞춰 고른다 */
   /* o: 플레이어가 CEO에게 위임했을 때의 조건 — perm(허용한 일), minCash·maxSpend·maxDebt(한도), skill(CEO 역량 0~1). 라이벌은 o 없이 전부 스스로 한다 */
   function manage(G, c, V, o) {
-    V = V || MM.VENTURE[c.owner]; const { M, P } = G, mk = MK(c.mk), K = c.mkt, b0 = mk.devBase / mk.devMon, act = c.prods.filter(p => p.alive), rev = c.fin.length ? c.fin[c.fin.length - 1].rev : 0, U = K.size / 12 / K.pref, done = [];
+    V = V || MM.VENTURE[c.owner] || MM.VENTURE_EXT; const { M, P } = G, mk = MK(c.mk), K = c.mkt, b0 = mk.devBase / mk.devMon, act = c.prods.filter(p => p.alive), rev = c.fin.length ? c.fin[c.fin.length - 1].rev : 0, U = K.size / 12 / K.pref, done = [];
     const LAG = { dev: 1, mktg: 1, capex: 1, hire: 1 }, can = k => !o || (!!o.perm[k] && !(o.lag && LAG[k])), R = o ? MM.rng(h32(M.seed, c.id, c.m, 'ceo')) : null, slip = s => { if (!o) return 1; const sd = s * (1 - o.skill); return Math.exp(R.n() * sd - (sd * sd) / 2); }, free = () => (o ? Math.max(0, c.cash - o.minCash) : Math.max(0, c.cash)), cap$ = x => (o ? Math.min(x, o.maxSpend) : x);
     if (can('dev') && !c.dev && act.length < 2 && act.every(p => p.Q - K.T < (c.rehab && !c.rehab.ok ? -6 : 3 + (o && c.fx && c.fx.J ? 2 * (c.fx.J.strat - 0.5) : 0))) && (!o || free() > b0 * 4)) { const r = MM.bizDevStart(G, c.id, { name: c.name + ' ' + (c.pseq + 2), delta: V.delta, budget: Math.min(cap$(b0 * V.bud), o && o.maxRD != null ? o.maxRD : 1e18), risk: V.risk }); if (r.ok) done.push(o ? (act.length ? '신제품 개발 착수 (기존 제품이 시장 수준에서 밀리기 전에)' : '신제품 개발 착수 (팔 제품이 없음)') : '신제품 개발 착수'); }
     if (can('dev') && c.dev && c.dev.st === 'done') { const r = MM.bizLaunch(G, c.id, Math.round(K.pref * V.price * (1 + 0.01 * (c.dev.Q - K.T)) * slip(0.22))); if (r.ok) done.push(`「${c.prods[c.prods.length - 1].name}」 출시`); }
@@ -64,11 +64,13 @@
     return done;
   }
   MM.manageCo = manage;
+  /* 라이벌이 아닌 소유자(기관·인수 기업)가 가진 회사의 경영 성향: 무리하지 않고 흑자를 지킨다 */
+  MM.VENTURE_EXT = Object.assign({}, MM.VENTURE.value, { fold: 0, vc: 0, lev: 1, div: 1, ipoM: 0.95, cos: [] });
 
   /* ═════════ 사건 → 동향 피드·연대기·알림 ═════════ */
   function digest(G, out) {
     const { M, P } = G, W0 = W_(P), evs = W0.wev || []; W0.wev = []; const B = MM.ensureBiz(P);
-    for (const e of evs) { const c = B.cos.find(x => x.id === e.cid); if (!c) continue; const mk = MK(c.mk), me = e.owner === 'me', r = me ? null : M.rivals.find(x => x.k === e.owner), who = me ? '내 회사' : `${r.ko}의`, clash = !me && B.cos.some(x => x.owner === 'me' && !x.dead && x.mk === c.mk);
+    for (const e of evs) { const c = B.cos.find(x => x.id === e.cid); if (!c) continue; if (e.owner !== 'me' && !M.rivals.some(x => x.k === e.owner)) continue; const mk = MK(c.mk), me = e.owner === 'me', r = me ? null : M.rivals.find(x => x.k === e.owner), who = me ? '내 회사' : `${r.ko}의`, clash = !me && B.cos.some(x => x.owner === 'me' && !x.dead && x.mk === c.mk);
       const txt = { found: `${who} ${c.name} 설립 — ${mk.ko}`, launch: `${who} ${c.name}, 첫 제품 「${e.name}」 출시`, profit1: `${who} ${c.name} 첫 분기 흑자`, raise: `${who} ${c.name}, ${big(e.amt)}원 투자 유치 (투자 전 가치 ${big(e.pre)}원)`, ipo: `${who} ${c.name}(${c.tick}) 상장 — 공모가 ${Math.round(e.px).toLocaleString(KO)}원, 경쟁률 ${(e.ratio || 0).toFixed(1)} 대 1`, bust: `${who} ${c.name} 부도`, close: `${who} ${c.name} 청산`, dev: `${who} ${c.name}, 신제품 「${e.name}」 개발 ${e.res === '실패' ? '실패' : '완료 — ' + e.res}`, div: `${who} ${c.name}, ${big(e.amt)}원 배당 결정`, fo: `${who} ${c.name} 유상증자 — ${big(e.amt)}원 조달`, price: `${who} ${c.name}, 「${e.name}」 가격 ${e.to < e.from ? '인하' : '인상'} (${e.to < e.from ? '−' : '+'}${Math.abs((e.to / e.from - 1) * 100).toFixed(0)}%)`, exec: `${who} ${c.name}, ${e.role} ${e.name} 퇴사`, rehab: `${who} ${c.name} 회생 절차 개시 — 채권단이 ${big(e.conv || 0)}원을 주식으로 전환`, rehabok: `${who} ${c.name} 회생 절차 졸업`, sold: `${who} ${c.name}, ${e.by}에 ${big(e.price || 0)}원에 매각`, innov: `${who} ${c.name}의 「${e.name}」, 시장 수준을 뛰어넘는 제품 — ${mk.ko} 시장이 넓어진다`, layoff: `${who} ${c.name} 인력 감축`, debtre: `${who} ${c.name} 채무 조정 — ${big(e.cut || 0)}원 출자전환`, ipofail: `${who} ${c.name} 공모 연기 — 수요예측 경쟁률 ${(e.ratio || 0).toFixed(2)} 대 1` }[e.type]; if (!txt) continue;
       const nw = MM.corpNewsAdd ? MM.corpNewsAdd(G, c, e, txt) : null, eid = nw ? nw.id : null; if (['dev', 'div', 'fo', 'ipofail', 'price', 'exec', 'layoff', 'debtre'].includes(e.type)) continue;        // 기사만 남기는 사건
       if (me) { if (e.type !== 'raise' || !c._r1) chron(P, e.d, 'me', txt.replace('내 회사 ', ''), e.type, eid); if (e.type === 'raise') c._r1 = 1; continue; }

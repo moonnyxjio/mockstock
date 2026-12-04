@@ -12,7 +12,7 @@
   const log = (c, d, t, m) => { c.log.push({ d, t, m }); if (c.log.length > 60) c.log.shift(); };
   const W_ = P => MM.world(P), cos = P => MM.ensureBiz(P).cos, coOf = (P, id) => cos(P).find(c => c.id === id);
   const ro = w => { const c = w.charCodeAt(w.length - 1), j = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 : 0; return w + (j && j !== 8 ? '으로' : '로'); };
-  const rivalOf = (G, k) => G.M.rivals.find(r => r.k === k), rname = (G, k) => (rivalOf(G, k) || {}).ko || '창업자';
+  const rivalOf = (G, k) => G.M.rivals.find(r => r.k === k), rname = (G, k) => (rivalOf(G, k) || {}).ko || ((W_(G.P).ext || {})[k] || {}).name || '창업자';
   const myCo = (G, id) => { const c = coOf(G.P, id); return c && !c.dead && c.owner === 'me' ? c : null; };
   const ma = P => P.ma || (P.ma = { seq: 0, dd: {}, tr: {}, war: null, hist: [] });
   const ach = (G, k) => { const o = []; MM.grant(G, k, o); if (o.length) G.P.alerts = G.P.alerts.concat(o.map(e => ({ d: G.M.day, t: e.t, m: e.m }))).slice(-40); };
@@ -41,7 +41,7 @@
   MM.grpSettle = settle;
   for (const fn of ['bizSell', 'bizClose']) { const f0 = MM[fn]; MM[fn] = function (G, id, x) { const r = f0(G, id, x); settle(G); if (MM.talSync) MM.talSync(G); return r; }; }
   /* 현물출자: 내가 직접 가진 회사를 다른 내 회사 밑으로 넣는다. 그 값만큼 모회사 주식을 새로 받는다 */
-  MM.grpMove = function (G, subId, parId) { const { M, P } = G, s = myCo(G, subId), p = myCo(G, parId); if (!s || !p || s === p) return no('회사를 찾을 수 없습니다.'); if (s.hold) return no('지주회사는 다른 회사 밑에 둘 수 없습니다.'); if (s.par) return no('이미 다른 회사의 자회사입니다.'); if (!canPar(P, p)) return no('자회사의 자회사는 지주회사 아래에서만 둘 수 있습니다.'); if (subsOf(P, s).length && !(p.hold && !p.par)) return no('자회사를 거느린 회사는 지주회사 밑으로만 옮길 수 있습니다.'); if (s.listed) return no('상장사는 옮길 수 없습니다.');
+  MM.grpMove = function (G, subId, parId) { const { M, P } = G, s = myCo(G, subId), p = myCo(G, parId); if (!s || !p || s === p) return no('회사를 찾을 수 없습니다.'); if (s.hold) return no('지주회사는 다른 회사 밑에 둘 수 없습니다.'); if (s.par) return no('이미 다른 회사의 자회사입니다.'); if (!canPar(P, p)) return no('자회사의 자회사는 지주회사 아래에서만 둘 수 있습니다.'); if (subsOf(P, s).length && !(p.hold && !p.par)) return no('자회사를 거느린 회사는 지주회사 밑으로만 옮길 수 있습니다.'); if (s.listed && M.day < s.listed.lock) return no('보호예수 기간에는 옮길 수 없습니다.');
     const v = rnd(MM.bizMyValue(P, M, s)), ps = Math.max(1, (p.listed ? p.listed.last : MM.bizValue(P, M, p) / p.shares)), n = Math.floor(v / ps); if (!(v > 0) || !(n > 0)) return no('옮길 만한 가치가 없습니다.');
     p.shares += n; p.own += n; p.paidIn += v; p.invst = (p.invst || 0) + v; s.par = p.id; s.basis = v; s.gw = rnd(v - (s.own / s.shares) * (MM.grpAttr ? MM.grpAttr(P, s) : s.paidIn + s.retained)); log(p, M.day, 'gold', `${s.name} 지분을 넘겨받아 자회사로 편입 — 신주 ${n.toLocaleString(KO)}주 발행`); log(s, M.day, '', `${p.name}의 자회사가 됐습니다`);
     return ok(`${MM.jo(s.name, '을', '를')} ${p.name}의 자회사로 넣었습니다 — 그 값 ${big(v)}원만큼 ${p.name} 주식을 받았습니다`); };

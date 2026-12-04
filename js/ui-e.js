@@ -116,7 +116,7 @@
       ${row('인력 감축', '위로금을 내고 12개월 동안 운영비 25% 절감. 브랜드 −4, 개발 속도 −15%.', `<button class="btn sm" data-act="bzLayoff" ${c.lean > c.m ? 'disabled' : ''}>감축</button>`)}
       ${row('남는 설비 매각', idle > 0 ? `쓰지 않는 생산능력 ${idle.toLocaleString('ko-KR')} — 장부가의 절반만 받습니다.` : '지금은 남는 설비가 없습니다.', `<button class="btn sm" data-act="bzSellCap" ${idle > 0 ? '' : 'disabled'}>매각</button>`)}
       ${row('채무 조정', dre || `차입금의 30%(${F.big(c.debt * 0.3)}원)를 주식으로 바꿉니다. 지분 일부를 은행에 내주고 24개월 동안 새 대출 불가.`, `<button class="btn sm" data-act="bzDebtRe" ${dre ? 'disabled' : ''}>협상</button>`)}
-      ${row('회사 매각', !so ? '' : so.no ? so.no : `${esc(so.by)}의 이번 분기 제시가 ${F.big(so.price)}원 — 내 몫 ${F.big(so.mine)}원${so.sick ? ' (위기 상황이라 헐값)' : ''}.`, `<button class="btn sm" data-act="bzSell" ${so && !so.no ? '' : 'disabled'}>매각</button>`)}
+      ${row('회사 매각', !so ? '' : so.no ? so.no : `${esc(so.by)}의 이번 분기 제시가 ${F.big(so.price)}원 — 내 몫 ${F.big(so.mine)}원${so.sick ? ' (위기 상황이라 헐값)' : ''}${so.capped ? ` 인수자의 자금력(${F.big(so.fund)}원)을 넘는 사업값은 받지 못합니다 — 더 큰 값은 상장 뒤 지분 거래로 받아야 합니다.` : ''}${so.xs > 0 ? ` 회사에 쌓인 현금 ${F.big(so.xs)}원에는 웃돈이 붙지 않습니다.` : ''}`, `<button class="btn sm" data-act="bzSell" ${so && !so.no ? '' : 'disabled'}>매각</button>`)}
       <div class="t3" style="font-size:10.5px;line-height:1.5;margin-top:6px">현금이 ${ru.grace}개월 연속 바닥나도 매출이 살아 있으면 한 번은 회생 절차로 넘어갑니다. 채권단이 빚을 주식으로 바꿔 지분이 크게 줄지만, 살려내면 다시 키울 수 있습니다.</div>`);
   };
   const bact = fn => () => { const r = fn(); if (UI.say(r)) { (r.out || []).forEach(x => UI.toast(x.m, 'gold')); if (r.fx) UI.fillFx('매각', r.msg, 'gold'); UI.save(); UI.render(); } };

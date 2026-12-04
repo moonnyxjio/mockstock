@@ -25,7 +25,9 @@
     const b = MM.book(M, sym), lv = side === 'buy' ? b.asks : b.bids; let left = qty, amt = 0, i = 0, worst = lv[0].p;
     while (left > 1e-9 && i < lv.length) { const q = Math.min(left, lv[i].q); amt += q * lv[i].p; left -= q; worst = lv[i].p; i++; }
     if (left > 1e-9) { const p = side === 'buy' ? worst + b.tick * 3 : Math.max(b.tick, worst - b.tick * 3); amt += left * p; }
-    return { avg: amt / qty };
+    /* 호가창을 넘는 대량 주문은 가격을 밀어낸다: 하루 평균 거래량의 x배를 한 번에 내면 평균 체결가가 약 1.3% × √x + 0.2% × x 만큼 불리해진다 (최대 60%) */
+    const a = M.assets[sym], n = a.v.length; let av = 0, k = 0; for (let j = Math.max(0, n - 20); j < n; j++) { av += a.v[j]; k++; } av = k ? av / k : 0; const x = av > 0 ? qty / av : 0, imp = x > 0.1 ? Math.min(0.6, 0.0133 * Math.sqrt(x) + 0.002 * x) : 0, avg = (amt / qty) * (side === 'buy' ? 1 + imp : 1 - imp);
+    return { avg, imp, x };
   };
   /* 체결 강도: 당일 봉에서 매수 우위 정도를 추정 (100 = 균형) */
   MM.strength = function (a, i) { i = i == null ? a.c.length - 1 : i; const r = a.h[i] - a.l[i]; if (!(r > 0)) return 100; const b = (a.c[i] - a.l[i]) / r; return Math.round(Math.max(20, Math.min(400, (100 * (0.15 + b)) / (1.15 - b)))); };
@@ -84,6 +86,7 @@
     if (q.side === 'buy' && P.arrears > 0) return { ok: false, msg: `미납 유지비 ${Math.round(P.arrears).toLocaleString('ko-KR')}원을 먼저 정리해야 매수할 수 있습니다.` };
     const qty = rq(a.cls, +q.qty); if (!(qty > 0)) return { ok: false, msg: `수량은 ${MM.STEP[a.cls]} 단위로 입력하세요.` };
     const type = q.type === 'target' ? 'limit' : q.type, b = MM.book(M, q.sym), ask = b.asks[0].p, bid = b.bids[0].p, fr = MM.FEES[a.cls][0] * P.feeMul;
+    if (q.type !== 'market' && q.type !== 'sched') { const n = a.v.length; let av = 0, k = 0; for (let j = Math.max(0, n - 20); j < n; j++) { av += a.v[j]; k++; } av = k ? av / k : 0; if (av > 0 && qty > av * 0.25) return { ok: false, msg: `지정가·조건 주문은 하루 평균 거래량의 25%(${Math.floor(av * 0.25).toLocaleString('ko-KR')})까지 낼 수 있습니다 — 더 큰 물량은 나눠 내거나, 가격 충격을 감수하고 시장가로 내야 합니다.` }; }
     const o = { id: ++P.oid, d: M.day, sym: q.sym, side: q.side, type, qty, st: 'open', auto: q.auto ? 1 : 0, th: q.th || null, tg: q.type === 'target' ? 1 : 0 };
     if (type === 'limit') { o.limit = +q.limit; if (!(o.limit > 0)) return { ok: false, msg: '가격을 입력하세요.' }; }
     if (type === 'stop') { o.stop = +q.stop; if (!(o.stop > 0)) return { ok: false, msg: '조건 가격을 입력하세요.' };
