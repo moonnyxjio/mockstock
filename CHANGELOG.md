@@ -2,6 +2,11 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-05 — 상용화 문서 (코드 변경 없음, 빌드 번호 그대로 8.6.14)
+
+- 상용화 전담 세션 시작. [RELEASE_SCOPE](docs/RELEASE_SCOPE.md)(1차 범위 동결안 · 출시 후 업데이트 · 출시 차단 P0 21건 · 베타 계획), [MONETIZATION](docs/MONETIZATION.md)(수익화 7안 비교 · 공식 정책 근거), [MOBILE_APP](docs/MOBILE_APP.md)(Capacitor iOS 조사 · 심사·등급 위험). COMMERCIAL_RELEASE에 8.6.14 기준 장별 갱신.
+- 모두 초안이다. 범위·수익화는 창립자 승인 전 확정 아님. 결제·광고·외부 가입·스토어 제출 없음.
+
 ## 2026-12-05 — 8.6.14 NPC EXPERIENCE 2.0 (빌드 `8.6.14+20261205v`)
 
 - **GPT 공식 대화 원고 VOL.01 통합** (CONV_GRAPH_SPEC, MM-KO-C0001~C0078): 원고·JSON·목록·변환 도구 그대로 넣음(`docs/content/conv-vol01.*`, `js/talk-vol01.js`, `tools/content/conv-compile-vol01.cjs` — 다시 돌려 같은 파일이 나옴). 활성 64개, 비활성 14개(실제 응답 화자 고정 9 · 나머지 라이벌 일상 연락 4 · 급등 단체방 1)는 원고만 보존.

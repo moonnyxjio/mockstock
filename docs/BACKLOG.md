@@ -4,6 +4,8 @@
 
 버전별 배치(V8.5~V10.0, UI RELEASE 1~6, TECH T1~T6): [ROADMAP](ROADMAP.md) · 원문: [MASTER PLAN V3.0 PART II](specs/commercial-release-master-plan.md) (21~44장). 아래 항목은 ROADMAP의 대상 버전으로 옮겨 가도 여기서 지우지 않는다.
 
+1차 상용 출시에서 빠진 기능은 [RELEASE_SCOPE](RELEASE_SCOPE.md) 3장 「출시 후 업데이트」로 분류만 했다 — 이 백로그에서 지우지 않는다 (2026-12-05).
+
 ## 다음 시작점 (2026-12-05 DEVELOPMENT CONTINUATION 기준)
 
 지시 원문: [specs/directive-2026-12-05b-continuation.md](specs/directive-2026-12-05b-continuation.md). 7개 항 중 **1항(PR 3건 검토·병합)** 을 끝냈다 (빌드 8.5.3). 아래 순서로 이어 간다.
