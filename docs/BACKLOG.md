@@ -10,13 +10,14 @@
 
 | 항 | 내용 | 상태 | 시작 위치 |
 |---|---|---|---|
-| 2 | V8.6 FROM STORE TO EMPIRE (점포 법인 IPO 전 경로) | **1단계 완료(8.5.4: 지분 재매입 · 단일 장부 시험)** · IPO 미착수 — 설계와 첫 작업은 [v8.6-store-ipo-design](v8.6-store-ipo-design.md) | 아래 표의 P2 줄. 첫 단계: 법인 전환 때 `MM.ensureBiz(P).cos`에 회사 객체를 만들고 `b.cid`로 잇는다. 완료 기준은 「카페 1호점 → 직영 → 가맹 → 법인 → 투자 → IPO → 지분 매각 → 지주회사」를 한 시험으로 통과하고 자산 중복 0 |
+| 2 | V8.6 FROM STORE TO EMPIRE (점포 법인 IPO 전 경로) | **1단계 완료(8.5.4: 지분 재매입 · 단일 장부 시험)** · IPO 미착수 — 회사 목록을 도는 자리 전수 조사표를 만들었고(분류 전) 설계와 첫 작업은 [v8.6-store-ipo-design](v8.6-store-ipo-design.md) | 아래 표의 P2 줄. 첫 단계: 법인 전환 때 `MM.ensureBiz(P).cos`에 회사 객체를 만들고 `b.cid`로 잇는다. 완료 기준은 「카페 1호점 → 직영 → 가맹 → 법인 → 투자 → IPO → 지분 매각 → 지주회사」를 한 시험으로 통과하고 자산 중복 0 |
 | 3 | UI RELEASE 2 잔여 | 미착수 | 아래 표의 P3 줄 |
 | 4 | ACADEMY III | 미착수 | 아래 표의 P1 줄 + 경쟁 대학에 실제 운영 지표(기금·교수 수·논문)를 주려면 `A.riv`의 항목을 대학 상태 객체로 바꾼다 |
 | 5 | INNER CIRCLE 확장 | **2차 완료 (8.5.5)** — 교수 영입·특허 기술 이전·지배구조 점검·집사, 인수 대상 성공 경로 t171. 남음: 저택 시설 슬롯(`P.lx.fac`)·경호·세무·VIP·패밀리오피스 | `js/office.js`의 `MM.OF_CMDS`에 명령 추가(교수 영입 → `MM.acProfHire`, 특허 조사 → `P.ac.pats`). 인수 대상 조사 성공 경로는 인수 대상이 있는 시드를 찾아 `tools/qa/fable/t170.js`에 넣는다 |
 | 6 | CAPITALISM & IDIOTS 연동 기반 | 미착수 | `docs/content/`의 원고를 발동 조건별로 분류하는 표부터. 비서실 대사(`MM.OF_TXT.lines`)가 같은 키 구조라 첫 연동 대상으로 맞다 |
 | — | 저장 시스템 P0 (시장 엔진 버전이 바뀌면 옛 저장을 못 여는 문제) | 계획 수립 — [SAVE_SYSTEM](SAVE_SYSTEM.md) 2단계(엔진 변경 시 달라지는 항목 측정)부터 | `js/game.js` `MM.restore` |
 | — | 온보딩 경제학 설명 · 첫 창업 목표, 데일리 경험치 적정성 | 미결 (데일리 경험치는 측정만 함 — [PR_REVIEW](PR_REVIEW_2026-12-05.md) 끝) | `js/onboard.js` `QUESTS`, `js/daily.js` `D.claim` |
+| — | NPC 대사집 VOL.06 — THE MAD BILLIONAIRES | 원고 수령 대기. 받으면 `docs/content/`의 기존 5권 옆에 저장하고 통합 인덱스를 갱신한다 | `docs/content/` |
 | 7 | 기록 동기화 | 진행 | 빌드마다 CHANGELOG · ROADMAP · BUILDS · Airtable |
 
 ## 이전 지시의 남은 것 (NEXT DEVELOPMENT DIRECTIVE)
