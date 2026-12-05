@@ -54,6 +54,7 @@
     const { P, M } = G;
     if (code === 'chief') { const O = P.office, s = O && (O.staff.find(x => x.role === 'chief' && !x.leave) || O.staff.find(x => x.role === 'sec' && !x.leave)); return s ? { code, key: 'of:' + s.id, name: s.name, src: 'office', role: s.role } : null; }
     if (code === 'grp') return { code, key: 'grp:rivals', name: '라이벌 채팅방', src: 'group' };
+    if (code === 'cio') { const m = P.fo && P.fo.mgr; return m ? { code, key: 'fo:' + m.key, name: m.name, src: 'fo', role: 'cio', persona: m.persona || null } : null; }   /* INNER CIRCLE 6차: 패밀리오피스 운용 책임자 */
     const r = M.rivals.find(x => x.k === code); return r ? { code, key: 'rv:' + r.k, name: r.ko, src: 'rival', rk: r.k } : null;
   }
   MM.cxPerson = person;
@@ -77,10 +78,13 @@
     if (cond.notag && tagOf(x, key, cond.notag)) return false;
     if (cond.duel === 'none' && G.P.duel) return false; if (cond.duel === 'on' && !G.P.duel) return false;
     if (cond.var && (c.vars || {})[cond.var] == null) return false;
+    if (cond.persona) { const m = G.P.fo && G.P.fo.mgr, ps = [].concat(cond.persona); if (!m || !ps.includes(m.persona)) return false; }   /* 책임자 성향(신중 · 공격 · 냉철한 천재 · 허세 · 소통 서툼) */
+    if (cond.ic === 'open') { const e = icEv(G, (c.vars || {}).ev); if (!e || e.done) return false; }   /* 응답할 사건이 아직 열려 있을 때만 */
     if (cond.h && h32(G.M.seed, c.iid, salt || '', 'h') % cond.h[1] !== cond.h[0]) return false;
     return true;
   }
   const VARS = /\{(\w+)\}/g;
+  const icEv = (G, id) => id == null ? null : ((G.P.icev && G.P.icev.list) || []).find(e => e.id === +id) || null;
   function textsOf(def) { const out = []; for (const id in def.n) { const nd = def.n[id]; for (const s of [nd.s || []].concat((nd.alt || []).map(a => a.s))) for (const l of s) out.push(typeof l === 'string' ? l : l[1]); } return out; }
   const fill = (t, v) => t.replace(VARS, (m, k) => (v[k] != null ? String(v[k]) : m));
 
@@ -138,6 +142,9 @@
     remember(G, 'reply', { who: c.key, conv: c.id, node: c.node, n: opt.i, t: o.t.slice(0, 40) });
     let act = null;
     if (o.act === 'duel' && MM.duelStart && def.who !== 'grp') { const p = person(G, def.who); act = p && p.rk ? MM.duelStart(G, p.rk) : null; if (act) c.log.push({ d, sys: 1, t: act.msg }); }
+    /* INNER CIRCLE 사건 응답: 대사가 아니라 MM.icAction이 기존 결재·협상 함수를 부른다 (화면과 같은 함수 · 재검증 · 중복 실행 없음) */
+    if (o.act && o.act.startsWith('ic:') && MM.icAction) { act = MM.icAction(G, c.vars.ev, o.act.slice(3), 'messenger'); c.log.push({ d, sys: 1, t: act.msg }); remember(G, 'ic', { who: c.key, ev: c.vars.ev, act: o.act.slice(3), ok: act.ok ? 1 : 0 });
+      if (!act.ok) { if (def.n.fail) enter(G, c, 'fail'); else close(G, c, 'done'); return { ok: true, act, done: c.st !== 'wait' }; } }
     enter(G, c, o.to); return { ok: true, act, done: c.st !== 'wait' };
   };
   MM.cxLater = function (G, iid) { const c = X(G.P).cv.find(z => z.iid === +iid); if (!c) return { ok: false }; c.later = 1; c.seen = 1; return { ok: true }; };
@@ -193,10 +200,13 @@
     /* 오래 답하지 않은 대화: 한 번 재촉, 그래도 없으면 지나간 대화로 */
     for (const c of x.cv.slice()) {
       if (d - c.last >= EXPIRE_AFTER) { c.log.push({ d, sys: 1, t: '답하지 않고 지나간 대화' }); bump(x, c.key, { grudge: 2, aff: -1 }); close(G, c, 'missed'); continue; }
-      if (!c.nudged && d - c.last >= NUDGE_AFTER && c.key !== 'grp:rivals') { const code = c.key.startsWith('rv:') ? c.key.slice(3) : 'chief', n = defs().nudge[code]; if (n && n.length) { c.log.push({ d, who: c.key, nm: c.name, t: n[h32(M.seed, c.iid) % n.length] }); c.nudged = 1; c.seen = 0; } }
+      if (!c.nudged && d - c.last >= NUDGE_AFTER && c.key !== 'grp:rivals') { const code = c.key.startsWith('rv:') ? c.key.slice(3) : c.key.startsWith('fo:') ? 'cio' : 'chief', n = defs().nudge[code]; if (n && n.length) { c.log.push({ d, who: c.key, nm: c.name, t: n[h32(M.seed, c.iid) % n.length] }); c.nudged = 1; c.seen = 0; } }
     }
+    icClose(G, x, d);
+    const icNew = icScan(G, x);
     if (!L.open) return;
     const cands = [], add = (on, code, vars, imp, why) => cands.push({ on, code, vars, imp, why });
+    for (const k of icNew) add(k.on, 'cio', k.vars, k.imp, 'ic');
     for (const f of P.feed || []) { if (f.d !== d) continue;
       if (f.t === 'up') add('rank_lost', f.k, {}, 2); else if (f.t === 'down') add('rank_won', f.k, {}, 2);
       else if (f.t === 'dW' || f.t === 'dL' || f.t === 'dD') { const r = (P.duels || {})[f.k] || { w: 0, l: 0 }; add('duel_end', f.k, Object.assign({ w: r.w, l: r.l }, f.t === 'dL' ? { won: 1 } : f.t === 'dW' ? { lost: 1 } : {}), 2); }
@@ -223,6 +233,44 @@
     }
   }
   MM.cxDaily = daily;
+
+  /* ═════════ 8-1. INNER CIRCLE 사건(P.icev) → 운용 책임자의 연락 ═════════ js/wealth.js가 쓰는 사건을 읽기만 한다 (docs/IC_EVENTS.md) */
+  const IC_TALK = { 'fo.trade.ask': 2, 'fo.priv.propose': 2, 'fo.re.propose': 2, 'fo.raise.ask': 2, 'fo.offer': 2, 'fo.strat.suggest': 2, 'fo.alert': 1, 'fo.perf': 1, 'fo.quit.intent': 2, 'fo.bonus': 1, 'fo.contract': 0 };
+  const STRAT_KO = k => (MM.FO_STRATS && MM.FO_STRATS[k] ? MM.FO_STRATS[k].ko : null);
+  const bigW = v => { if (v == null || !isFinite(v)) return null; const a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e12 ? s + (a / 1e12).toFixed(2) + '조원' : a >= 1e8 ? s + (a / 1e8).toFixed(a >= 1e10 ? 0 : 1) + '억원' : s + Math.round(a / 1e4).toLocaleString('ko-KR') + '만원'; };
+  const pctW = (v, sign) => v == null || !isFinite(v) ? null : (sign && v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  function icVars(G, e) {
+    const D = e.data || {}, A = G.M.assets, v = { ev: e.id };
+    if (e.kind === 'fo.trade.ask') Object.assign(v, { sym: A[D.sym] ? A[D.sym].ko : null, side: D.side === 'buy' ? '매수' : '매도', amt: bigW(D.amt) });
+    if (e.kind === 'fo.priv.propose') Object.assign(v, { name: D.name, amt: bigW(D.amt), score: D.score != null ? Math.round(D.score) : null, follow: D.follow ? 1 : null });
+    if (e.kind === 'fo.re.propose') Object.assign(v, { name: D.name, amt: bigW(D.amt), buy: D.side === 'buy' ? 1 : null, sell: D.side === 'sell' ? 1 : null });
+    if (e.kind === 'fo.raise.ask') Object.assign(v, { pct: D.pct != null ? D.pct + '%' : null, pay: bigW(D.pay), renew: D.renew ? 1 : null });
+    if (e.kind === 'fo.offer') Object.assign(v, { who: D.who, pay: bigW(D.pay) });
+    if (e.kind === 'fo.strat.suggest') Object.assign(v, { from: STRAT_KO(D.from), to: STRAT_KO(D.to), dd: pctW(D.dd), r63: pctW(D.r63, 1), insist: D.insist ? 1 : null });
+    if (e.kind === 'fo.alert') Object.assign(v, { dd: pctW(D.dd), limit: pctW(D.limit) });
+    if (e.kind === 'fo.perf') Object.assign(v, { ret: pctW(D.ret, 1), bench: pctW(D.bench, 1) });
+    if (e.kind === 'fo.quit.intent') Object.assign(v, { sat: D.sat });
+    if (e.kind === 'fo.bonus') Object.assign(v, { amt: bigW(D.amt), alpha: pctW(D.alpha, 1) });
+    if (e.kind === 'fo.contract') Object.assign(v, { until: MM.dateOf ? MM.dateOf(D.until) : null });
+    for (const k in v) if (v[k] == null) delete v[k]; return v;
+  }
+  /* 새 사건 → 연락 후보 (커서 x.icSeen: 연락을 꺼 둔 동안의 사건도 넘겨서, 다시 켰을 때 밀린 연락이 쏟아지지 않게 · 한 달 지난 사건은 연락하지 않는다) */
+  function icScan(G, x) {
+    if (!G.P.icev) return [];   /* 사건 기록이 없는 판은 상태를 건드리지 않는다 (저장 결과 그대로) */
+    const L = G.P.icev.list || [], out = [], m = G.P.fo && G.P.fo.mgr; if (x.icSeen == null) x.icSeen = 0;
+    for (const e of L) { if (e.id <= x.icSeen) continue; x.icSeen = e.id; if (G.M.day - e.d > 21 || IC_TALK[e.kind] == null || e.done || !m || !e.who || e.who.key !== m.key) continue;
+      out.push({ on: 'ic_' + e.kind.slice(3).replace('.', '_'), vars: icVars(G, e), imp: IC_TALK[e.kind] }); }
+    return out;
+  }
+  /* 화면에서 이미 처리됐거나 기한이 지난 결재, 책임자가 바뀐 대화는 닫는다 */
+  function icClose(G, x, d) {
+    const m = G.P.fo && G.P.fo.mgr;
+    for (const c of x.cv.slice()) { if (!c.key.startsWith('fo:')) continue;
+      if (!m || c.key !== 'fo:' + m.key) { c.log.push({ d, sys: 1, t: '책임자가 바뀌어 끝난 대화' }); close(G, c, 'missed'); continue; }
+      const e = c.vars && c.vars.ev != null ? icEv(G, c.vars.ev) : null; if (!e || !e.done || c.st !== 'wait' || e.done.by === 'messenger') continue;
+      c.log.push({ d, sys: 1, t: e.done.by === 'screen' ? `FAMILY OFFICE 화면에서 처리됨 (${e.done.act === 'approve' || e.done.act === 'accept' || e.done.act === 'match' ? '승인' : '거절'})` : '기한이 지나 지나간 일' }); close(G, c, e.done.by === 'screen' ? 'done' : 'missed'); }
+  }
+  MM.cxIcVars = icVars;
 
   /* ═════════ 9. 엔진에 붙이기 ═════════ 기존 대사 엔진 다음에 읽기만 한다 */
   const adv0 = MM.advance;

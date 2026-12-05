@@ -14,7 +14,7 @@ const game = (seed, n) => { const G = MM.newGame({ seed: seed || 7, camp: 'free'
 const replyAll = (G, c, pick) => { let k = 0; while (c.st === 'wait' && k < 10) { const o = MM.cxOptions(G, c.iid); if (!o.length) break; const r = MM.cxReply(G, c.iid, (pick ? pick(o, k) : o[0]).i); assert.ok(r.ok, r.msg); k++; } return k; };
 
 test('대화 그래프: 모든 노드 연결 · 화자 · 태그 설명이 맞다', () => {
-  const X = MM.cxDefs(), codes = new Set(['momo', 'value', 'risk', 'contra', 'chief', 'grp', 'income', 'growth', 'macro', 'cmdty']);
+  const X = MM.cxDefs(), codes = new Set(['momo', 'value', 'risk', 'contra', 'chief', 'grp', 'income', 'growth', 'macro', 'cmdty', 'cio']);
   assert.ok(X.list.length >= 20, '대화 수 ' + X.list.length);
   for (const d of X.list) {
     assert.ok(d.n[d.start], d.id + ' 시작 노드');

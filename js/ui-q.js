@@ -79,7 +79,7 @@ body.has-mg #toasts{right:80px}
   const newLines = () => { const r = X().lineRd || 0; return lineItems().filter(i => i.n > r); };
   const badge = () => MM.cxUnseen(S.G) + newLines().length + MM.ciPending(S.G).length;
   const lastNpc = c => { for (let k = c.log.length - 1; k >= 0; k--) if (!c.log[k].me && !c.log[k].sys) return c.log[k]; return c.log[c.log.length - 1] || { t: '' }; };
-  const roleOf = w => (w && w.role && MM.OF_TXT && MM.OF_TXT.roles[w.role] ? MM.OF_TXT.roles[w.role].ko : w && w.src === 'rival' ? '라이벌' : w && w.src === 'group' ? '단체 대화' : '');
+  const roleOf = w => (w && w.role && MM.OF_TXT && MM.OF_TXT.roles[w.role] ? MM.OF_TXT.roles[w.role].ko : w && w.src === 'fo' ? '패밀리오피스 운용 책임자' : w && w.src === 'rival' ? '라이벌' : w && w.src === 'group' ? '단체 대화' : '');
 
   /* ═════════ 4. 그리기 ═════════ */
   function chatHtml(c, ro) {
@@ -87,7 +87,7 @@ body.has-mg #toasts{right:80px}
     const body = c.log.map(l => { if (l.sys) { prev = null; return `<div class="mg-b sys">${esc(l.t)}</div>`; } if (l.me) { prev = 'me'; return `<div class="mg-b me">${esc(l.t)}</div>`; }
       const nm = prev !== l.who ? `<div class="mg-nm">${esc(l.nm)}</div>` : ''; prev = l.who; return `${nm}<div class="mg-b npc">${esc(l.t)}</div>`; }).join('');
     const tmp = (MM.cxDefs().by[c.id] || {}).src === 'temp' ? '<div class="mg-tmp">임시 대사(공식 원고 교체 예정)</div>' : '';
-    const foot = !ro && c.st === 'wait' && opts.length ? `<div class="mg-opts">${opts.map(o => `<button class="btn" data-act="mgReply" data-iid="${c.iid}" data-i="${o.i}">${esc(o.t)}${o.act === 'duel' ? ' <small class="gold">· 분기 승부 신청</small>' : ''}</button>`).join('')}<button class="btn mg-later" data-act="mgLater" data-iid="${c.iid}">나중에 답장</button></div>` : '';
+    const foot = !ro && c.st === 'wait' && opts.length ? `<div class="mg-opts">${opts.map(o => `<button class="btn" data-act="mgReply" data-iid="${c.iid}" data-i="${o.i}">${esc(o.t)}${o.act === 'duel' ? ' <small class="gold">· 분기 승부 신청</small>' : o.act && o.act.startsWith('ic:') ? ` <small class="gold">· ${({ approve: '결재 승인', reject: '결재 반려', accept: '수락', decline: '거절', match: '연봉 맞춤', letgo: '보내기' })[o.act.slice(3)] || '실행'}</small>` : ''}</button>`).join('')}<button class="btn mg-later" data-act="mgLater" data-iid="${c.iid}">나중에 답장</button></div>` : '';
     return { body: `<div class="mg-chat">${body}</div>${tmp}`, foot };
   }
   function listHtml() {
