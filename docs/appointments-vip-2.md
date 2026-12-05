@@ -1,4 +1,4 @@
-# APPOINTMENTS & VIP ACCESS 2차 — 일정 관리 수준 · 비서 위임 · 돈이 아닌 접근 경로 (8.6.21)
+# APPOINTMENTS & VIP ACCESS 2차 — 일정 관리 수준 · 비서 위임 · 돈이 아닌 접근 경로 (8.6.22)
 
 지시 원문: [specs/appointments-vip-2-directive](specs/appointments-vip-2-directive.md). 1차 기록: [appointments-vip-1](appointments-vip-1.md). 브랜치 `claude/appointments-vip`.
 
@@ -54,12 +54,12 @@
 
 ## 1조 원으로 8명에게 청한 결과 — 나머지 1건
 
-요청이 접수된 것은 **7건**이다. 1차 보고의 「성사 4 · 거절 3」이 그 7건이고, 나머지 한 명(강태오)은 **그쪽이 먼저 식사를 청해 이미 일정이 진행 중이라 내가 청할 수 없었다**(같은 사람과는 한 번에 한 일정). 지금(8.6.21, 가중치 변경 뒤) 같은 시험의 집계: 접수 7건 → 수락 2 · 조건부 수락(다른 날 제안) 1 · 거절 4 · 미응답 0, 요청하지 못함 1. 시험이 이 집계를 출력하고 합이 8인지 확인한다.
+요청이 접수된 것은 **7건**이다. 1차 보고의 「성사 4 · 거절 3」이 그 7건이고, 나머지 한 명(강태오)은 **그쪽이 먼저 식사를 청해 이미 일정이 진행 중이라 내가 청할 수 없었다**(같은 사람과는 한 번에 한 일정). 지금(8.6.22, 가중치 변경 뒤) 같은 시험의 집계: 접수 7건 → 수락 2 · 조건부 수락(다른 날 제안) 1 · 거절 4 · 미응답 0, 요청하지 못함 1. 시험이 이 집계를 출력하고 합이 8인지 확인한다.
 
 ## 검증
 
 - `tools/qa/appt/t-appt-1.js` **143건 통과**(1차 117 + 26): [7] 8명 집계 · [14] 멈춤 수준 4단계 · [15] 비서 위임(행사 대리 · 가벼운 요청 · 중요한 자리는 남김 · 자동 조정 · 능력별 누락 · 비서 없으면 미작동) · [16] 초보 / 소액 실적가 / 무실적 자산가, 상대별 무게, 소개.
-- `tools/qa/appt/p-appt-1.js` 브라우저 38건(1280 · 390), `npm test` 50건, `t170 ~ t177` · `t188` · `t190` · `tacad3` · `tgood` · `tbal2`(8.6.19 통합 직후), 8.6.21 뒤 `t170 · t173 · t175 · t176 · t177 · tacad3` 재실행.
+- `tools/qa/appt/p-appt-1.js` 브라우저 38건(1280 · 390), `npm test` 50건, `t170 ~ t177` · `t188` · `t190` · `tacad3` · `tgood` · `tbal2`(8.6.19 통합 직후), 8.6.22 뒤 `t170 · t173 · t175 · t176 · t177 · tacad3` 재실행.
 - **하지 않은 것**: 사람 플레이테스트, 실제 휴대폰, `tests/smoke.js`(이 환경에 Playwright용 Chromium 없음), 배포본 재조회(배포하지 못함).
 
 ## 없는 것 (지시 4 · 5 · 7 · 8)
@@ -78,5 +78,5 @@
 
 1. Pull Request: `claude/appointments-vip` → `main` (이 세션이 연다. 번호는 PR 본문).
 2. 병합 뒤 main에서 `tools/deploy.sh`(gh-pages 동기화 · 재조회) → Pages의 `js/build.js` id 확인 → 아티팩트 게시 → `docs/BUILDS.md`에 한 줄.
-3. 그사이 main에 다른 빌드가 들어왔으면 `js/build.js`의 id만 다시 붙인다(지금 `8.6.21+20261206f`, 기능 묶음 `appt` · `appt2`). 충돌이 나던 곳: `js/build.js` · `CHANGELOG.md` · `docs/BUILDS.md` · `docs/PARALLEL_DEV.md` — 모두 양쪽 줄을 살리면 된다.
+3. 그사이 main에 다른 빌드가 들어왔으면 `js/build.js`의 id만 다시 붙인다(지금 `8.6.22+20261206g`, 기능 묶음 `appt` · `appt2`). 충돌이 나던 곳: `js/build.js` · `CHANGELOG.md` · `docs/BUILDS.md` · `docs/PARALLEL_DEV.md` — 모두 양쪽 줄을 살리면 된다.
 4. 병합 전 확인: `node tools/qa/appt/t-appt-1.js` · `node tools/qa/appt/p-appt-1.js` · `npm test`.
