@@ -15,13 +15,31 @@
 | 2 | V8.6 FROM STORE TO EMPIRE (점포 법인 IPO 전 경로) | **완료 (8.6.0)** — 회사 객체 연결 · 단일 장부 · 상장 · MARKET 거래 · 배당 · 주주총회 · 지주회사 편입 · 경영권 매각. 전체 경로 시험 `t188`(시드 10) · 곁가지 `t189` · 화면 `ui188`. 남은 것은 아래 「V8.6에서 남은 것」 | [v8.6-store-ipo-design](v8.6-store-ipo-design.md) |
 | 3 | UI RELEASE 2 잔여 | **화면 · 엔진 완료, 일부 남음** — 부동산 건물 상세(8.6.9), 저택 배치도(8.6.10), 전시실 · 경매 결과 연출(8.6.11 `ui193`), 호가 경매 · MY COLLECTION · 사면 바뀌는 것(8.6.13 `tgood`). 남음: 럭셔리 · 경매 NPC 반응(대사 엔진에 발동 조건 필요 — 대사 엔진 세션), 경쟁 응찰자 공통 인물 ID(H1 필요), 실제 기기 시험 | `js/dialogue.js` `CI_ACTIVE.TRIG` · H1 인물 체계 |
 | 4 | ACADEMY III | 미착수 | 아래 표의 P1 줄 + 경쟁 대학에 실제 운영 지표(기금·교수 수·논문)를 주려면 `A.riv`의 항목을 대학 상태 객체로 바꾼다 |
-| 5 | INNER CIRCLE 확장 | **2차 완료 (8.5.5)** — 교수 영입·특허 기술 이전·지배구조 점검·집사, 인수 대상 성공 경로 t171. 3차 완료 (8.6.1): 저택 시설 슬롯 `P.lx.fac` 8종 · 집사 연결 ([MANSION_FAC](MANSION_FAC.md)). 4차 완료 (8.6.5): 패밀리오피스 ([inner-circle-4](inner-circle-4.md)). 5차 완료 (8.6.8): 비상장·부동산 위임 · 책임자 보수·협상·이직 · 사건 기록 ([inner-circle-5](inner-circle-5.md)). 6차 완료 (8.6.12): 책임자 연봉 등급 C~SSS · 최소 희망 · 최소 운용 규모 · 계약 · 위약금 · 비용 전/후 수익 · 메신저 연동 계약 `MM.icAction` ([inner-circle-6](inner-circle-6.md)). 남음: 메신저 화면 연결(NPC EXPERIENCE 2.0 main 합침 후), 큰 위탁(1조 이상)의 호가 밀림 비용 검토, 시설 6종(극장·수영장·체육·영빈관·경호시설·전용기·헬기), 시설 잔존가치·저택 매각가 반영 검토, 책임자 독립 창업 · 경호 · 세무 · VIP · 의전은 HUMAN FACTOR 공통 인물 엔진 · 개인 세제 · 위협 사건 엔진 전담 세션의 인터페이스 완성 후 연결, 상속·승계(LEGACY) 연결 | `js/office.js`의 `MM.OF_CMDS`에 명령 추가(교수 영입 → `MM.acProfHire`, 특허 조사 → `P.ac.pats`). 인수 대상 조사 성공 경로는 인수 대상이 있는 시드를 찾아 `tools/qa/fable/t170.js`에 넣는다 · VOL.08 요구(대사 쪽에서 확인): 직원 능력이 처리량(현재 역할별 고정 cap)·협상 결과에 주는 차이 확대, 업무별 증빙, 독립 창업 경로 — js/office.js 담당 세션 |
+| 5 | INNER CIRCLE 확장 | **2차 완료 (8.5.5)** — 교수 영입·특허 기술 이전·지배구조 점검·집사, 인수 대상 성공 경로 t171. 3차 완료 (8.6.1): 저택 시설 슬롯 `P.lx.fac` 8종 · 집사 연결 ([MANSION_FAC](MANSION_FAC.md)). 4차 완료 (8.6.5): 패밀리오피스 ([inner-circle-4](inner-circle-4.md)). 5차 완료 (8.6.8): 비상장·부동산 위임 · 책임자 보수·협상·이직 · 사건 기록 ([inner-circle-5](inner-circle-5.md)). 6차 완료 (8.6.12): 책임자 연봉 등급 C~SSS · 최소 희망 · 최소 운용 규모 · 계약 · 위약금 · 비용 전/후 수익 · 메신저 연동 계약 `MM.icAction` ([inner-circle-6](inner-circle-6.md)). 남음: 메신저 화면 연결(NPC EXPERIENCE 2.0 main 합침 후), 큰 위탁(1조 이상)의 호가 밀림 비용 검토, 시설 6종(극장·수영장·체육·영빈관·경호시설·전용기·헬기), 시설 잔존가치·저택 매각가 반영 검토, 책임자 독립 창업 · VIP · 의전은 HUMAN FACTOR 공통 인물 엔진 완성 후 연결, **경호 · 세무는 8.6.15에 선행 엔진과 인터페이스가 생겼다([TAX_RISK_API](TAX_RISK_API.md)) — 세무사는 `MM.taxForecast` 등 조회 6종 · 경호 인력/시설은 `MM.riskGuard`로 연결하면 된다**, 상속·승계(LEGACY) 연결 | `js/office.js`의 `MM.OF_CMDS`에 명령 추가(교수 영입 → `MM.acProfHire`, 특허 조사 → `P.ac.pats`). 인수 대상 조사 성공 경로는 인수 대상이 있는 시드를 찾아 `tools/qa/fable/t170.js`에 넣는다 · VOL.08 요구(대사 쪽에서 확인): 직원 능력이 처리량(현재 역할별 고정 cap)·협상 결과에 주는 차이 확대, 업무별 증빙, 독립 창업 경로 — js/office.js 담당 세션 |
 | 6 | CAPITALISM & IDIOTS 연동 | **1차 + 2차 완료 (8.6.3)** — VOL.01–11 보존·정적 검증(독립 대사 3,079 · 사건 314 · 서사 78 · 단체 133 · 발화 6,495), 트리거 31종 · 연동 대사 142줄 · 사건 5 · 서사 1 · 단체 1, PRIVATE OFFICE 상태 연동, MESSAGES 스레드 ([ci-engine-1](ci-engine-1.md) · [ci-engine-2](ci-engine-2.md)). 플레이테스트 미실시. **NPC EXPERIENCE 2.0 (8.6.14)**: LIVE MESSENGER · 먼저 연락 · 다중 턴 · 기억 조회 · 관계 · 단체 대화 끼어들기 · 「무슨 일?」 설명 ([ci-engine-3](ci-engine-3.md)) — 대화 내용: GPT 공식 VOL.01 64개 활성 · 14개 비활성 보존 · G05 프로토타입 · 임시 대사 23개(예전 저장 호환) | CI 3차: VOL.09 기업 경쟁(`war.*`) 중 8.6.0 회사 객체로 확인 가능한 것(상장·배당·주주총회·경영권 매각)부터. VOL.12(시즌 1 완결) 보존 완료 8.6.6 — `nonsense.*`는 친목 모임 상태(모임 ID · 참여자 · 가상 직함 · 기념품)가 생기면 연결. 다음 원고는 D3280 · E339 · A85 · G144부터. 대화 그래프 공식 VOL.01 통합 완료(8.6.14). 남은 비활성 14개: ① C0007~C0015 사건 응답 화자 고정(`x_bind` → `p.map`의 실제 인물 키) ② C0061·64·67·70 나머지 라이벌 일상 연락(스케줄러 확장) ③ C0075 급등 단체방(`market.rally` → `rally_grp`). 다음: 메신저에 패밀리오피스 사건 연결(`P.icev` + `MM.icAction`, inner-circle-6) |
 | — | 저장 시스템 P0 (시장 엔진 버전이 바뀌면 옛 저장을 못 여는 문제) | 계획 수립 — [SAVE_SYSTEM](SAVE_SYSTEM.md) 2단계(엔진 변경 시 달라지는 항목 측정)부터 | `js/game.js` `MM.restore` |
 | — | 온보딩 경제학 설명 · 첫 창업 목표, 데일리 경험치 적정성 | 미결 (데일리 경험치는 측정만 함 — [PR_REVIEW](PR_REVIEW_2026-12-05.md) 끝) | `js/onboard.js` `QUESTS`, `js/daily.js` `D.claim` |
 | — | SOCIAL & HOBBY (HUMAN FACTOR 확장) | 미착수 — 창립자 등록 2026-12-05. 친목 모임 · 동호회 · 반려동물 · 취미·수집 · 기념품 · 장난스러운 소규모 왕국·조직 · NPC 단체 채팅 · 오래 반복되는 농담과 추억. 기업·법인·금융 장부와 분리된 생활 데이터, 실제 개인 지출이 있는 활동만 개인 장부와 연결. VOL.12 `nonsense.*` 25종의 선행 조건 | 생활 데이터 구조 설계(모임 ID · 참여자 · 가상 직함 · 기념품) → 대화 그래프 `on` 추가. 반복 농담·추억은 8.6.14 기억 태그(`P.dlg.x.tags`)를 그대로 쓴다 |
 | — | NPC 대사집 VOL.06 — THE MAD BILLIONAIRES | 원고 수령 대기. 받으면 `docs/content/`의 기존 5권 옆에 저장하고 통합 인덱스를 갱신한다 | `docs/content/` |
 | 7 | 기록 동기화 | 진행 | 빌드마다 CHANGELOG · ROADMAP · BUILDS · Airtable |
+
+## 개인 세제 · 위험 사건 (지시 2026-12-05d, 8.6.15 뒤)
+
+지시 원문: [specs/directive-2026-12-05d-tax-threat.md](specs/directive-2026-12-05d-tax-threat.md). 개발 순서 1~7 완료: 조사 · 세제 설계 · 세제 엔진 · 세무 자문 인터페이스 · 위험 사건 엔진 · 경호 인터페이스 · 통합 회귀. 설계: [personal-tax-design](personal-tax-design.md) · [threat-design](threat-design.md).
+
+| 남은 것 | 시작 위치 |
+|---|---|
+| **INNER CIRCLE 세무사** (사람 · 급여 · 보고 · 위임 실행) | INNER CIRCLE 세션. `js/office.js` `MM.OF_ROLES`에 역할, `MM.OF_CMDS`에 명령 — 값은 `MM.taxForecast` · `taxReport` · `taxFunding` · `taxCompare` · `taxCalendar` · `taxStrategies`, 실행은 `MM.taxPay` · `MM.taxAuto` |
+| **INNER CIRCLE 경호 인력 · 경호시설** | INNER CIRCLE 세션. 사람 · 시설을 만들고 `MM.riskGuard(G, src, { person, asset, fac, cyber, staff, legal })`로 보호 수준만 알린다. `MM.FAC_SOON`의 「경호시설」 선행 조건이 풀렸다 |
+| 메신저 · 대사 연결 | 대사 세션. `P.prev`(`MM.prEvents`)의 `tax.*` · `risk.*` — 문장은 원고가 고른다. 사건 대응 단추를 메신저에 둘지는 `MM.riskOptions` · `MM.riskRespond`로 |
+| 세제 밸런스 확정 (창립자) | 세율 · 공제 · 난이도 배수는 `MM.PTAX` 한 곳. 공격적 연쇄 창업 봇은 10년에 세전 재산의 14~16%를 냈다 — 플레이로 판단 필요. 출시 범위에서 빼려면 `MM.PTAX.on = false` · `MM.RISK.on = false` ([RELEASE_SCOPE](RELEASE_SCOPE.md) 2-1) |
+| 위험 사건 밸런스 · 재미 (창립자) | 기본 빈도 `MM.RISK_TYPES[k].base`, 예방 비용 `MM.RISK_PROT`. 사람 플레이 체감 미검증 |
+| 상속 · 증여 | LEGACY 엔진이 생기면 `js/ptax.js`의 바구니 구조에 연결 (자리만 있음) |
+| 금융소득 종합과세 · 근로소득 확대 · 세무 조사 | 미착수. [personal-tax-design](personal-tax-design.md) 6장 |
+| 읽지 않는 소득 | 남의 회사 소수 지분(`inv[].by === 'me'`) 매각 대금, 구 개인 자산(`P.life`) 매각 |
+| 공통 인물 ID | `P.prev`의 `who.pid`가 비어 있다 — HUMAN FACTOR H1 뒤에 채운다 |
+| 사건 종류 · 연쇄 확대 | 1인 업종 전용 사건(사기 거래 · 악성 후기 — BAL-2 잔여), 기업 법률 책임 · 다차원 평판은 V8.8 |
+| 낼 세금을 순자산 합계에서 빼기 | 하지 않음(`taxDue` 따로). 바꾸면 순위 · 다른 세션 시험에 영향 — 창립자 결정 |
 
 ## V8.6에서 남은 것 (2026-12-05, 8.6.0 뒤)
 

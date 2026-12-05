@@ -1,6 +1,6 @@
 # TAX · RISK 기술 인터페이스 — INNER CIRCLE · 메신저 세션용
 
-빌드 8.6.12부터. 엔진: `js/ptax.js`(개인 세제) · `js/threat.js`(위험 · 사건). 설계: [personal-tax-design](personal-tax-design.md) · [threat-design](threat-design.md).
+빌드 8.6.15부터. 엔진: `js/ptax.js`(개인 세제) · `js/threat.js`(위험 · 사건). 설계: [personal-tax-design](personal-tax-design.md) · [threat-design](threat-design.md).
 
 **역할 나누기**
 
