@@ -433,8 +433,11 @@ trip|원더루트|심해 잠수정 난파선 탐사|98000|5|0|18|`;
   const ANON = ['익명 수집가 (전화 응찰)', '해외 재단 대리인', '갤러리 딜러', '서면 응찰자'];
   const tick = v => { const e = Math.pow(10, Math.max(4, Math.floor(Math.log10(Math.max(1, v * 0.05))))); return Math.max(1e5, Math.ceil((v * 0.05) / e) * e); };   /* 호가 단위: 현재가의 약 5%를 보기 좋은 수로 */
   function liveOf(G, i) { const L = G.P.lx, lot = L.auc.lots[i]; if (lot.live) return lot.live; const R = MM.rng(h32(G.M.seed, 'aucl', L.auc.q, i)), rv = (G.M.rivals || []).slice(), one = lot.why === '세상에 단 한 점', n = one ? 4 : 3, B = [];
-    for (let k = 0; k < n; k++) { const r = k < 2 && rv.length ? rv.splice(Math.floor(R.u() * rv.length), 1)[0] : null; B.push({ name: r ? r.ko : ANON[k % ANON.length], rk: r ? r.k : '', cap: 0, last: 0, out: 0 }); }
-    B[Math.floor(R.u() * n)].cap = lot.res; for (const b of B) if (!b.cap) b.cap = rnd(lot.res * (0.5 + 0.42 * R.u()) / 1e5) * 1e5;
+    /* 응찰자의 예산 (8.6.14): 라이벌은 실제 금융자산의 일부(수집 취향 10~30%)까지만 쓴다 — 자기 돈을 넘겨 부르지 않는다. 익명 응찰자는 기준가 수준의 예산.
+       H1 연결 지점: pid(공통 인물 ID, 지금은 비어 있음) · bud(가용 예산) · taste(이 분야 취향 0~1) · comp(경쟁심 0~1). 소장품 · 컬렉션 상태는 H1 등록 뒤 */
+    for (let k = 0; k < n; k++) { const r = k < 2 && rv.length ? rv.splice(Math.floor(R.u() * rv.length), 1)[0] : null, taste = 0.1 + 0.2 * R.u(), fin = r && MM.rivalFin ? Math.max(0, MM.rivalFin(G, r.k)) : Infinity; B.push({ name: r ? r.ko : ANON[k % ANON.length], rk: r ? r.k : '', pid: null, bud: r ? rnd(fin * taste / 1e5) * 1e5 : Infinity, taste: +taste.toFixed(2), comp: +(r ? 0.6 + 0.4 * R.u() : 0.5).toFixed(2), cap: 0, last: 0, out: 0 }); }
+    const top = B.map((b, k) => k).filter(k => B[k].bud >= lot.res), tk = top.length ? top[Math.floor(R.u() * top.length)] : Math.floor(R.u() * n);   /* 기준가(lot.res)까지 낼 사람은 그 돈이 있는 사람 중에서 */
+    B[tk].cap = lot.res; for (const b of B) { if (!b.cap) b.cap = rnd(lot.res * (0.5 + 0.42 * R.u()) / 1e5) * 1e5; b.cap = Math.min(b.cap, b.bud); if (b.bud === Infinity) delete b.bud; }
     const open = Math.max(1e5, Math.round(lot.est * 0.5 / tick(lot.est * 0.5)) * tick(lot.est * 0.5));
     lot.live = { open, cur: 0, lead: -2, bid: B, log: [{ d: G.M.day, w: '경매사', a: open, t: 'open' }], me: 0 }; npc(G, lot, open, -2); return lot.live; }
   /* 경쟁자 응답: 지금 값보다 한 호가 위를 낼 수 있는 사람 중 상한이 가장 높은 사람이 그 값을 부른다. 못 따라오는 사람은 손을 내린다 */
