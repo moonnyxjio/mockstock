@@ -21,7 +21,7 @@ test('외부 주소는 onerror 대체 경로 두 곳에만 있다', () => {
 
 test('index.html이 부르는 로컬 파일과 글꼴 CSS가 부르는 글꼴 파일이 모두 있다', () => {
   const html = read('index.html');
-  for (const m of html.matchAll(/(?:src|href)="([^"#?]+)"/g)) assert.ok(fs.existsSync(path.join(ROOT, m[1])), '없음: ' + m[1]);
+  for (const m of html.matchAll(/(?:src|href)="([^"#?]+)"/g)) if (!m[1].startsWith('data:')) assert.ok(fs.existsSync(path.join(ROOT, m[1])), '없음: ' + m[1]);
   const css = read('vendor/fonts/fonts.css'), urls = [...css.matchAll(/url\(([^)]+)\)/g)].map(m => m[1]);
   assert.ok(urls.length > 100);
   for (const u of urls) assert.ok(fs.existsSync(path.join(ROOT, 'vendor/fonts', u)), '없음: ' + u);

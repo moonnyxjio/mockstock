@@ -48,12 +48,6 @@
 
 스크립트가 하지 못하는 것: Pages가 실제로 새 파일을 내보내는지(1~2분 뒤 `…/js/build.js`를 열어 id 확인), 아티팩트 게시(세션이 따로 한다).
 
-## 5. 지금 열려 있는 다른 세션의 작업 (2026-12-05 13:40 기준, main에 없음)
+## 5. 열려 있던 PR #1 ~ #3
 
-| PR | 브랜치 | 내용 | 통합 때 볼 곳 |
-|---|---|---|---|
-| #1 | `claude/project-thread-glo0pd` | 차트·글꼴 오프라인 포함, 저장 형식 버전·이전·자동 백업, 스모크 테스트 (154개 파일) | **저장 구조** — main의 T1 저장 압축(`savecodec.js`, 예비 칸)과 같은 곳을 고친다. `index.html`, `LICENSE_AUDIT` |
-| #2 | `claude/project-thread-ix69gd` | 오늘의 시드 데일리 챌린지, 결과 공유 카드 (`daily.js`, `share.js`) | `index.html` |
-| #3 | `claude/project-thread-40lyfw` | 첫 30분: 「첫 투자」 시나리오, 메뉴 단계적 개방, 가이드 퀘스트 (`onboard.js`, `onboard.css`) | `index.html`, **메뉴** — 이후 추가된 ACADEMY · PRIVATE OFFICE 메뉴의 개방 조건이 빠져 있을 수 있다 |
-
-세 브랜치 모두 `81c691c`(비서실 커밋)에서 갈라졌다. 병합 여부는 창립자 결정 사항이라 이 세션에서는 합치지 않았다.
+2026-12-05에 세 건 모두 검토 뒤 병합했다. 충돌과 고친 내용은 [PR_REVIEW_2026-12-05](PR_REVIEW_2026-12-05.md).
