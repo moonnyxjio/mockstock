@@ -68,9 +68,9 @@
 
 보지 않은 것: 점포 법인이 낀 50 · 100년 장기 판, 점포 업종 23종 각각의 상장(카페로만 시험), 난이도 · 프리셋별 차이, 아티팩트 화면, 실제 휴대폰.
 
-## 2026-12-05 — 8.6.1 STARTUP LOAN 병합 (빌드 `8.6.1+20261205i`)
+## 2026-12-05 — 8.6.2 STARTUP LOAN 병합 (빌드 `8.6.2+20261205j`)
 
-`claude/startup-loan`(18ebaa1)을 8.6.0 위에 합쳤다. 충돌 4개 파일(`js/store.js` · `js/build.js` · `CHANGELOG.md` · `docs/BUILDS.md`)에서 양쪽 기능을 모두 남겼다.
+`claude/startup-loan`(18ebaa1)을 8.6.0 위에 합치고, 그사이 다른 세션이 올린 8.6.1 INNER CIRCLE III(`js/mansion.js`)도 받아 합쳤다. 충돌 4개 파일(`js/store.js` · `js/build.js` · `CHANGELOG.md` · `docs/BUILDS.md`)에서 양쪽 기능을 모두 남겼다.
 
 | 시험 | 실행 | 결과 |
 |---|---|---|
