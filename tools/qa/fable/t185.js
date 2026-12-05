@@ -8,7 +8,7 @@ const SMALL=['truck','kiosk','deliv'], unit=(G,k,reg)=>MM.sbUnit(G,{k,own:1,fr:0
 { const G=mk(5,0); MM.sbState(G); console.log('[1 개점 첫 조건 · 평범한 가게]  업종 | 개점비(골목~도심) | 일반 상권 월 손익 | 회수(개월) | 가장 좋은 상권');
   for(const t of MM.SB_TYPES){ const R=MM.SB_REGIONS.map(r=>({r,u:unit(G,t.k,r.k)})), best=R.reduce((a,b)=>b.u.profit>a.u.profit?b:a), std=R[0].u.profit, pay=std>0?t.capex/std:Infinity; if(SMALL.includes(t.k)||['cafe','conv','online'].includes(t.k)) console.log('   '+t.ko+' | '+jo(t.capex*0.8)+'~'+jo(t.capex*1.4)+' | '+jo(std)+' | '+(isFinite(pay)?pay.toFixed(0):'적자')+' | '+best.r.ko+' '+jo(best.u.profit)); }
   for(const k of SMALL){ const t=MM.SB_TYPES.find(x=>x.k===k), u=unit(G,k,'std'); ok(t.capex>=2000e4&&t.capex<=5000e4,k+' 개점비 2~5천만'); ok(u.profit>0,k+' 평범하게 해도 흑자'); ok(t.capex/u.profit>12&&t.capex/u.profit<72,k+' 회수 1~6년 (공짜 돈이 아님)'); ok(u.profit<unit(G,'cafe','std').profit*2,k+' 한 곳 이익이 카페의 2배 미만'); }
-  ok(MM.SB_TYPES.slice(0,3).every(t=>SMALL.includes(t.k)),'소자본 업종이 목록 맨 앞'); }
+  { const first=MM.SB_TYPES.findIndex(t=>!t.solo&&t.k!=='vend'); ok(MM.SB_TYPES.slice(first,first+3).every(t=>SMALL.includes(t.k)),'소자본 업종이 (8.6.8 극소자본 1인 업종 다음) 목록 앞'); } }
 // [2] 5년 운영 · 여러 시드: 살아남는지, 장부 감사
 { console.log('[2 5년 운영 · 운영 수준 「충실」, 해마다 1곳 추가, 3곳부터 점장]'); const out={};
   for(const seed of [11,22,33,44]){ const G=mk(seed,3e8); for(const k of SMALL){ const r=MM.sbFound(G,k,k+seed,'std'); ok(r.ok,'개점 '+k); MM.sbSet(G,r.id,{ops:2}); }

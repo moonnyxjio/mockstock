@@ -46,11 +46,14 @@ const loan=G=>(G.P.sb.loans||[])[0], W=G=>MM.wealth(G.P,G.M), debtOf=G=>(G.P.sb.
   for(let m=0;m<7;m++) step(G,21); const B=MM.exBids(G,c.id), i=B.no?-1:B.bids.findIndex(x=>!x.no); if(i>=0){ const s=MM.exSell(G,c.id,i); ok(s.ok&&c.owner!=='me','[8] 경영권 매각 '+s.msg); chk('경영권 매각'); } else console.log('   [8] 인수 후보 없음:',B.no);
   ok(loan(G)===L||(L.bal===0&&Math.abs(L.pri-amt)<2),`[8] 법인 · 지분 매각 · 상장 · 경영권 매각 내내 같은 개인 대출이 일정대로 상환됨 (원금 ${jo(L.pri)}/${jo(amt)}, ${L.m}개월)`); }
 
-// [9] 개점 계획(MM.sbPlan)이 실제와 얼마나 맞나 — 시드 여러 개 평균과 비교 (추정치라 넉넉한 범위만 본다)
-{ const step=(G,n)=>{ for(let i=0;i<n;i++){ if(G.P.pend) MM.decide(G,G.P.pend.def); MM.advance(G);} };
-  for(const [k,reg] of [['truck','local'],['kiosk','local'],['truck','coast'],['deliv','new']]){ let est=null; const act=[], mo=[];
-    for(const seed of [41,42,43,44,45]){ const G=MM.newGame({seed,camp:'free',diff:'normal',monthly:0}); MM.flow(G.P,G.M,1e8); const Q=MM.sbLoanQuote(G,k,reg), P=MM.sbPlan(G,k,reg,Q.max); if(!est) est=P; const r=MM.sbFound(G,k,'계획'+seed,reg,true);
-      step(G,12*21); const b=G.P.sb.brands[0]; act.push(b.hist.slice(0,12).reduce((s,h)=>s+Math.min(0,h.net),0)); step(G,24*21); mo.push(b.hist.slice(-12).reduce((s,h)=>s+h.net,0)/12); }
-    const a=-act.reduce((s,x)=>s+x,0)/act.length, m=mo.reduce((s,x)=>s+x,0)/mo.length; console.log(`[9] ${k}@${reg} 자리 잡는 동안 적자: 추정 ${jo(est.ramp)} · 실제 평균 ${jo(a)} | 3년차 월 손익: 추정 ${jo(est.monthly)} · 실제 3년차 평균 ${jo(m)} (운영 「기본」)`);
-    ok(a<est.ramp*2.5+300e4&&a>est.ramp*0.3-100e4,`[9] ${k}@${reg} 적자 추정이 실제의 대략 범위`); } }
+// [9] 개점 계획 세 갈래(MM.sbPlan, 8.6.8 BAL-3)가 실제와 얼마나 맞나 — 시드 6개, 기본 설정 운영
+{ const step=(G,n)=>{ for(let i=0;i<n;i++){ if(G.P.pend) MM.decide(G,G.P.pend.def); MM.advance(G);} }; let inR=0, tot=0;
+  for(const [k,reg] of [['truck','local'],['kiosk','local'],['truck','coast'],['deliv','new'],['cafe','univ']]){ let est=null; const act=[], mo=[];
+    for(const seed of [41,42,43,44,45,46]){ const G=MM.newGame({seed,camp:'free',diff:'normal',monthly:0}); MM.flow(G.P,G.M,3e8); const P=MM.sbPlan(G,k,reg,0); if(!est) est=P; const r=MM.sbFound(G,k,'계획'+seed,reg);
+      step(G,12*21); const b=G.P.sb.brands[0]; act.push(-b.hist.slice(0,12).reduce((s,h)=>s+Math.min(0,h.net),0)); step(G,24*21); mo.push(b.hist.slice(-12).reduce((s,h)=>s+h.net,0)/12); }
+    const a=act.reduce((s,x)=>s+x,0)/act.length, m=mo.reduce((s,x)=>s+x,0)/mo.length, C=est.sc.cons, B=est.sc.base, O=est.sc.opt;
+    console.log(`[9] ${k}@${reg} 첫해 적자: 보수 ${jo(C.ramp)} · 기준 ${jo(B.ramp)} · 낙관 ${jo(O.ramp)} | 실제 평균 ${jo(a)} (${a? ((B.ramp-a)/a*100).toFixed(0):0}%) || 3년차 월 순이익: 보수 ${jo(C.monthly)} · 기준 ${jo(B.monthly)} · 낙관 ${jo(O.monthly)} | 실제 ${jo(m)}`);
+    tot+=2; if(a<=C.ramp*1.1+50e4&&a>=O.ramp*0.9-50e4) inR++; if(m>=C.monthly-30e4&&m<=O.monthly+30e4) inR++;
+    ok(C.ramp>=B.ramp&&B.ramp>=O.ramp&&C.monthly<=B.monthly&&B.monthly<=O.monthly,`[9] ${k}@${reg} 보수 ≤ 기준 ≤ 낙관 순서`); }
+  console.log(`[9] 실제가 보수~낙관 범위 안: ${inR}/${tot}`); ok(inR>=tot-2,'[9] 실제 결과가 대부분 세 갈래 범위 안'); }
 console.log(fail?`FAIL ${fail}`:'ALL OK'); process.exit(fail?1:0);
