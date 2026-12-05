@@ -50,7 +50,11 @@
 - 장기 밸런스: 연봉 수준이 게임 후반 수입 대비 적정한지는 플레이로 확인 필요.
 - 대사는 Claude 임시 문구다. CAPITALISM & IDIOTS 공식 원고(GPT)로 `MM.OF_TXT.lines`를 교체해야 한다.
 
-## 다음 시작점 (INNER CIRCLE 2차)
+## 2차
+
+[inner-circle-2](inner-circle-2.md)에서 이어졌다.
+
+## 다음 시작점 (1차 당시 기록)
 
 4단계 개인 조직 확장(직무 추가: 집사·경호·법률고문·세무사 등) → 5단계 저택 시설·관리 인력 → 6단계 VIP 초청·사회적 지위.
 직원은 아직 공통 인물 ID 체계(HUMAN FACTOR H1)에 속하지 않는다. H1이 생기면 `P.office.staff`를 그 체계로 옮긴다.
