@@ -4,7 +4,20 @@
 
 버전별 배치(V8.5~V10.0, UI RELEASE 1~6, TECH T1~T6): [ROADMAP](ROADMAP.md) · 원문: [MASTER PLAN V3.0 PART II](specs/commercial-release-master-plan.md) (21~44장). 아래 항목은 ROADMAP의 대상 버전으로 옮겨 가도 여기서 지우지 않는다.
 
-## 다음 시작점 (2026-12-05 NEXT DEVELOPMENT DIRECTIVE 기준)
+## 다음 시작점 (2026-12-05 DEVELOPMENT CONTINUATION 기준)
+
+지시 원문: [specs/directive-2026-12-05b-continuation.md](specs/directive-2026-12-05b-continuation.md). 7개 항 중 **1항(PR 3건 검토·병합)** 을 끝냈다 (빌드 8.5.3). 아래 순서로 이어 간다.
+
+| 항 | 내용 | 상태 | 시작 위치 |
+|---|---|---|---|
+| 2 | V8.6 FROM STORE TO EMPIRE (점포 법인 IPO 전 경로) | 미착수 | 아래 표의 P2 줄. 첫 단계: 법인 전환 때 `MM.ensureBiz(P).cos`에 회사 객체를 만들고 `b.cid`로 잇는다. 완료 기준은 「카페 1호점 → 직영 → 가맹 → 법인 → 투자 → IPO → 지분 매각 → 지주회사」를 한 시험으로 통과하고 자산 중복 0 |
+| 3 | UI RELEASE 2 잔여 | 미착수 | 아래 표의 P3 줄 |
+| 4 | ACADEMY III | 미착수 | 아래 표의 P1 줄 + 경쟁 대학에 실제 운영 지표(기금·교수 수·논문)를 주려면 `A.riv`의 항목을 대학 상태 객체로 바꾼다 |
+| 5 | INNER CIRCLE 확장 | 미착수 | `js/office.js`의 `MM.OF_CMDS`에 명령 추가(교수 영입 → `MM.acProfHire`, 특허 조사 → `P.ac.pats`). 인수 대상 조사 성공 경로는 인수 대상이 있는 시드를 찾아 `tools/qa/fable/t170.js`에 넣는다 |
+| 6 | CAPITALISM & IDIOTS 연동 기반 | 미착수 | `docs/content/`의 원고를 발동 조건별로 분류하는 표부터. 비서실 대사(`MM.OF_TXT.lines`)가 같은 키 구조라 첫 연동 대상으로 맞다 |
+| 7 | 기록 동기화 | 진행 | 빌드마다 CHANGELOG · ROADMAP · BUILDS · Airtable |
+
+## 이전 지시의 남은 것 (NEXT DEVELOPMENT DIRECTIVE)
 
 지시 P0~P5 중 P0(통합) · P4(병렬 규칙) · P5(기록) · P1 일부(ACADEMY 2차)를 끝냈다. 아래는 승인됐지만 아직 시작하지 않은 것과 정확한 시작 위치다.
 
