@@ -30,7 +30,7 @@
   MM.bondPx = (c, y, T) => { const n = 4 * T, v = 1 / (1 + y / 400); const vn = Math.pow(v, n); return 10000 * ((c / y) * (1 - vn) + vn); };
   const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? a : b) : b); };
   MM.jo = jo;
-  function news(M, type, sev, head, body, syms, o) { const n = Object.assign({ id: ++M.nid, d: M.day, type, sev, head, body, syms: syms || [] }, o || {}); M.news.push(n); return n; }
+  function news(M, type, sev, head, body, syms, o) { const n = Object.assign({ id: ++M.nid, d: M.day, type, sev, head, body, syms: syms || [] }, o || {}); M.news.push(n); if (M.v3) n.syms.forEach(s => { const co = M.cos[s]; if (co) co.att = Math.min(1, (co.att || 0) + 0.15 * (sev || 1)); }); return n; }   // 엔진 3: 기사에 나온 기업은 주목도가 오른다
   const eok = v => Math.round(v / 1e8).toLocaleString('ko-KR');
   const pct = (v, d = 1) => (v >= 0 ? '+' : '') + (v * 100).toFixed(d) + '%';
   const phaseKo = M => MM.PHASES.find(p => p.key === M.macro.phase).ko;
@@ -102,7 +102,7 @@
     const t = Math.max(0, M.day - co.expDay), cur = co.pending, mfNow = cur ? cur.mf : mfOf(co.p, M.qtd), maNow = cur ? cur.ma : maOf(co.p, M.qtd);
     const fwdRev = co.expRev * 4 * Math.pow(1 + co.gHat, t / 252) * Math.pow(mfNow / co.mfPrev, SEEN) * (M.v2 ? Math.pow((cur ? cur.cp : co.comp) / co.cpPrev, SEENC) : 1);
     const nmS = Math.max(co.w * (co.nmExp + SEEN * (1 - TAX) * (maNow - co.maPrev)) + (1 - co.w) * co.nmLT, 0.01);
-    const pe = co.pe * Math.exp((-co.p.dur * (M.macro.y10 - Y10_0)) / 100) * Math.exp(2 * clamp(co.gHat - co.g0, -0.25, 0.2)) * (1 + 0.04 * M.macro.liq);
+    const pe = co.pe * Math.exp(((M.v3 ? -0.7 : -1) * co.p.dur * (M.macro.y10 - Y10_0)) / 100) * Math.exp(2 * clamp(co.gHat - co.g0, -0.25, 0.2)) * (1 + 0.04 * M.macro.liq);
     const last = co.fin[co.fin.length - 1];
     return Math.max((fwdRev * nmS * pe) / co.shares, last && last.equity > 0 ? (0.3 * last.equity) / co.shares : 1, 50);
   }
@@ -225,7 +225,7 @@
       const def = DEF(ev.k);
       if (ev.st === 'sign' && d >= ev.on) {
         if (ev.co && (!A[ev.co].active || (M.cos[ev.co].deal && def.fx.spec !== 'mna'))) { ev.st = 'fizz'; if (def.pick === 'target') M.dealOpen = false; continue; }
-        if (ev.forced || (M.v2 ? kr(M, 'p', ev.d0, ev.k) : R).chance(def.p)) fireEvent(M, ev, def);
+        if (ev.forced || (M.v2 ? kr(M, 'p', ev.d0, ev.k) : R).chance(M.v3 ? eraP(M, def.p) : def.p)) fireEvent(M, ev, def);
         else { ev.st = 'fizz'; if (def.pick === 'target') M.dealOpen = false; if (ev.signNid && (M.v2 ? kr(M, 'z', ev.d0, ev.k) : M.RS.news).chance(0.5)) news(M, 'sign', 1, '후속: ' + txt(M, def.sign, ev).replace(/…/g, ',') + ' — 현실화되지 않아', MM.EVTEXT.fizz, ev.co ? [ev.co] : [], { ev: ev.id, sign: 1, fizz: 1 }); }
       }
       if (ev.st === 'run') {
@@ -248,7 +248,7 @@
   function publishMacro(M) { const mc = M.macro, h = M.mh; h.d.push(Math.max(M.day, 0)); h.gdp.push(mc.gdp); h.cpi.push(mc.pi); h.rate.push(mc.r); h.unemp.push(mc.u); h.cci.push(mc.cci); h.pmi.push(mc.pmi); h.y10.push(mc.y10); h.fx.push(mc.fx); h.gap.push(mc.y); h.phase.push(mc.phase); }
   function monthly(M) {
     const mc = M.macro, R = M.RS.mac, h = M.mh, n = h.gap.length, oilA = M.assets.OIL, oilRet = oilA.u.length > MO ? oilA.u[oilA.u.length - 1] / oilA.u[oilA.u.length - 1 - MO] - 1 : 0;
-    const real = mc.r - mc.pi, yPrev = mc.y, eY = R.n() * 0.27, ePi = R.n() * 0.12;
+    const real = mc.r - mc.pi, yPrev = mc.y, eY = R.n() * (M.v3 ? 0.22 : 0.27), ePi = R.n() * 0.12;
     mc.y = 0.94 * mc.y - 0.1 * (real - 0.75) + eY - 0.08 * Math.max(mc.geo - 1, 0) + 0.07 * Math.max(-1 - mc.y, 0);
     const piPrev = mc.pi, cpiS = ePi + 1.2 * oilRet; mc.pi = Math.max(-1, mc.pi + 0.07 * yPrev - 0.06 * (mc.pi - 2) + cpiS);
     const dy = n >= 4 ? (mc.y + h.gap[n - 1]) / 2 - (h.gap[n - 3] + h.gap[n - 4]) / 2 : mc.y - yPrev;
@@ -291,6 +291,17 @@
   }
 
   /* ───────── 하루 진행 ───────── */
+  /* 엔진 3 난이도 곡선: 처음 2년은 징후가 잘 맞고(원리를 배우는 구간), 5년 차부터는 헛소문이 늘어난다 */
+  function eraP(M, p) { const y = (M.day - M.start) / 252; return y < 2 ? Math.min(0.95, p + (1 - p) * 0.4) : y < 4 ? p : p * 0.8; }
+  /* 지수가 하루 ±2% 넘게 움직인 날의 가장 큰 원인 한 줄 */
+  function whyOf(parts, rateS, cpiS, eY, M) {
+    const ks = ['mood', 'macro', 'rate', 'event'], k = ks.reduce((a, b) => (Math.abs(parts[b]) > Math.abs(parts[a]) ? b : a)), up = parts[k] > 0;
+    if (Math.abs(parts[k]) < Math.abs(parts.noise) * 0.6) return { k: 'noise', m: '뚜렷한 재료 없이 수급으로 움직였습니다' };
+    if (k === 'rate') return { k, m: `금리 결정이 예상과 달랐습니다 — 기준금리 ${M.macro.r.toFixed(2)}%, 예상보다 ${rateS > 0 ? '매파적' : '비둘기파적'}` };
+    if (k === 'macro') return { k, m: Math.abs((0.014 * eY) / 0.3) >= Math.abs(0.035 * cpiS) ? `경기 지표가 예상보다 ${eY > 0 ? '좋았습니다' : '나빴습니다'}` : `물가가 예상보다 ${cpiS > 0 ? '높게' : '낮게'} 나왔습니다` };
+    if (k === 'event') { const ev = M.evs.filter(e => e.st === 'run').map(e => ({ e, d: DEF(e.k) })).filter(x => x.d.fx && x.d.fx.mkt).sort((a, b) => Math.abs(b.d.fx.mkt * b.e.sc) - Math.abs(a.d.fx.mkt * a.e.sc))[0]; return { k, m: ev ? `${ev.d.ko || '시장 사건'} 진행 중` : '시장 전체에 영향을 주는 사건' }; }
+    return { k, m: up ? '투자 심리가 살아났습니다' : '투자 심리가 얼어붙었습니다' };
+  }
   function step(M) {
     const Rm = M.RS.mac, Rk = M.RS.mkt, mc = M.macro, d = ++M.day, A = M.assets;
     M.today = { divs: [], actions: [] };
@@ -304,11 +315,14 @@
     const geoPrev = mc.geo, sBefore = mc.s; mc.geo *= 0.985;
     eventsDay(M, F);
     const dGeo = Math.max(mc.geo - geoPrev, 0), sPrev = sBefore; rateS += mc.r - r1;      // 이벤트로 인한 금리 변경은 전부 예상 밖
-    const sT = clamp(0.3 * mc.y - 0.15 * (mc.pi - 2.5) + 0.35 * mc.liq, -1, 1);
-    mc.s = clamp(mc.s + 0.03 * (sT - mc.s) + 0.035 * Rm.n() - 0.12 * dGeo, -1, 1);
-    let Fm = 0.0062 * Rk.n() + 0.08 * (mc.s - sPrev) + (0.01 * eY) / 0.3 - 0.02 * cpiS - 0.03 * rateS + F.m;
+    const V3 = M.v3, ixc = M.idx.ALL.c, ddn = V3 && ixc.length > 21 ? ixc[ixc.length - 1] / Math.max(...ixc.slice(-252)) - 1 : 0, rec = V3 ? clamp(-ddn - 0.2, 0, 0.25) : 0;   // 엔진 3: 고점 대비 20% 넘게 빠지면 심리가 평균으로 돌아오는 힘(회복장)
+    const sT = clamp(0.3 * mc.y - 0.15 * (mc.pi - 2.5) + 0.35 * mc.liq + 3 * rec, -1, 1);
+    mc.s = clamp(mc.s + (0.03 + 0.12 * rec) * (sT - mc.s) + 0.035 * Rm.n() - 0.12 * dGeo, -1, 1);
+    /* 엔진 3(엔진 3 밸런스): 평소 잡음은 줄이고, 원인이 있는 날(경기 지표·물가·금리 결정·사건)의 반응은 키운다 */
+    const parts = V3 ? { noise: 0.7 * 0.0062 * Rk.n(), mood: 0.05 * (mc.s - sPrev), macro: (0.014 * eY) / 0.3 - 0.035 * cpiS, rate: -0.05 * rateS, event: 1.5 * F.m } : null;
+    let Fm = V3 ? parts.noise + parts.mood + parts.macro + parts.rate + parts.event : 0.0062 * Rk.n() + 0.08 * (mc.s - sPrev) + (0.01 * eY) / 0.3 - 0.02 * cpiS - 0.03 * rateS + F.m;
     const y10T = 0.45 * mc.r + 0.55 * (2.75 + 0.6 * (mc.pi - 2)) + 0.45 + 0.2 * mc.y, y10Prev = mc.y10;
-    mc.y10 = Math.max(0.3, mc.y10 + 0.04 * (y10T - mc.y10) + 0.035 * Rm.n() + 0.25 * cpiS + 0.35 * rateS);
+    mc.y10 = Math.max(0.3, mc.y10 + 0.04 * (y10T - mc.y10) + (V3 ? 0.7 : 1) * 0.035 * Rm.n() + 0.25 * cpiS + 0.35 * rateS);
     const dY10 = mc.y10 - y10Prev;
     mc.y3 = mc.r + 0.5 * (mc.y10 - mc.r) + 0.05; mc.y5 = mc.r + 0.7 * (mc.y10 - mc.r) + 0.05;
     mc.ig = Math.max(0.3, mc.ig + 0.06 * (0.75 + 0.35 * Math.max(-mc.y, 0) - 0.25 * mc.s - mc.ig) + 0.01 * Rm.n() - 5 * Fm);
@@ -352,20 +366,20 @@
       if (due[sym]) { dps = due[sym].per; M.today.divs.push(due[sym]); co.m -= dps / prev; }
       if (co.deal) { const t = (d - co.deal.start) / (co.deal.close - co.deal.start); px = co.deal.offer * (0.95 + 0.05 * t) * (1 + R.n() * 0.003); co.m = Math.log(px / fair); co.jump = 0; }
       else {
-        const dev = co.m - co.bias, kap = Math.abs(dev) > 0.45 ? 0.012 : 0.004;
-        co.m = co.bias + dev * (1 - kap) + p.beta * Fm + Fs[co.sec] + p.oil * 0.5 * rOil + p.geo * 0.012 * dGeo + p.cu * rCu + p.exp * 0.15 * rFx + p.sig * R.n() + co.jump + (F.co[sym] || 0); co.jump = 0;
+        const tgt = co.bias, dev = co.m - tgt, kap = M.v3 ? (co.att = (co.att || 0) * 0.985) * 0.012 + (Math.abs(dev) > 0.45 ? 0.008 : 0.0025) : Math.abs(dev) > 0.45 ? 0.012 : 0.004;   // 엔진 3: 아무도 안 보는 괴리는 천천히, 주목받는 괴리는 빨리 닫힌다(효율적 시장)
+        co.m = tgt + dev * (1 - kap) + p.beta * Fm + Fs[co.sec] + p.oil * 0.5 * rOil + p.geo * 0.012 * dGeo + p.cu * rCu + p.exp * 0.15 * rFx + (V3 ? 0.8 : 1) * p.sig * R.n() + co.jump + (F.co[sym] || 0); co.jump = 0;
         px = fair * Math.exp(co.m);
         if (px > prev * 1.3) { px = prev * 1.3; co.m = Math.log(px / fair); } else if (px < prev * 0.7) { px = prev * 0.7; co.m = Math.log(px / fair); }
       }
       const pc = prev * co.shares, ret = px / prev - 1, vol = Math.round(co.shares * 0.004 * Math.exp(Math.min((0.45 * Math.abs(ret)) / p.sig, 2.5) + 0.35 * R.n()));
-      pushBar(M, a, px, p.sig * 1.1, vol, true); tr[sym] = (a.last + dps) / prev - 1;
+      pushBar(M, a, px, p.sig * 1.1, vol, true); tr[sym] = (a.last + dps) / prev - 1; if (M.v3 && Math.abs(tr[sym]) >= 0.05) co.att = Math.min(1, (co.att || 0) + 0.2);
       const cn = a.last * co.shares, isT = co.sec === 'TECH' || co.sec === 'SEMI', isV = co.sec === 'FIN' || co.sec === 'UTIL' || co.sec === 'CONSUMER' || co.sec === 'ENERGY' || co.sec === 'BUILD';
       capPrev.ALL += pc; capNow.ALL += cn; if (isT) { capPrev.T += pc; capNow.T += cn; } if (isV) { capPrev.V += pc; capNow.V += cn; }
       sumM += co.m - co.bias; nM++; (secAgg[co.sec] = secAgg[co.sec] || [0, 0])[0] += co.m - co.bias; secAgg[co.sec][1]++;
     }
     M.avgM = nM ? sumM / nM : 0; for (const s in secAgg) M.secM[s] = secAgg[s][0] / secAgg[s][1];
     const ix = M.idx, rIdx = capPrev.ALL ? capNow.ALL / capPrev.ALL - 1 : 0;
-    ix.ALL.last *= 1 + rIdx; ix.ALL.c.push(ix.ALL.last); ix.TEC.last *= capPrev.T ? capNow.T / capPrev.T : 1; ix.TEC.c.push(ix.TEC.last); ix.VAL.last *= capPrev.V ? capNow.V / capPrev.V : 1; ix.VAL.c.push(ix.VAL.last);
+    ix.ALL.last *= 1 + rIdx; if (V3) M.today.why = Math.abs(rIdx) >= 0.02 ? whyOf(parts, rateS, cpiS, eY, M) : null; ix.ALL.c.push(ix.ALL.last); ix.TEC.last *= capPrev.T ? capNow.T / capPrev.T : 1; ix.TEC.c.push(ix.TEC.last); ix.VAL.last *= capPrev.V ? capNow.V / capPrev.V : 1; ix.VAL.c.push(ix.VAL.last);
     // 채권
     MM.BONDS.forEach(b => { const a = A[b.sym], y = mc[b.curve] + (b.spread ? mc[b.spread] : 0); a.y = y; pushBar(M, a, MM.bondPx(a.cpn, y, b.T), 0.0012, 0); if (d > 0 && d % Q === 0) M.today.divs.push({ id: 'cpn:' + b.sym + ':' + d, sym: b.sym, per: a.cpn * 25, cpn: true }); });
     // ETF (기초자산 수익률로 NAV 계산)
@@ -495,7 +509,7 @@
   MM.createMarket = function (seed, opt, toDay) {
     const R = MM.rng(seed), o = Object.assign({ start: H, cap: 1e7, monthly: 3e5, fee: 1, crisis: 1, neg: 1, evRate: 1, hype: 0.33, bankr: 1, scen: null, eng: 1, ov: null }, opt || {}), v2 = o.eng >= 2, RS = {}; STREAMS.forEach(k => (RS[k] = v2 ? MM.rng(hs(seed, 's', k)) : R));
     if (o.scen && o.scen.neg) o.neg = o.scen.neg;
-    const M = { seed, opt: o, start: o.start, day: -1, R, v2, RS, RC: {}, ovi: 0, assets: {}, order: [], stocks: [], cos: {}, news: [], nid: 0, eid: 0, evs: [], script: [], lastEv: {}, today: { divs: [], actions: [] }, divQ: [], ipo: [], qa: newQa(), avgM: 0, secM: {}, dealOpen: false, dealCount: 0, prevOil: 0,
+    const M = { seed, opt: o, start: o.start, day: -1, R, v2, v3: o.eng >= 3, RS, RC: {}, ovi: 0, assets: {}, order: [], stocks: [], cos: {}, news: [], nid: 0, eid: 0, evs: [], script: [], lastEv: {}, today: { divs: [], actions: [] }, divQ: [], ipo: [], qa: newQa(), avgM: 0, secM: {}, dealOpen: false, dealCount: 0, prevOil: 0,
       macro: { y: 0.3, pi: 2.6, r: R0, u: 3.9, gdp: 2.5, pmi: 51, cci: 101, m2: 6.7, liq: 0.1, s: 0.1, geo: 0, y10: Y10_0, y3: 3.1, y5: 3.25, ig: 0.75, hy: 3.4, rf: 3.25, fx: FX0, fxShift: 0, eur: 1.08, jpy: 150, cny: 7.2, infl: 1, heat: 0, hpi: 1, phase: 'expansion', phaseAge: 0, lastMove: 0 },
       mh: { d: [], gdp: [], cpi: [], rate: [], unemp: [], cci: [], pmi: [], y10: [], fx: [], gap: [], phase: [] },
       idx: { ALL: { ko: 'MM 종합', c: [], last: 1000 }, TEC: { ko: 'MM 테크', c: [], last: 1000 }, VAL: { ko: 'MM 밸류', c: [], last: 1000 } },

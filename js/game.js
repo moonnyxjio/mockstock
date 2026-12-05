@@ -14,7 +14,7 @@
       eng: cfg.eng || 1, ov: ov || null, fee: df.fee, crisis: free ? (cfg.diff === 'sandbox' && cfg.crisis ? cfg.crisis : df.crisis) : (camp.scen && camp.scen.crisis) || df.crisis, bankr: df.bankr || (cfg.diff === 'hard' ? 1.6 : 1), scen: free ? (cfg.diff === 'sandbox' && PRESET[cfg.cond]) || null : camp.scen || null };
   };
   MM.newGame = function (cfg) {
-    cfg = Object.assign({ eng: 2 }, cfg);                       // 새 게임은 엔진 2(난수 흐름 분리 + 역방향 연결)
+    cfg = Object.assign({ eng: 3 }, cfg);                       // 새 게임은 엔진 3(엔진 2 + 엔진 3 밸런스: 평소 잡음 축소·사건일 반응 강화·회복장·난이도 곡선). 저장된 게임은 만든 엔진 그대로 복원
     const opt = MM.buildOpt(cfg), M = MM.createMarket(cfg.seed, opt), camp = MM.CAMPAIGNS.find(c => c.k === cfg.camp) || MM.CAMPAIGNS[0], df = MM.DIFF[cfg.diff] || MM.DIFF.normal;
     const P = Object.assign(MM.newLedger(M, opt.cap), { tid: 0, cfg: Object.assign({ hint: df.hint > 0, pause: { brk: true, hold: true, report: true }, speed: 2 }, cfg), monthly: opt.monthly, feeMul: opt.fee, ban: camp.ban || null,
       xp: 0, lv: 1, sp: 0, sk: {}, ap: df.ap, reports: [], rid: 0, calls: {}, st: { rep: 0, hit: 0, miss: 0, rev: {}, autoM: 0 }, ach: {}, alerts: [], journal: [], result: null,
@@ -33,7 +33,7 @@
   MM.SAVE_VER = 3;
   MM.SAVE_MIGRATIONS = {
     1: s => s,   // V8.3까지의 저장(fmt 없음 = 1). 구조는 같고 이 단계부터 fmt를 기록한다
-    2: s => { const st = s.player && s.player.st; if (st && st.xhw === undefined) st.xhw = null; return s; }   // V8.6 밸런스: 지수 대비 초과수익 최고치(결산 경험치). null이면 다음 결산에서 그때 값으로 시작
+    2: s => { const st = s.player && s.player.st; if (st && st.xhw === undefined) st.xhw = null; if (st && !st.rsch) st.rsch = {}; return s; }   // 엔진 3 밸런스: 지수 대비 초과수익 최고치(결산 경험치, null이면 다음 결산에서 시작), 기업별 조사 단계
   };
   MM.migrateSave = function (s) {
     let f = Number.isInteger(s.fmt) ? s.fmt : 1;
@@ -94,6 +94,12 @@
   MM.grant = grant;
   /* ── 심층 리서치: 숨은 현재 상태를 오차와 함께 보여 준다. 미래의 난수는 쓰지 않는다. */
   const GR = ['E', 'D', 'C', 'B', 'A'];
+  /* 엔진 3: 적정가는 정답이 아니라 추정치. 같은 기업을 한 분기 안에 거듭 조사할수록 범위가 좁아지고(±30% → ±18% → ±10%), 한 분기가 지날 때마다 한 단계씩 낡는다 */
+  MM.researchTier = function (G, sym) {
+    const { M, P } = G, T = (P.st.rsch = P.st.rsch || {}), o = T[sym] || { n: 0, d: M.day };
+    const n = Math.min(3, Math.max(0, o.n - Math.floor((M.day - o.d) / 63)) + 1); T[sym] = { n, d: M.day };
+    return { n, sig: [0, 0.3, 0.18, 0.1][n] };
+  };
   MM.research = function (G, kind, target) {
     const { M, P } = G, cost = MM.repCost(P, kind), def = MM.REPORTS.find(r => r.k === kind), A = M.assets;
     if (P.ap < cost) return { ok: false, msg: `분석 포인트가 부족합니다 (필요 ${cost}, 보유 ${P.ap}).` };
@@ -102,8 +108,8 @@
     const live = M.evs.filter(e => e.st === 'sign'), evDef = e => MM.EVENTS.find(x => x.k === e.k), lv = p => (p >= 0.66 ? '높음' : p >= 0.4 ? '중간' : '낮음'), est = p => clamp(p + R.n() * 0.13 * q, 0.05, 0.95);
     let title = def.ko + ' — ' + (sec ? MM.SECTORS[sec].ko : a.ko), conf = Math.round((1 - 0.35 * q) * 100);
     if (kind === 'analyst') {
-      const sig = 0.16 * q * (MM.has(P, 'val', 14) ? 0.55 : 1), fair = MM._fairOf(M, co) * Math.exp(clamp(3 * (co.g - co.gHat), -0.35, 0.35)), mid = fair * Math.exp(sig * R.n()), up = mid / a.last - 1;
-      L.push(['적정 주가 범위', won(mid * Math.exp(-sig)) + ' ~ ' + won(mid * Math.exp(sig)) + '원', up > 0.15 ? 'up' : up < -0.15 ? 'dn' : ''], ['현재가 대비(중간값)', pct(up), up > 0 ? 'up' : 'dn'], ['투자 의견', up > 0.15 ? '매수' : up < -0.15 ? '매도' : '중립', ''],
+      const tier = M.v3 ? MM.researchTier(G, sym) : null, sig = (tier ? tier.sig : 0.16) * q * (MM.has(P, 'val', 14) ? 0.55 : 1), fair = MM._fairOf(M, co) * Math.exp(tier ? clamp(1.5 * (co.g - co.gHat), -0.2, 0.2) : clamp(3 * (co.g - co.gHat), -0.35, 0.35)), mid = fair * Math.exp(sig * R.n()), up = mid / a.last - 1;
+      L.push(['적정 주가 범위', won(mid * Math.exp(-sig)) + ' ~ ' + won(mid * Math.exp(sig)) + '원', up > 0.15 ? 'up' : up < -0.15 ? 'dn' : ''], ['현재가 대비(중간값)', pct(up), up > 0 ? 'up' : 'dn'], ['투자 의견', up > 0.15 ? '매수' : up < -0.15 ? '매도' : '중립', ''], ...(tier ? [['추정 정밀도', `${tier.n}차 조사 — 범위 ±${Math.round(sig * 100)}%${tier.n < 3 ? ' · 한 분기 안에 다시 조사하면 좁아집니다' : ''}`, '']] : []),
         ['성장률 판단', co.g - co.gHat < -0.05 ? '컨센서스보다 낮게 추정' : co.g - co.gHat > 0.04 ? '컨센서스보다 높게 추정' : '컨센서스와 비슷', ''], ['추정 오차', '±' + (sig * 100).toFixed(0) + '%', '']); conf = Math.round((1 - sig * 2) * 100);
     } else if (kind === 'moat') {
       const g = v => GR[clamp(v + (R.chance(0.25 * q) ? (R.chance(0.5) ? 1 : -1) : 0), 1, 5) - 1], gap = co.g - co.gHat, flag = gap < -0.06 ? R.chance(0.78) : R.chance(0.1 * q);
@@ -138,7 +144,7 @@
       if (!f) L.push(['진행 중인 수급 변화', '감지된 것 없음', '']);
     }
     P.ap -= cost; const rep = { id: ++P.rid, d: M.day, kind, sym, sec, title, L, conf, px: a ? a.last : null }; P.reports.push(rep); if (P.reports.length > 60) P.reports.shift(); P.st.rep++;
-    const out = []; addXP(G, 8, '리서치', out); if (P.st.rep >= 10) grant(G, 'rep10', out);
+    const out = []; addXP(G, M.v3 ? 3 : 8, '리서치', out); if (P.st.rep >= 10) grant(G, 'rep10', out);
     return { ok: true, rep, out };
   };
   /* 주간 시장 레이더(정보 수집 12): 진행 중인 징후 한 건의 실현 가능성 */
@@ -263,7 +269,7 @@
     return { camp, prog, cur, days, win };
   };
 
-  /* ── 결산 경험치: 실력 연동(V8.6 밸런스). 기본(참여)은 작게, 지수 대비 누적 초과수익이 지금까지의 최고치를 넘긴 만큼만 크게 준다.
+  /* ── 결산 경험치: 실력 연동(엔진 3 밸런스). 기본(참여)은 작게, 지수 대비 누적 초과수익이 지금까지의 최고치를 넘긴 만큼만 크게 준다.
      운 좋은 달 뒤에는 그만큼 다시 벌어야 보상이 나오므로, 무작위 매매가 지수 보유보다 레벨이 높아지지 않는다. P.st.xhw = 초과수익(로그) 최고치 */
   MM.skillXP = function (G, nw, inv, d) {
     const { M, P } = G, ix = M.idx.ALL.c, rel = Math.log(nw / P.units) - Math.log(ix[d] / ix[P.startDay]);
@@ -291,6 +297,7 @@
     const { M, P } = G, nid0 = M.nid, lv0 = P.lv; MM.stepMarket(M);
     const d = M.day, out = MM.ledgerDay(P, M), k = d - P.startDay, A = M.assets; let report = null;
     P.trades.filter(t => t.d === d && t.oid).forEach(t => MM.tradeXP(G, t, out));
+    if (M.today.why) { const c = M.idx.ALL.c, r = c[c.length - 1] / c[c.length - 2] - 1; out.push({ t: r > 0 ? 'ok' : 'bad', k: 'mkt', m: `종합지수 ${pct(r)} — ${M.today.why.m}` }); }
     if (P.auto.on && P.auto.drip) out.filter(e => e.k === 'div' && A[e.sym] && A[e.sym].cls === 'stock').forEach(e => autoBuy(G, e.sym, e.net, out));
     if (out.some(e => e.k === 'div')) grant(G, 'div1', out);
     if (k % 5 === 0) P.ap = Math.min(MM.apWeekly(P) * 3, P.ap + MM.apWeekly(P));

@@ -1,5 +1,6 @@
 /* 밸런스 측정(개발용) — 실행: npm run balance -- [정책=all] [시드 수=20] [년=5] [난이도=normal] [엔진]
    정책: idle(방치) · index(종합 ETF 보유 + 월 적립) · random(5거래일마다 무작위 매매) · value(내부 적정가 대비 가장 싼 5종목, 실력 상한선)
+   research(리서치만 보고 투자: 분석 포인트로 애널리스트 리포트를 받아 범위 중간값 기준 상위 5종목 — 실제 플레이어에 가까운 실력 플레이)
    결정 카드는 항상 첫 선택지. 화면 없이 엔진만 돌린다. 결과는 JSON 한 줄씩. */
 const loadEngine = require('./load-engine');
 const MM = loadEngine();
@@ -19,6 +20,7 @@ function run(pol) {
     if (pol === 'index') buy('MKT', MM.availCash(P, M) * 0.98);
     for (let d = 1; d <= 252 * YEARS; d++) {
       const r = MM.advance(G); if (P.pend) MM.decide(G, 0);
+      { const c = M.idx.ALL.c, x = Math.abs(c[c.length - 1] / c[c.length - 2] - 1); if (x >= 0.02) { res.big = (res.big || 0) + 1; if (M.today.why && M.today.why.k !== 'noise') res.bigWhy = (res.bigWhy || 0) + 1; } }
       const hard = r.dec || r.out.some(e => e.pause);
       if (hard) { st++; r.out.filter(e => e.pause).forEach(e => (res.pk[e.k] = (res.pk[e.k] || 0) + 1)); if (r.dec) res.pk['dec:' + r.dec.k] = (res.pk['dec:' + r.dec.k] || 0) + 1; }
       if (r.report) { res.months++; const modal = MM.reportModal ? MM.reportModal(r.report, r) : true; if (modal) res.modal++; res.stops.push(st + (modal ? 1 : 0)); st = 0; }
@@ -34,6 +36,16 @@ function run(pol) {
         Object.keys(P.pos).forEach(x => { if (!top.has(x) && M.assets[x].cls === 'stock') sellAll(x); });
         const nw = MM.netWorth(P, M); top.forEach(x => { const a = M.assets[x], have = ((P.pos[x] && P.pos[x].qty) || 0) * a.last; buy(x, Math.min(nw * 0.19 - have, MM.availCash(P, M))); });
       }
+      if (pol === 'research') {
+        const est = (G._est = G._est || {});
+        if (d % 5 === 0) { const act = M.stocks.filter(x => M.assets[x].active && M.cos[x] && !M.cos[x].deal);
+          const hot = act.filter(x => est[x] && est[x].up > 0.15 && M.day - est[x].d < 63 && est[x].n < 3).sort((a, b) => est[b].up - est[a].up), old = act.slice().sort((a, b) => ((est[a] && est[a].d) || 0) - ((est[b] && est[b].d) || 0));
+          for (const x of hot.concat(old)) { if (P.ap < MM.repCost(P, 'analyst')) break; const rr = MM.research(G, 'analyst', x); if (!rr.ok) break; const row = rr.rep.L.find(l => l[0] === '현재가 대비(중간값)'), tr = rr.rep.L.find(l => l[0] === '추정 정밀도');
+            est[x] = { up: parseFloat(row[1]) / 100, d: M.day, px: M.assets[x].last, n: tr ? parseInt(tr[1]) : 1 }; } }
+        if (r.report) { const sc = Object.keys(est).filter(x => M.assets[x].active && M.day - est[x].d <= 126).map(x => [x, (1 + est[x].up) * est[x].px / M.assets[x].last - 1]).filter(z => z[1] > 0.1).sort((a, b) => b[1] - a[1]);
+          const top = new Set(sc.slice(0, 5).map(z => z[0])); Object.keys(P.pos).forEach(x => { if (!top.has(x) && M.assets[x].cls === 'stock') sellAll(x); });
+          const nw = MM.netWorth(P, M); top.forEach(x => { const a = M.assets[x], have = ((P.pos[x] && P.pos[x].qty) || 0) * a.last; buy(x, Math.min(nw * 0.19 - have, MM.availCash(P, M))); }); }
+      }
       if (d % 252 === 0) res.lv[d / 252 - 1].push(P.lv);
     }
     const c = M.idx.ALL.c, s0 = P.startDay;
@@ -48,8 +60,8 @@ function run(pol) {
   return { pol, diff, eng: ENG || 'default', seeds: SEEDS, years: YEARS,
     level: res.lv.map(a => q(a, 0.5)), level5Range: [Math.min(...res.lv[YEARS - 1]), Math.max(...res.lv[YEARS - 1])], xp: Math.round(res.xp / SEEDS),
     excessPerYear: r1(q(res.exc, 0.5)),
-    index: { monthSD: r1(sd), monthAbsMed: r1(q(abs, 0.5)), over10: r1(abs.filter(x => x > 0.1).length / abs.length), dailyAnnual: r1(q(res.ixD, 0.5)), year: [r1(Math.min(...res.ixY)), r1(q(res.ixY, 0.5)), r1(Math.max(...res.ixY))] },
+    index: { monthSD: r1(sd), monthAbsMed: r1(q(abs, 0.5)), over10: r1(abs.filter(x => x > 0.1).length / abs.length), dailyAnnual: r1(q(res.ixD, 0.5)), bigDaysPerYear: Math.round((res.big || 0) / SEEDS / YEARS), bigWithCause: r1((res.bigWhy || 0) / Math.max(1, res.big || 0)), year: [r1(Math.min(...res.ixY)), r1(q(res.ixY, 0.1)), r1(q(res.ixY, 0.5)), r1(q(res.ixY, 0.9)), r1(Math.max(...res.ixY))] },
     stopsPerMonth: Math.round((res.stops.reduce((a, b) => a + b, 0) / res.stops.length) * 100) / 100, reportModalShare: r1(res.modal / res.months),
     ach: res.ach, pauses: res.pk };
 }
-for (const p of polArg === 'all' ? ['idle', 'index', 'random', 'value'] : polArg.split(',')) console.log(JSON.stringify(run(p)));
+for (const p of polArg === 'all' ? ['idle', 'index', 'random', 'research', 'value'] : polArg.split(',')) console.log(JSON.stringify(run(p)));
