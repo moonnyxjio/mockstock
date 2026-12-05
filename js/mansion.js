@@ -22,9 +22,11 @@
     garage: { ko: '차량 컬렉션 시설', cost: 12e8, up: 800e4, staff: 1, days: 42, sat: 1, cats: ['car', 'super'], cap: 6, save: 0.4, d: '차를 모아 둔다. 넣어 둔 차의 관리비 40% 절감' },
     hall: { ko: '연회장', cost: 30e8, up: 2000e4, staff: 4, days: 84, sat: 2, fx: { scout: 1 }, d: '사람을 불러 모은다. 인재 스카우트가 한 번에 더 많이 조사한다' },
     garden: { ko: '정원', cost: 5e8, up: 400e4, staff: 2, days: 42, sat: 3, d: '걷고 생각하는 곳. 만족도가 오른다' },
+    theater: { ko: '개인 극장', cost: 20e8, up: 1200e4, staff: 2, days: 63, sat: 3, d: '혼자 또는 가족과 영화를 본다. 만족도가 오른다 (VIP 초청 상영은 VIP 시스템 이후)' },
+    pool: { ko: '실내외 수영장', cost: 10e8, up: 700e4, staff: 1, days: 42, sat: 2, d: '물에 들어가 머리를 식힌다. 만족도가 오른다' },
     guest: { ko: '게스트하우스', cost: 15e8, up: 900e4, staff: 1, days: 63, sat: 1, fx: { staff: 6 }, d: '수행원 숙소. 묵는 비서실 직원의 만족도가 오르고 이직 제안이 줄어든다' }
   };
-  MM.FAC_SOON = [['극장', '만족도·VIP 초청'], ['실내외 수영장', '만족도'], ['개인 체육시설', '건강 시스템'], ['영빈관', 'VIP·의전'], ['경호시설', '경호 시스템'], ['전용기·헬기 시설', '이동 시스템']];
+  MM.FAC_SOON = [['개인 체육시설', '건강 시스템'], ['영빈관', 'VIP·의전'], ['경호시설', '경호 시스템'], ['전용기·헬기 시설', '이동 시스템']];
   const MAXLV = 3, BUTLER_CAP = 6, mult = lv => 1 + 0.6 * (lv - 1);
 
   const st = G => { const L = G.P.lx; if (!L) return null; if (!L.fac) L.fac = { v: 1, seq: 0, slots: [], led: [], paid: 0, mon: -1 }; return L.fac; };
@@ -33,6 +35,13 @@
   const cpi = G => (G.P.lx && G.P.lx.cpi) || 1;
   const live = (G, f) => { const L = G.P.lx; return L.home && L.home.pid === f.pid; };
   const log = (G, m, amt) => { const F = st(G); F.led.push({ d: G.M.day, m, amt: rnd(amt || 0) }); if (F.led.length > 80) F.led.shift(); };
+
+  /* 잔존가치 (8.6.16): 지은 시설은 집값에 일부 남는다 — 쓴 돈 × 35% × 상태 × 경과 감가(해마다 5%, 최저 20%). 공사 중이면 들어간 돈 × 35%.
+     LIFE의 집 평가액(propVal)에 더해져 순자산 · 담보 한도 · 매각가에 함께 반영된다. 시설이 없는 집은 0이라 결과가 바뀌지 않는다. 상태를 만들지 않고 읽기만 한다. */
+  MM.FAC_RESID = { keep: 0.35, perYr: 0.05, floor: 0.2 };
+  MM.facResid = function (G, pid) { const F = G.P.lx && G.P.lx.fac; if (!F || !F.slots.length) return 0; const R = MM.FAC_RESID; let v = 0;
+    for (const f of F.slots) { if (f.pid !== pid) continue; const age = f.done != null && f.st === 'ok' ? Math.max(0, (G.M.day - f.done) / 252) : 0; v += (f.spent || 0) * R.keep * (f.st === 'ok' ? (f.cond || 100) / 100 : 1) * Math.max(R.floor, 1 - R.perYr * age); }
+    return rnd(v); };
 
   /* 집별 슬롯 현황 */
   MM.facHomes = function (G) { const L = G.P.lx; if (!L) return []; const F = st(G); return L.props.map(p => { const H = HOME(p.k), n = MM.FAC_SLOTS[p.k] || 0; return { p, H, n, used: F.slots.filter(f => f.pid === p.id), live: L.home && L.home.pid === p.id }; }).filter(x => x.n > 0); };

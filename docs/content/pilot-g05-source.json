@@ -1,0 +1,167 @@
+{
+ "note": "GPT INTERACTION V2 프로토타입(MM_CI_INTERACTION_V2/ci-pilot.json)에서 G05 그래프만 원문 그대로 옮김. E038 프로토타입은 공식 VOL.01(C0001~C0003)과 겹쳐 넣지 않는다.",
+ "version": 2,
+ "graph": {
+  "id": "MM-KO-G05.v2",
+  "source": "MM-KO-G05",
+  "title": "라이벌 채팅방: 시장 급락",
+  "slots": [
+   "COMMODITY",
+   "CONTRARIAN",
+   "DIVIDEND",
+   "GROWTH",
+   "MACRO",
+   "MOMENTUM",
+   "RISK",
+   "VALUE"
+  ],
+  "requires": "actual_public_market_crash_all_rivals",
+  "entry": "start",
+  "autonomous": false,
+  "nodes": {
+   "start": {
+    "lines": [
+     {
+      "slot": "MOMENTUM",
+      "text": "장 닫자."
+     },
+     {
+      "slot": "VALUE",
+      "text": "시장이 개인 일정을 따르지는 않습니다."
+     },
+     {
+      "slot": "GROWTH",
+      "text": "장기적으로 보면 기회일 수 있어요."
+     },
+     {
+      "slot": "MOMENTUM",
+      "text": "나는 단기적으로 보고 있잖아."
+     },
+     {
+      "slot": "DIVIDEND",
+      "text": "다들 밥은 먹었어요?"
+     }
+    ],
+    "choices": [
+     {
+      "id": "p1",
+      "text": "밥부터 먹자.",
+      "next": "a",
+      "tags": [
+       "meal"
+      ]
+     },
+     {
+      "id": "p2",
+      "text": "태오야, 장은 안 닫혀.",
+      "next": "b",
+      "tags": [
+       "tease"
+      ]
+     }
+    ],
+    "terminal": false
+   },
+   "a": {
+    "lines": [
+     {
+      "slot": "DIVIDEND",
+      "text": "좋아요. 밥 먹고 다시 보죠."
+     },
+     {
+      "slot": "MOMENTUM",
+      "text": "내 계좌도 밥 좀 줘야 되는데."
+     }
+    ],
+    "choices": [
+     {
+      "id": "continue",
+      "text": "다들 나머지 의견도 말해 봐.",
+      "next": "rest",
+      "tags": [
+       "listen"
+      ]
+     }
+    ],
+    "terminal": false
+   },
+   "b": {
+    "lines": [
+     {
+      "slot": "MOMENTUM",
+      "text": "알아! 소원이라고!"
+     },
+     {
+      "slot": "VALUE",
+      "text": "소원은 주문 유형에 없습니다."
+     }
+    ],
+    "choices": [
+     {
+      "id": "continue",
+      "text": "알았어. 다들 계속해.",
+      "next": "rest",
+      "tags": [
+       "listen"
+      ]
+     }
+    ],
+    "terminal": false
+   },
+   "rest": {
+    "lines": [
+     {
+      "slot": "MACRO",
+      "text": "금리 경로부터 다시 확인하겠습니다."
+     },
+     {
+      "slot": "COMMODITY",
+      "text": "저는 점심 먹으면서 원유 재고 보고 있습니다."
+     },
+     {
+      "slot": "RISK",
+      "text": "일단 각자 위험 한도 확인합시다."
+     },
+     {
+      "slot": "CONTRARIAN",
+      "text": "오늘은 다들 의견이 너무 비슷하군요."
+     },
+     {
+      "slot": "MOMENTUM",
+      "text": "넌 좀 조용히 해."
+     }
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "오늘은 여기까지!",
+      "next": "end",
+      "tags": [
+       "close"
+      ]
+     }
+    ],
+    "terminal": false
+   },
+   "end": {
+    "lines": [
+     {
+      "slot": "DIVIDEND",
+      "text": "다들 다음에 봐요. 식사는 꼭 챙기고요."
+     }
+    ],
+    "choices": [],
+    "terminal": true
+   }
+  },
+  "callbacks": [
+   {
+    "id": "c1",
+    "slot": "MOMENTUM",
+    "tag": "tease",
+    "delay": 30,
+    "text": "오늘은 장 닫으라고 안 할 거야. 지난번에 네가 뭐라고 했잖아."
+   }
+  ]
+ }
+}
