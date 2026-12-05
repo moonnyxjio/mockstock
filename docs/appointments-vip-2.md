@@ -6,7 +6,7 @@
 
 | 지시 | 상태 | 내용 |
 |---|---|---|
-| 1 병합 · 배포 | **미완 — 권한** | 최신 main(8.6.19)을 받아 합치고 회귀 시험까지 끝냈다. `tools/deploy.sh`(main · gh-pages 푸시)는 이 세션에서 두 번 거부됐다. 우회하지 않고 Pull Request로 넘긴다 — 아래 「인수인계」 |
+| 1 병합 · 배포 | **완료** | 창립자 승인(2026-12-06 00:30) 뒤 `tools/deploy.sh`로 배포. main = gh-pages = `b6a2796`, 빌드 `8.6.24+20261206i`(A1~A3 + 2차를 한 빌드로). 배포까지 main이 여섯 번 바뀌어(8.6.17~8.6.23은 다른 세션이 사용) 그때마다 받아 합치고 번호를 다시 붙였다. Pages의 `js/build.js` id 재조회 확인 |
 | 3 VIP 접근 조건 | 구현 | 접근 경로에 **투자 실적 · 전문성 · 소개**를 넣고 순자산의 무게를 낮췄다. 상대의 직업 · 성격마다 무게가 다르다 |
 | 4 NPC의 자발적 접근 | 일부 | 지위가 오를수록 찾아오는 빈도가 는다(×(1 + 지위/40)). 새 인물 소개(아주 잘 풀린 만남 뒤). 제안 종류는 식사 · 내기 · 사업 협상 · 인재 면담 · 투자 설명회 · 포럼 · 후속 만남까지 — 나머지는 아래 「없는 것」 |
 | 5 면담의 실질 결과 | 그대로(1차) | 내기 → 분기 승부, 인재 → 조사 단계, 설명회 → 실제 투자 건. 투자 조건 · 인수 협상 · 고용 계약 · 연구 지원의 실제 연결은 A7 |
@@ -74,9 +74,9 @@
 | 반복 약속 | 미구현 |
 | A4 · A6 | 위 표 |
 
-## 인수인계 — 병합 · 배포
+## 배포 기록
 
-1. Pull Request: `claude/appointments-vip` → `main` (이 세션이 연다. 번호는 PR 본문).
-2. 병합 뒤 main에서 `tools/deploy.sh`(gh-pages 동기화 · 재조회) → Pages의 `js/build.js` id 확인 → 아티팩트 게시 → `docs/BUILDS.md`에 한 줄.
-3. 그사이 main에 다른 빌드가 들어왔으면 `js/build.js`의 id만 다시 붙인다(지금 `8.6.24+20261206i`, 기능 묶음 `appt` · `appt2`). 충돌이 나던 곳: `js/build.js` · `CHANGELOG.md` · `docs/BUILDS.md` · `docs/PARALLEL_DEV.md` — 모두 양쪽 줄을 살리면 된다.
-4. 병합 전 확인: `node tools/qa/appt/t-appt-1.js` · `node tools/qa/appt/p-appt-1.js` · `npm test`.
+- main = gh-pages = `b6a2796` · 빌드 `8.6.24+20261206i` · 기능 묶음 `appt` · `appt2`. Pages `js/build.js` 재조회로 id 확인(2026-12-06).
+- 통합한 main: 8.6.15 ~ 8.6.23(CIO MESSENGER · MANSION II · ACADEMY III · AUCTION BARGAINS · PERSONA · CONTENT OPS · 시장 엔진 4 · SOLO BUSINESS · INNER CIRCLE VII). 충돌은 기록 파일(`CHANGELOG` · `BUILDS` · `PARALLEL_DEV` · `ROADMAP`)과 `js/build.js`뿐이었고 양쪽 줄을 모두 살렸다.
+- 통합 뒤 시험: `t-appt-1` 143건 · `p-appt-1` 38건 · `npm test` 53건 · `t170 ~ t179` · `tacad3` · `tsolo1`.
+- 다음 작업의 시작점: INNER CIRCLE VII(8.6.23)이 `MM.facVenues(G, use)` · `MM.FAC_USES`(완공 시설의 쓰임새 · 수용 인원 · 준비 상태)를 내놓았다 — A6 저택 행사는 `P.lx.fac`을 직접 읽지 말고 이 함수를 쓴다. `MM.apPlaces`도 그때 같이 옮긴다.

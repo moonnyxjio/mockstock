@@ -53,12 +53,12 @@
 - 저장: 형식 그대로(SAVE_VER 3). 엔진 2·3 저장은 시장이 main과 같다(같은 시드 400일 해시 대조). 시험 2개 추가(새 게임 엔진 4, 엔진 3 저장 · 복원 동일).
 - 남음: 1년 최고 +80%, HARDCORE · REALISM ±10% 달 9~10%, 시드 40개 재측정, 사람 플레이.
 
-## 2026-12-06 — CONTENT FACTORY INTAKE (도구 · 문서만, 게임 코드 변경 없음 — 빌드 id 그대로 `8.6.21+20261206f`)
+## 2026-12-06 — CONTENT FACTORY INTAKE (도구 · 문서 · Actions, 게임 코드 변경 없음)
 
-- **GPT 콘텐츠 공장 READY 인수** `tools/content/factory-intake.cjs`: 원고 브랜치 `gpt/ci-content-factory`의 `docs/content/factory/volNN.ready.json`만 보고, 기록된 blob SHA와 일치하는 그 권의 원고 · manifest만 최신 main 위 인수 브랜치로 가져와 conv-build · 단위 시험 전체 · 규모 예산. 결과는 main의 권별 영수증 `docs/content/factory/volNN.receipt.json`(활성 · 비활성 · 사유 · 시험 · 원고 SHA · 통합 커밋 · 배포 상태). `--deploy`면 빌드 id 갱신 · deploy.sh · 영수증에 배포 결과. 원고 브랜치 병합 · 쓰기 없음.
-- GitHub Actions `conv-factory`: 매시 READY 점검(읽기 전용). Claude 정기 인수 작업(2시간마다)이 실제 인수 · 배포 · 아티팩트 · Airtable.
-- `CONV_STATUS.json`에 대화별 비활성 사유(`reasons`).
-- 모의 시험(로컬 원격): 정상 권 · 재실행 건너뜀 · blob 불일치 BLOCKED → READY 재발행 후 통합 · 깨진 원고 BLOCKED(main에 원고 안 들어감) · 빌드 순번 이어짐.
+- **READY → content 브랜치 → Actions → 인수** `tools/content/factory-intake.cjs`: GPT 원고 브랜치 `gpt/ci-content-factory`의 READY가 가리키는 원고 · 개정 패치만(blob 확인) 최신 main 위 `content/conv-volNN-…` 브랜치로 → Actions `conv-content` 실제 실행 결과 + 로컬 검증 → 인수 · 배포. 영수증 `docs/content/factory/<이름>.receipt.json`(원고 hash · Actions run · 통합 커밋 · 배포), `CONV_STATUS.json` 권별 `history`.
+- **기존 원고 개정** `tools/content/conv-rev.cjs`: GPT 개정 패치 적용(패치 기준 blob 대조) · 구조 대조(대화 · 노드 id, 선택지 연결, 관계 효과, 기억 태그, 조건, 화자 그대로 — 말투만). 개정은 생산량으로 세지 않음(`production_delta` 0).
+- Actions `conv-content`: 개정 구조 대조 단계 · 단위 시험 전체 · 요약에 원고 hash. `conv-factory`: 매시 READY 점검(읽기 전용).
+- 모의(로컬 원격, GPT 실제 개정 패치 2개 = 16대화): 개정 16 · 그대로 62 · 구조 위반 0 · 시험 53/53 · 활성 78/78 → INTEGRATED · 배포 · 영수증 · 재실행 건너뜀. 구조 위반(선택지 연결 · 효과 변경) 원고는 BLOCKED. 실제 GitHub Actions에서의 인수 실증은 GPT의 첫 개정 READY를 받아야 끝난다.
 
 ## 2026-12-06 — 8.6.21 CONTENT OPS (빌드 `8.6.21+20261206f`)
 
