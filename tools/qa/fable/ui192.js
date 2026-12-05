@@ -2,7 +2,7 @@
 // 사용: CHROME=/usr/bin/google-chrome SHOTS=/tmp/shots node tools/qa/fable/ui192.js   (화면 폭 시험이지 실제 휴대폰 시험이 아니다)
 const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../../..'), { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const p = ROOT + '/js/'; globalThis.window = globalThis;
-['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion', 'family', 'dialogue'].forEach(f => require(p + f + '.js'));
+['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion', 'family', 'wealth', 'dialogue'].forEach(f => require(p + f + '.js'));
 const MM = globalThis.MM, step = (G, n) => { for (let i = 0; i < n; i++) { if (G.P.pend) MM.decide(G, G.P.pend.def); MM.advance(G); } };
 const G = MM.newGame({ seed: 31, camp: 'free', diff: 'normal' }); MM.flow(G.P, G.M, 3000e8 - G.P.cash); step(G, 21);
 MM.reList(G).map((L, i) => ({ L, i })).filter(z => !z.L.l.st).sort((a, b) => a.L.l.ask - b.L.l.ask).slice(0, 2).forEach((z, n) => MM.reBuy(G, z.i, n ? 0 : 0.5)); const NEW = MM.serialize(G); for (let m = 0; m < 30; m++) step(G, 21); const A = MM.serialize(G);

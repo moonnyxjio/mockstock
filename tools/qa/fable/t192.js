@@ -1,7 +1,7 @@
 // UI RELEASE 2 — 부동산 건물별 이력(p.hist)과 상세 자료(MM.reDetail): 기록이 실제 정산과 같은가.
 // 사용: node tools/qa/fable/t192.js [seed]
 const p = require('path').join(__dirname, '../../../js') + '/'; globalThis.window = globalThis;
-['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion', 'family', 'dialogue'].forEach(f => require(p + f + '.js'));
+['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion', 'family', 'wealth', 'dialogue'].forEach(f => require(p + f + '.js'));
 const MM = globalThis.MM, SEED = +process.argv[2] || 31, jo = v => (Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(2) + '억' : Math.round(v / 1e4) + '만');
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('  FAIL', m); } return c; };
 const step = (G, n) => { for (let i = 0; i < n; i++) { if (G.P.pend) MM.decide(G, G.P.pend.def); MM.advance(G); } }, aud = G => MM.audit(G.P, G.M).concat(MM.reAudit(G), MM.lxAudit(G));

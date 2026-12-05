@@ -2,7 +2,7 @@
 // A 8.6 이전 저장(직영 매출 기록 없음) · B 수요예측 실패 → 청산 · C 현금 고갈 → 부도 · D 공개매수(자진 상장폐지) · E 블록딜로 의결권 상실 · F 회사 수 한도 · G 상장 전 지주회사 편입 → 상장
 // 사용: node tools/qa/fable/t189.js [seed]
 const p = require('path').join(__dirname, '../../../js') + '/'; globalThis.window = globalThis;
-['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion', 'family', 'dialogue'].forEach(f => require(p + f + '.js'));
+['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion', 'family', 'wealth', 'dialogue'].forEach(f => require(p + f + '.js'));
 const MM = globalThis.MM, SEED = +process.argv[2] || 31, jo = v => (Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(1) + '억' : Math.round(v / 1e4) + '만');
 let fail = 0, tag = ''; const ok = (c, m) => { if (!c) { fail++; console.log('  FAIL [' + tag + ']', m); } return c; };
 const aud = G => [].concat(MM.audit(G.P, G.M), MM.sbAudit(G), MM.lxAudit(G), MM.bizAudit(G.P), MM.govAudit(G), MM.exAudit(G), MM.grpAudit(G), MM.maAudit(G), MM.talAudit(G), MM.techAudit(G), MM.worldAudit(G));

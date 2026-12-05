@@ -65,7 +65,7 @@
     return ok(`${s.name}의 연봉을 ${big(np)}원으로 올렸습니다 (+15%)`); };
   MM.ofMatch = function (G, id) { const O = st(G), s = O.staff.find(x => x.id === id); if (!s || !s.offer) return no('이직 제안이 없습니다.'); s.pay = s.offer.pay; s.sat = clamp(s.sat + 10, 0, 100); s.trust = clamp(s.trust + 8, 0, 100); chron(G, `${s.name}, 이직 제안을 받았지만 연봉을 맞춰 줘서 남음 (연봉 ${big(s.pay)}원)`); delete s.offer; return ok(`${s.name}의 연봉을 ${big(s.pay)}원으로 맞췄습니다 — 남습니다`); };
   MM.ofLetGo = function (G, id) { const O = st(G), s = O.staff.find(x => x.id === id); if (!s || !s.offer) return no('이직 제안이 없습니다.'); const nm = s.name; depart(G, s, `${s.offer.who}(으)로 이직`); return ok(`${nm}을(를) 보냈습니다`); };
-  function depart(G, s, why, out) { const O = st(G); for (const c of O.cmds) if (active(c) && c.by === s.id) { c.st = 'cancel'; c.log.push({ d: G.M.day, m: '담당자 퇴사로 취소' }); } O.staff = O.staff.filter(x => x !== s); const m = `${T().roles[s.role].ko} ${s.name} 퇴사 — ${why}`; chron(G, m); if (out) out.push({ t: 'bad', k: 'office', m }); }
+  function depart(G, s, why, out) { const O = st(G); ev(G, 'of.depart', s, { why }); for (const c of O.cmds) if (active(c) && c.by === s.id) { c.st = 'cancel'; c.log.push({ d: G.M.day, m: '담당자 퇴사로 취소' }); } O.staff = O.staff.filter(x => x !== s); const m = `${T().roles[s.role].ko} ${s.name} 퇴사 — ${why}`; chron(G, m); if (out) out.push({ t: 'bad', k: 'office', m }); }
 
   /* ═════════ 명령 ═════════ 접수 → 배정 → 조사 → (협상) → (승인 대기) → 실행 → 완료/실패 */
   const pickStaff = (O, k, want) => { const C = MM.OF_CMDS[k], free = O.staff.filter(s => !s.leave && C.roles.includes(s.role) && loadOf(O, s) < capOf(O, s)); if (want) return free.find(s => s.id === want) || null;
@@ -131,7 +131,8 @@
     return { ok: 1, m: '보고서 제출' }; }
   const spends = c => !!(c.plan && (c.plan.buy || c.plan.bid || c.plan.re || c.plan.prof || c.plan.tt));
   const costOf = c => c.plan.buy ? c.plan.buy.price : c.plan.price || 0;
-  function finish(G, c, s, res, out) { const O = st(G); c.st = res.ok ? 'done' : 'fail'; c.res = res.m; c.end = G.M.day; c.log.push({ d: G.M.day, m: res.m }); if (s) { if (res.ok) { s.done++; s.trust = clamp(s.trust + 2, 0, 100); s.sk = Math.min(s.pot, s.sk + 0.3); } else s.fail++; c.say = line(G, s, res.ok ? 'done' : 'fail'); }
+  const ev = (G, kind, s, data) => { if (MM.icEvent) MM.icEvent(G, kind, s ? { src: 'office', key: s.id, name: s.name, role: s.role } : null, data); };   /* 5차: 사건 기록(메신저·대사 엔진이 읽음) — 문장은 넣지 않는다 */
+  function finish(G, c, s, res, out) { ev(G, res.ok ? 'of.cmd.done' : 'of.cmd.fail', s, { cmd: c.id, k: c.k, res: res.m }); const O = st(G); c.st = res.ok ? 'done' : 'fail'; c.res = res.m; c.end = G.M.day; c.log.push({ d: G.M.day, m: res.m }); if (s) { if (res.ok) { s.done++; s.trust = clamp(s.trust + 2, 0, 100); s.sk = Math.min(s.pot, s.sk + 0.3); } else s.fail++; c.say = line(G, s, res.ok ? 'done' : 'fail'); }
     out.push({ t: res.ok ? 'ok' : 'bad', k: 'office', m: `비서실 · ${T().cmds[c.k].ko}: ${res.m}` }); }
   MM.ofApprove = function (G, id, yes) { const O = st(G), c = O.cmds.find(x => x.id === id); if (!c || c.st !== 'wait') return no('승인 대기 중인 명령이 아닙니다.'); const s = O.staff.find(x => x.id === c.by), out = [];
     if (!yes) { c.st = 'done'; c.res = '회장이 반려 — 구매하지 않음'; c.end = G.M.day; c.log.push({ d: G.M.day, m: c.res }); return ok('반려했습니다'); }
@@ -145,7 +146,7 @@
       if ((c.st === 'research' || c.st === 'nego') && d >= c.due) { c.plan = plan(G, c, s); if (c.plan.fail) { finish(G, c, s, { ok: 0, m: c.plan.fail }, out); continue; }
         if (!spends(c)) { finish(G, c, s, execute(G, c, s), out); continue; }
         const cost = costOf(c), auto = ch && !c.opt.ask && cost <= O.rules.auto; if (auto) { c.log.push({ d, m: `비서실장 ${ch.name} 결재 (위임 한도 ${big(O.rules.auto)}원 이내)` }); c.st = 'exec'; finish(G, c, s, execute(G, c, s), out); }
-        else { c.st = 'wait'; c.wait = d; c.say = line(G, s, 'wait'); c.log.push({ d, m: `승인 대기 — ${big(cost)}원` }); out.push({ t: 'warn', k: 'office', pause: 1, m: `비서실 · ${T().cmds[c.k].ko}: 결재가 필요합니다 (${big(cost)}원)` }); } }
+        else { c.st = 'wait'; c.wait = d; ev(G, 'of.cmd.wait', s, { cmd: c.id, k: c.k, cost }); c.say = line(G, s, 'wait'); c.log.push({ d, m: `승인 대기 — ${big(cost)}원` }); out.push({ t: 'warn', k: 'office', pause: 1, m: `비서실 · ${T().cmds[c.k].ko}: 결재가 필요합니다 (${big(cost)}원)` }); } }
       if (c.st === 'wait' && d - c.wait > MON) { c.st = 'fail'; c.res = '결재가 한 달 넘게 없어 기회가 지나갔습니다'; c.end = d; c.say = ''; c.log.push({ d, m: c.res }); } } }
 
   /* ═════════ 월말: 급여 · 만족도 · 이직 제안 · 퇴사 · 정기 보고 ═════════ */
@@ -158,12 +159,12 @@
       if (s.leave && M.day >= s.leave) { depart(G, s, s.why || '사직'); out.push({ t: 'bad', k: 'office', m: `${T().roles[s.role].ko} ${s.name}이(가) 떠났습니다 — ${s.why || '사직'}` }); continue; }
       if (s.offer && M.day >= s.offer.until) { depart(G, s, `${s.offer.who}(으)로 이직`, out); continue; }
       if (!s.leave && s.sat < 30) { s.leave = M.day + MON; s.why = '처우 불만으로 사직'; out.push({ t: 'bad', k: 'office', pause: 1, m: `${s.name}이(가) 사직서를 냈습니다 (만족도 ${rnd(s.sat)}) — 한 달 안에 연봉을 올리면 붙잡을 수 있습니다` }); }
-      else if (!s.leave && !s.offer && s.sk >= 67 && R.chance(housed.has(s.id) ? 0.02 : 0.04)) { const who = ['다른 재벌가 비서실', '외국계 패밀리오피스', '라이벌 회장 측근', '대형 자산운용사'][Math.floor(R.u() * 4)]; s.offer = { who, pay: rnd(s.pay * (1.25 + 0.2 * R.u()) / 1e5) * 1e5, until: M.day + MON }; out.push({ t: 'warn', k: 'office', pause: 1, m: `${s.name}에게 ${who}의 이직 제안 — 연봉 ${big(s.offer.pay)}원. 한 달 안에 맞춰 주지 않으면 떠납니다` }); chron(G, `${s.name}, ${who}에서 이직 제안 받음`); }
+      else if (!s.leave && !s.offer && s.sk >= 67 && R.chance(housed.has(s.id) ? 0.02 : 0.04)) { const who = ['다른 재벌가 비서실', '외국계 패밀리오피스', '라이벌 회장 측근', '대형 자산운용사'][Math.floor(R.u() * 4)]; s.offer = { who, pay: rnd(s.pay * (1.25 + 0.2 * R.u()) / 1e5) * 1e5, until: M.day + MON }; ev(G, 'of.offer', s, { who, pay: s.offer.pay }); out.push({ t: 'warn', k: 'office', pause: 1, m: `${s.name}에게 ${who}의 이직 제안 — 연봉 ${big(s.offer.pay)}원. 한 달 안에 맞춰 주지 않으면 떠납니다` }); chron(G, `${s.name}, ${who}에서 이직 제안 받음`); }
       if (s.age >= 65 && !s.leave) { s.leave = M.day + MON; s.why = '정년 은퇴'; chron(G, `${s.name} 은퇴 예정 (근속 ${((M.day - s.d) / 252).toFixed(1)}년)`); }
       if (s.leave && s.sat >= 45 && s.why === '처우 불만으로 사직') { delete s.leave; delete s.why; chron(G, `${s.name}, 사직을 철회함`); } }
     /* 집사: 개인 주거의 관리비·유지비(LIFE 가계부의 keep · fee)를 줄인다 — 줄인 만큼 개인 현금으로 돌려받는다 */
     let saved = 0; const bud = P.lx && MM.lxBudget ? MM.lxBudget(G) : null; if (bud) for (const s of O.staff.filter(x => x.role === 'butler' && !x.leave)) { const base = Math.max(0, (bud.keep || 0) - (bud.fac || 0) + (bud.facSave || 0) + (bud.fee || 0))   /* 3차: 시설 유지비는 js/mansion.js가 시설별로 깎는다 — 여기서 빼서 두 번 깎지 않는다 */, sv = rnd(base * (0.04 + 0.08 * s.sk / 100) * (s.trait === 'MASTER_BUTLER' ? 2 : 1)); if (sv > 0) { spend(G, -sv, `집사 ${s.name} 관리비 절감`); s.saved = (s.saved || 0) + sv; saved += sv; } }
-    const rep = chief(O) || O.staff.find(s => s.role === 'sec' && !s.leave); if (rep) { const w = MM.wealth(P, M); O.reps.push({ d: M.day, by: rep.name, role: rep.role, say: line(G, rep, 'report'), nw: w.total, cost: total, paid, saved, n: O.staff.length, done: done.filter(c => c.st === 'done').length, fail: done.filter(c => c.st === 'fail').length, wait: O.cmds.filter(c => c.st === 'wait').length, low: O.staff.filter(s => s.sat < 45).map(s => s.name) }); if (O.reps.length > 36) O.reps.shift(); } }
+    const rep = chief(O) || O.staff.find(s => s.role === 'sec' && !s.leave); if (rep) { const w = MM.wealth(P, M); O.reps.push({ d: M.day, by: rep.name, role: rep.role, say: line(G, rep, 'report'), nw: w.total, cost: total, paid, saved, n: O.staff.length, done: done.filter(c => c.st === 'done').length, fail: done.filter(c => c.st === 'fail').length, wait: O.cmds.filter(c => c.st === 'wait').length, low: O.staff.filter(s => s.sat < 45).map(s => s.name) }); if (O.reps.length > 36) O.reps.shift(); ev(G, 'of.report', rep, { d: M.day, n: O.staff.length, paid }); } }
 
   /* 비서실 등급 — 자산이 아니라 실제 인력 · 위임 · 업무 규모로 정한다. 5단계부터는 패밀리오피스(개발 예정) */
   MM.ofLevel = function (G) { const O = st(G), n = O.staff.length, ch = !!chief(O), wm = O.staff.some(s => s.role === 'wm'), cost = O.staff.reduce((t, s) => t + s.pay, 0), done = O.cmds.filter(c => c.st === 'done').length;

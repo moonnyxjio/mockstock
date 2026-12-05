@@ -56,6 +56,10 @@
 그 밖에: 기존 QA(t132~t190) · tests(dialogue · offline · save) · 브라우저 smoke 통과. 패밀리오피스·시설을 쓰지 않는 게임은 8.6.4와 3개 시드 × 3년 저장 해시가 같다. Chrome 1280px · 390px 넘침 0, JS 오류 0.
 다른 세션의 시장 엔진 변경(ENGINE 3)은 아직 main에 없다 — 합쳐지면 t173을 다시 돌린다. 패밀리오피스는 공개 함수(`placeOrder` · `walk` · `ratios` · `idx`)만 쓴다.
 
+## ENGINE 3 이후
+
+8.6.8에서 ENGINE 3 병합 뒤 t173을 다시 돌렸다. 숫자는 [inner-circle-5](inner-circle-5.md)의 「ENGINE 3 이후 관찰」.
+
 ## 검증하지 않은 것
 
 - 실제 휴대폰 터치, 창립자 플레이.
