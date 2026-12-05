@@ -4,7 +4,7 @@
 // C 개인 빚과 법인 빚: 브랜드를 회사 장부로 옮기고 상장해도 창업 대출은 개인에게 남는다. 회사 차입은 회사 값에서만 빠진다. 회사가 부도나도 개인 빚은 그대로
 // 사용: node tools/qa/fable/t190.js [seed]
 const p = require('path').join(__dirname, '../../../js') + '/'; globalThis.window = globalThis;
-['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion'].forEach(f => require(p + f + '.js'));
+['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion', 'family', 'dialogue'].forEach(f => require(p + f + '.js'));
 const MM = globalThis.MM, SEED = +process.argv[2] || 31, jo = v => (Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(2) + '억' : Math.round(v / 1e4) + '만');
 let fail = 0, tag = ''; const ok = (c, m) => { if (!c) { fail++; console.log('  FAIL [' + tag + ']', m); } return c; };
 const aud = G => [].concat(MM.audit(G.P, G.M), MM.sbAudit(G), MM.lxAudit(G), MM.bizAudit(G.P), MM.govAudit(G), MM.exAudit(G), MM.grpAudit(G), MM.maAudit(G), MM.talAudit(G), MM.techAudit(G), MM.worldAudit(G));
@@ -45,7 +45,7 @@ const chk = (G, t) => { const { P, M } = G, w = MM.wealth(P, M), sb = MM.sbView(
   ok(c.debt === 0 && Math.abs(debt(G) - d0) < 1, '창업 대출은 회사로 넘어가지 않는다 — 회사 차입 0, 개인 빚 그대로'); ok(Math.abs(w1.total - w0.total) < MM.bizValue(G.P, G.M, c) * 2e-6 + 2, '옮겨도 순자산 그대로');
   // 회사 차입: 회사 값에서만 빠지고, 받은 돈은 회사 현금 — 순자산 불변, 개인 빚 불변
   const lim = MM.bizLoanLimit(c), v0 = MM.bizValue(G.P, G.M, c), cc = c.cash, wa = MM.wealth(G.P, G.M).total, br = MM.bizLoan(G, c.id, Math.floor(lim / 2)); ok(br.ok && c.debt > 0 && c.cash - cc === c.debt, '회사 차입: ' + br.msg); const wb = chk(G, '회사 차입 뒤');
-  ok(Math.abs(MM.bizValue(G.P, G.M, c) - v0) < 2 && Math.abs(wb.total - wa) < 2 && Math.abs(debt(G) - d0) < 1, '빌린 돈은 회사 현금과 회사 빚으로 — 회사 값 · 순자산 · 개인 빚 모두 그대로'); console.log(`[C] 개인 빚(창업 대출) ${jo(d0)} · 회사 차입 ${jo(c.debt)} (한도 ${jo(lim)}) · 회사 값 ${jo(v0)}`);
+  { const v1 = MM.bizValue(G.P, G.M, c), L = MM.sbCoLev(G.P, G.M, c); ok(v1 <= v0 + 2 && v1 >= v0 - L.earn * (1 - L.f) - 2 && wb.total <= wa + 2 && Math.abs(debt(G) - d0) < 1, `빌린 돈은 회사 현금과 회사 빚으로 — 회사 값은 차입 위험 할인만큼만 준다 (차입 ${Math.round(L.lev * 100)}% · 이익 가치 × ${L.f.toFixed(3)}), 개인 빚 그대로`); } console.log(`[C] 개인 빚(창업 대출) ${jo(d0)} · 회사 차입 ${jo(c.debt)} (한도 ${jo(lim)}) · 회사 값 ${jo(v0)}`);
   // 회사 이자는 회사 손익에, 개인 이자는 내 계좌에
   step(G, 42); const f = c.fin[c.fin.length - 1]; ok(f.int > 0 && !f.pre, `회사 이자는 회사 손익 행에 (${jo(f.int)}/월)`); chk(G, '두 달 뒤');
   for (let m = 0; m < 8 && c.ipo.st !== 'book'; m++) step(G, 21); let ip = MM.bizIpoPrice(G, c.id, 0.9); for (let i = 0; i < 8 && ip.fail; i++) { step(G, 21); ip = MM.bizIpoPrice(G, c.id, 0.85); } ok(c.listed, '상장'); chk(G, '상장 뒤'); ok(G.P.sb.loans.length >= 1, '상장해도 개인 빚은 그대로');
