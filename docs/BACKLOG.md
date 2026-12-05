@@ -29,9 +29,9 @@
 
 | 단계 | 상태 | 남은 것 · 시작 위치 |
 |---|---|---|
-| A1 일정 관리 기반 | **완료 (8.6.20)** | 달력에 넣을 날짜 있는 일이 새로 생기면 `js/appt.js` `sysEvents`에 한 줄 |
-| A2 비서실 조율 · 면담 요청 | **완료 (8.6.20)** | 비서실 명령 `APPT`(면담 · 교류 일정 관리)는 `MM.OF_CMDS`가 INNER CIRCLE 세션 파일이라 협의 뒤. 요청 빈도 · 문턱은 사람 플레이테스트로 조정 |
-| A3 VIP 접근 (라이벌 · 조사된 인재) | **완료 (8.6.20)** | 산업 영향력 · 평판은 대용치 — THE POWER GAME W1이 생기면 `basis()`의 `rep` · `ind`를 바꾼다 |
+| A1 일정 관리 기반 | **완료 (8.6.21)** | 달력에 넣을 날짜 있는 일이 새로 생기면 `js/appt.js` `sysEvents`에 한 줄 |
+| A2 비서실 조율 · 면담 요청 | **완료 (8.6.21)** | 비서실 명령 `APPT`(면담 · 교류 일정 관리)는 `MM.OF_CMDS`가 INNER CIRCLE 세션 파일이라 협의 뒤. 요청 빈도 · 문턱은 사람 플레이테스트로 조정 |
+| A3 VIP 접근 (라이벌 · 조사된 인재) | **완료 (8.6.21)** | 산업 영향력 · 평판은 대용치 — THE POWER GAME W1이 생기면 `basis()`의 `rep` · `ind`를 바꾼다 |
 | 2차 (8.6.21, [appointments-vip-2](appointments-vip-2.md)) | **구현 — main 미반영** | 접근 경로(투자 실적 · 전문성 · 소개) · 멈춤 수준 4단계 · 비서 위임 · 자동 조정. 남음: 반복 약속, 분야별 전문성(대용치 교체), NPC의 투자 · 공동사업 · 매각 · 재협상 · 연구비 제안(엔진 진입점 필요) |
 | **병합 · 배포** | **대기 — 이 세션에서 main · gh-pages 푸시가 거부됨** | Pull Request로 넘김. 절차는 [appointments-vip-2](appointments-vip-2.md) 「인수인계」. 배포 전에는 완료 · 출시로 적지 않는다 |
 | A4 메신저 · 다중 턴 대화 | 연결 지점만 | `P.icev`의 `ap.req` · `ap.counter`와 `MM.icAction` 응답은 준비됨. `js/talk.js` `icScan`의 `IC_TALK`에 `ap.*` 추가(화자 = `who.key`)는 NPC EXPERIENCE 세션, 대화 원고는 GPT |

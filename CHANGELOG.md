@@ -2,7 +2,7 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
-## 2026-12-06 — 8.6.21 APPOINTMENTS & VIP ACCESS II (빌드 `8.6.21+20261206f`) — 브랜치 `claude/appointments-vip`, main 미반영
+## 2026-12-06 — 8.6.21 APPOINTMENTS & VIP ACCESS (A1~A3 + 2차, 빌드 `8.6.21+20261206f`)
 
 - 창립자 지시 [APPOINTMENTS & VIP ACCESS II](docs/specs/appointments-vip-2-directive.md) 가운데 독립적으로 되는 것. 기록 [appointments-vip-2](docs/appointments-vip-2.md).
 - **돈이 아닌 접근 경로**: 투자 실적(수익률 순위) · 전문성 · 소개를 접근 요소에 넣고 순자산의 무게를 낮춤. 소액이어도 수익률 1위면 절반 이상이 열리고, 현금 1조여도 실적이 없으면 여럿이 거절.
@@ -11,7 +11,7 @@
 - 지위가 오를수록 NPC가 먼저 찾아오는 빈도 증가, 아주 잘 풀린 만남 뒤 다른 사람 소개.
 - 시험 `t-appt-1` 143건 · `p-appt-1` 38건 · `npm test` 50건. A4 메신저 · A6 저택 행사는 미착수.
 
-## 2026-12-06 — 8.6.20 APPOINTMENTS & VIP ACCESS (빌드 `8.6.20+20261206e`) — 브랜치 `claude/appointments-vip`, main 미반영
+### 같은 빌드 8.6.21에 함께 들어간 1차 — APPOINTMENTS & VIP ACCESS A1~A3
 
 - PRIVATE OFFICE에 「개발 예정」으로만 있던 **APPOINTMENTS** · **VIP ACCESS** 두 탭을 실제 콘텐츠로 만듦 (명세 [specs/appointments-vip](docs/specs/appointments-vip.md), 기록 [appointments-vip-1](docs/appointments-vip-1.md)). 새 파일 `js/appt.js` · `js/appt-text.js` · `js/ui-appt.js`.
 - A1 일정: 일간 · 주간 · 월간 달력. 내 면담 + 이미 있는 날짜 있는 일(분기 승부 마감 · 주주총회 · 경매 교체 · 비서실 기한 · 급여일 · 책임자 계약 · 시설 완공 · 졸업식 · 포럼).
@@ -21,6 +21,10 @@
 - 사람을 새로 만들지 않음(공통 인물 ID 전). 관계 수치는 대화 엔진의 저장소 하나만 사용. 메신저 연결 지점: `P.icev`의 `ap.*` + `MM.icAction`.
 - 다른 세션 파일 두 곳을 한 줄씩 고침: `js/ui-office.js`(탭 넘기기), `tests/dialogue.test.js`(불변 비교에서 `P.appt` · `P.icev` 제외).
 - 시험: `tools/qa/appt/t-appt-1.js` 117건(경제 불변 · 요청/수락/거절/연기/충돌/대리/불참 · 저장 복원), `p-appt-1.js` 브라우저 36건(1280 · 390), `npm test` 45건, `t170~t177`. 저장 형식 그대로.
+## 2026-12-06 — 8.6.20 PERSONA (빌드 `8.6.20+20261206e`)
+
+- 운용 책임자 성향 5종을 작게 보여 준다: FAMILY OFFICE 후보 · 책임자 카드에 성향 칩과 한 줄 설명(`MM.FO_PERSONA_D`), 메신저 대화 머리 「운용 책임자 · 성향」, 메신저 「사람」 목록에 운용 책임자 추가 — 관계 · 책임자가 기억하는 일(연봉 인상 · 거절 · 이직 제안 붙잡음 · 성과 보수 · 전략 제안 수락/거절).
+- 엔진 · 저장 변화 없음(표시만). 시험 t176 [10].
 ## 2026-12-06 — 8.6.19 AUCTION BARGAINS (빌드 `8.6.19+20261206d`)
 
 - 창업자 결정(경매 낙찰가 1.5배 구조 유지 + 싸게 살 길): 관심이 적은 판(출품의 약 25%, 응찰자 1~2명, 아무도 기준가까지 가지 않음 — 경매장에 표시), 유찰 재출품(지난 분기 유찰 물건이 기준가 45~75%로 다시 나옴). 되팔 값은 산 값 기준이라 싸게 사서 바로 되파는 차익은 없다. 시험 `tgood` [3c].

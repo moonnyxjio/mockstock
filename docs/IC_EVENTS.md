@@ -58,6 +58,6 @@ P.icev = { seq: 42, list: [   // 최근 300건
 성향(`persona`)별 연락 방식은 메신저·대사 쪽이 정한다. 경제 엔진은 성향에 따라 **무엇을 언제 알리는지**만 다르게 한다: 허세형은 작은 성과도 알리고, 냉철한 천재·허세형은 거절된 전략을 다시 꺼내며(`insist`), 책임자의 기억(`m.mem`: 인상 거절 · 제안 맞춤 · 전략 수락/거절)은 대사 엔진이 콜백에 쓸 수 있다. 별도 대사 엔진이나 외부 AI API는 쓰지 않는다.
 기존 대사 엔진(`js/dialogue.js`)은 지금 비서실 상태(`P.office`)를 직접 읽는다. 이 기록을 쓰도록 옮길지는 메신저 담당 세션이 정한다.
 
-## 일정 사건 `ap.*` (8.6.20, 일정 세션)
+## 일정 사건 `ap.*` (8.6.21, 일정 세션)
 
 `js/appt.js`가 같은 기록에 `ap.req` · `ap.counter`(응답 `accept` · `decline`) · `ap.set` · `ap.refused` · `ap.declined` · `ap.due` · `ap.done` · `ap.missed` · `ap.expired` · `ap.cancel` · `ap.withdrawn`을 남긴다. `who.src = 'appt'`, `who.key`는 인물 키(`rv:` · `tl:` · `org:`). `MM.icAction`은 `ap.*` 사건이면 `MM.apAnswer`를, 그 밖에는 기존 처리기를 부른다. 메신저(`icScan`)는 아직 `ap.*`를 읽지 않는다 — [appointments-vip-1](appointments-vip-1.md) 「연결 지점」.

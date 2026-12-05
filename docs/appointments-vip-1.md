@@ -1,4 +1,4 @@
-# APPOINTMENTS & VIP ACCESS 1차 — A1 ~ A3 (8.6.20)
+# APPOINTMENTS & VIP ACCESS 1차 — A1 ~ A3 (8.6.21)
 
 명세 원문: [specs/appointments-vip](specs/appointments-vip.md). 전담 세션 브랜치 `claude/appointments-vip`.
 PRIVATE OFFICE에 「개발 예정」으로만 있던 두 탭을 실제로 플레이할 수 있게 만들었다.
@@ -52,7 +52,7 @@ P.appt = { v: 1, d0, seq,
 
 ## VIP 접근 판정 `MM.apAccess(G, key, type, 비서)`
 
-> 8.6.21에서 요소가 12가지로 늘고 가중치가 바뀌었다 — [appointments-vip-2](appointments-vip-2.md). 아래 표와 측정값은 8.6.20 기준이다.
+> 2차에서 요소가 12가지로 늘고 가중치가 바뀌었다 — [appointments-vip-2](appointments-vip-2.md). 아래 표와 측정값은 1차(가중치 변경 전) 기준이다.
 
 요소 9가지를 0~100으로 내고, 상대마다 다른 가중치(합 1)로 더한 뒤 성격 가감과 의전 점수를 더한다. 문턱(`need`)과의 차이로 성사 확률이 나온다 — `1 / (1 + e^-(점수−문턱)/7)`. 실제 답은 일정 id 해시로 정해진다(다시 불러와도 같다).
 
