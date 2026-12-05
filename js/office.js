@@ -29,7 +29,7 @@
     GOV_CHECK: { roles: ['legal', 'chief'], days: 8 }
   };
   const SUR = ['한', '서', '윤', '차', '백', '남궁', '하', '진', '모', '설', '우', '반', '연', '도', '석', '변'], GIV = ['지후', '세린', '도윤', '이안', '하람', '재희', '수현', '예준', '로아', '태오', '은채', '시온', '가람', '나은', '준혁', '단비', '무진', '여름'];
-  /* 8.6.2: 라이벌 이름(서지후 · 윤가람 · 백도윤 등)과 같은 후보 이름을 만들지 않는다. 난수를 더 쓰지 않고 이름(GIV)만 다음 것으로 바꾸므로 다른 후보는 그대로다 */
+  /* 8.6.3: 라이벌 이름(서지후 · 윤가람 · 백도윤 등)과 같은 후보 이름을 만들지 않는다. 난수를 더 쓰지 않고 이름(GIV)만 다음 것으로 바꾸므로 다른 후보는 그대로다 */
   const uniqName = (G, si, gi) => { const taken = new Set((G.M.rivals || []).map(r => r.ko)); for (let k = 0; k < GIV.length; k++) { const n = SUR[si] + GIV[(gi + k) % GIV.length]; if (!taken.has(n)) return n; } return SUR[si] + GIV[gi]; };
   const gradeOf = sk => { const g = T().grades; let r = g[0]; for (const x of g) if (sk >= x[2]) r = x; return r; };
   const payOf = (role, sk) => rnd(MM.OF_ROLES[role].pay * (sk >= 88 ? 5 : sk >= 78 ? 3 : sk >= 67 ? 2 : sk >= 56 ? 1.4 : 1) * (0.9 + (sk % 7) / 30) / 1e5) * 1e5;

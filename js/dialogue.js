@@ -52,7 +52,7 @@
     'property.tenant_exit': { pub: 0, dom: 'personal', major: 1, gap: 1, src: 'V8.0 단일 임차인 건물 퇴거 (P.re.props[].out)' },
     'property.vacancy_cluster': { pub: 0, dom: 'personal', gap: 126, src: 'V8.0 보유 임대 부동산 가중 공실률 20% 이상' },
     'property.leverage_stress': { pub: 0, dom: 'personal', gap: 126, src: 'V8.0 부동산 월 정산 적자 (P.re.led)' },
-    /* CI 2차 (8.6.2) — PRIVATE OFFICE. 비서실 엔진(js/office.js)의 실제 상태 변화를 읽기만 한다. 화자는 그 일을 맡은 직원 본인(onlyKey) 또는 같은 비서실 동료 */
+    /* CI 2차 (8.6.3) — PRIVATE OFFICE. 비서실 엔진(js/office.js)의 실제 상태 변화를 읽기만 한다. 화자는 그 일을 맡은 직원 본인(onlyKey) 또는 같은 비서실 동료 */
     'office.first_hire': { pub: 0, dom: 'personal', ch: 'office', major: 1, gap: 1, src: '첫 비서실 직원 고용 (P.office.staff)' },
     'office.onboarding': { pub: 0, dom: 'personal', ch: 'office', gap: 1, src: '두 번째 이후 직원 고용 — 그 직원의 첫날' },
     'office.command_received': { pub: 0, dom: 'personal', ch: 'office', states: ['scout_command', 'duplicate_command'], gap: 5, src: '비서실 명령 접수 (P.office.cmds 새 항목) — 담당자 본인' },

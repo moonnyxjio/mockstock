@@ -1,4 +1,4 @@
-# CAPITALISM & IDIOTS 2차 — PRIVATE OFFICE 연동 · MESSAGES 스레드 · VOL.09–11 (8.6.2)
+# CAPITALISM & IDIOTS 2차 — PRIVATE OFFICE 연동 · MESSAGES 스레드 · VOL.09–11 (8.6.3)
 
 1차 문서: [ci-engine-1](ci-engine-1.md). 권별 현황: [CI_INDEX](content/CI_INDEX.md).
 
