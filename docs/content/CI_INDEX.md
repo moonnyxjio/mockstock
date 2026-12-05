@@ -26,9 +26,10 @@
 | VOL.09 | CORPORATE WARS | [dialogue-vol09.md](dialogue-vol09.md) | `12d631910cac` | 208 | 24 | 6 | 10 | 468 | ○ | ○ | 0 | 미실시 |
 | VOL.10 | THE ECCENTRIC GENIUS | [dialogue-vol10.md](dialogue-vol10.md) | `f90c29bbaa25` | 200 | 24 | 6 | 10 | 460 | ○ | ○ | 0 | 미실시 |
 | VOL.11 | THE NEXT GENERATION | [dialogue-vol11.md](dialogue-vol11.md) | `30d6566cec50` | 208 | 24 | 6 | 10 | 468 | ○ | ○ | 0 | 미실시 |
-| 합계 | | | | **3079** | **314** | **78** | **133** | **6495** | | | **142** | |
+| VOL.12 | ABSOLUTE NONSENSE | [dialogue-vol12.md](dialogue-vol12.md) | `bb5852689c71` | 200 | 24 | 6 | 10 | 460 | ○ | ○ | 0 | 미실시 |
+| 합계 | | | | **3279** | **338** | **84** | **143** | **6955** | | | **142** | |
 
-ID 범위: 독립 대사 MM-KO-D0001–D3079, 사건 E001–E314, 서사 A01–A78, 단체 G01–G133 — 빈 번호·중복 없음. **다음 권은 D3080 · E315 · A79 · G134부터.**
+ID 범위: 독립 대사 MM-KO-D0001–D3279, 사건 E001–E338, 서사 A01–A84, 단체 G01–G143 — 빈 번호·중복 없음. **다음 권은 D3280 · E339 · A85 · G144부터.**
 
 ## ③ 엔진 연동 — 연결된 트리거
 
@@ -175,3 +176,4 @@ ID 범위: 독립 대사 MM-KO-D0001–D3079, 사건 E001–E314, 서사 A01–A
 | VOL.09 | 26 | `war.rival_launch` `war.price_cut` `war.premium_response` `war.marketing_campaign` `war.share_overtake` `war.capacity_bottleneck` `war.input_cost_shock` `war.supplier_loss` `war.inventory_clearance` `war.technology_disruption` `war.research_stop` `war.talent_offer` `war.executive_departure` `war.ceo_turnaround` `war.acquisition_offer` `war.control_contest` `war.shareholder_coalition` `war.bidding_contest` `war.deal_failed` `war.post_merger` `war.research_alliance` `war.reputation_drop` `war.franchise_overlap` `war.distressed_target` `war.recovery_verified` `war.post_contest_social` |
 | VOL.10 | 25 | `genius.first_day` `genius.lab_setup` `genius.odd_equipment` `genius.coffee_test` `genius.cooking` `genius.home_robot` `genius.pet_product_test` `genius.math_everyday` `genius.philosophy_daily` `genius.design_debate` `genius.naming` `genius.demo_day` `genius.overautomation` `genius.algorithm_surprise` `genius.strange_question` `genius.serendipity` `genius.counterexample_challenge` `genius.desk_chaos` `genius.explain_simply` `genius.market_test` `genius.research_autonomy` `genius.cross_field` `genius.day_off` `genius.failed_project` `genius.breakthrough` |
 | VOL.11 | 26 | `nextgen.birth` `nextgen.first_words` `nextgen.child_question` `nextgen.toy_request` `nextgen.school_entry` `nextgen.allowance_review` `nextgen.first_saving` `nextgen.report_card` `nextgen.hobby_discovered` `nextgen.high_potential` `nextgen.sibling_daily` `nextgen.teen_privacy` `nextgen.major_choice` `nextgen.college_life` `nextgen.first_job` `nextgen.move_out` `nextgen.adult_partner_intro` `nextgen.career_family_offer` `nextgen.external_employment` `nextgen.startup_pitch` `nextgen.startup_failure` `nextgen.market_rivalry` `nextgen.nonfinancial_achievement` `nextgen.inheritance_choice` `nextgen.becomes_parent` `nextgen.family_memory` |
+| VOL.12 | 25 | `nonsense.hamster_founding` `nonsense.trash_kingdom` `nonsense.fanclub_found` `nonsense.fanclub_election` `nonsense.rival_poetry` `nonsense.imitation_contest` `nonsense.pointless_record` `nonsense.cardboard_tower` `nonsense.toy_parliament` `nonsense.useless_lab` `nonsense.mock_degree` `nonsense.pet_board` `nonsense.trinket_auction` `nonsense.mini_flea_market` `nonsense.paper_crown_missing` `nonsense.mock_summit` `nonsense.word_game` `nonsense.club_bylaws` `nonsense.gift_swap` `nonsense.do_nothing` `nonsense.cardboard_ceo` `nonsense.snack_currency` `nonsense.club_holiday` `nonsense.mini_museum` `nonsense.long_callback` |
