@@ -1,6 +1,6 @@
 // V8.6 점포 법인 — 곁가지 경로와 실패 경로. 한 판을 법인 단계까지 키운 뒤 저장해, 갈래마다 그 저장에서 다시 시작한다.
 // A 8.6 이전 저장(직영 매출 기록 없음) · B 수요예측 실패 → 청산 · C 현금 고갈 → 부도 · D 공개매수(자진 상장폐지) · E 블록딜로 의결권 상실 · F 회사 수 한도 · G 상장 전 지주회사 편입 → 상장
-// 사용: node tools/qa/fable/t187.js [seed]
+// 사용: node tools/qa/fable/t189.js [seed]
 const p = require('path').join(__dirname, '../../../js') + '/'; globalThis.window = globalThis;
 ['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office'].forEach(f => require(p + f + '.js'));
 const MM = globalThis.MM, SEED = +process.argv[2] || 31, jo = v => (Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(1) + '억' : Math.round(v / 1e4) + '만');

@@ -1,7 +1,7 @@
 // V8.6 FROM STORE TO EMPIRE — 전체 경로 한 판:
 // 카페 1호점 → 직영 → 가맹 → 법인 → 투자 유치 → 재매입 → (다시 투자 유치) → 회사 장부로 옮김·상장 준비 → 공모 → MARKET 거래 → 배당 → 주주총회 → 지주회사 편입 → 경영권 매각
 // 단계마다: 순자산이 한 장부에서만 세어지는지, 지분 합계, 재무상태표, 모든 감사.
-// 사용: node tools/qa/fable/t186.js [seed]
+// 사용: node tools/qa/fable/t188.js [seed]
 const p = require('path').join(__dirname, '../../../js') + '/'; globalThis.window = globalThis;
 ['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office'].forEach(f => require(p + f + '.js'));
 const MM = globalThis.MM, SEED = +process.argv[2] || 31, jo = v => (Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(1) + '억' : Math.round(v / 1e4) + '만');

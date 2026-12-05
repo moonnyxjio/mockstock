@@ -1,6 +1,6 @@
 // V8.6 화면 확인 (브라우저): 점포 법인의 상장 준비 창 → 회사 화면(개요·재무·경영진·자본) → 상장 뒤 엑시트·주주총회·그룹 화면 → 경영권을 넘긴 뒤의 점포 화면.
 // 저장 세 개를 엔진으로 만들어 넣고, 화면마다 콘솔 오류 · 'undefined' · 'NaN' · 가로 넘침을 본다. 폭 1280 · 390 두 가지.
-// 사용: CHROME=/usr/bin/google-chrome SHOTS=/tmp/shots node tools/qa/fable/ui186.js   (화면 폭 시험이지 실제 휴대폰 시험이 아니다)
+// 사용: CHROME=/usr/bin/google-chrome SHOTS=/tmp/shots node tools/qa/fable/ui188.js   (화면 폭 시험이지 실제 휴대폰 시험이 아니다)
 const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../../..'), { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const p = ROOT + '/js/'; globalThis.window = globalThis;
 ['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office'].forEach(f => require(p + f + '.js'));
