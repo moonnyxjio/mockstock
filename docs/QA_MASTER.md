@@ -22,7 +22,7 @@
 | `tax/botx.js` | `bot.js`를 세제 · 위험을 켜거나 끈 채로 돌린다 (bot.js는 그대로) | `TAX=0|1 RISK=0|1 node tools/qa/tax/botx.js <seed> <years> [policy]` |
 | `tax/ui204.js` | TAX & SECURITY 화면(브라우저, 폭 1280 · 390): 켠 판 · 세제 도입 전 저장 | `CHROME=<크롬 경로> node tools/qa/tax/ui204.js` |
 
-감사 함수(8.6.17 추가): `taxAudit`(누계 · 고지서 · 지분 원가 추적 · 납부 합계) · `riskAudit`(사건 금액 · 도난 물건 · 예방 단계).
+감사 함수(8.6.21 추가): `taxAudit`(누계 · 고지서 · 지분 원가 추적 · 납부 합계) · `riskAudit`(사건 금액 · 도난 물건 · 예방 단계).
 
 감사 함수: `MM.audit`(장부 항등식·중복 체결·중복 지급) · `bizAudit` · `reAudit` · `grpAudit` · `ofAudit` · `talAudit` · `worldAudit` · `maAudit` · `exAudit`(주식 수 합계·주인 없는 회사·인수 자금 음수) · `govAudit` · `sbAudit` · `lxAudit` · `acAudit`(V8.5 대학).
 
@@ -117,9 +117,9 @@
 
 아직 없는 것: 점포 법인의 회생 **절차**(법정관리 같은 제도). 지금 검증한 회생은 사람이 하는 대응(폐점 · 대출 · 유상증자 · 가맹 모집 중단)이다.
 
-## 2026-12-06 — 8.6.17 TAX & THREAT FOUNDATION (빌드 `8.6.17+20261206a`)
+## 2026-12-06 — 8.6.21 TAX & THREAT FOUNDATION (빌드 `8.6.21+20261206f`)
 
-지시: [directive-2026-12-05d](specs/directive-2026-12-05d-tax-threat.md). 최종 코드(원격 main 8.6.16을 합친 뒤) 기준. 표의 수치는 [personal-tax-design](personal-tax-design.md) 5장.
+지시: [directive-2026-12-05d](specs/directive-2026-12-05d-tax-threat.md). 최종 코드(원격 main을 여러 번 합친 뒤. 마지막 병합은 8.6.20) 기준. 표의 수치는 [personal-tax-design](personal-tax-design.md) 5장.
 
 | 시험 | 결과 |
 |---|---|

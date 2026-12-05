@@ -421,6 +421,8 @@ trip|원더루트|심해 잠수정 난파선 탐사|98000|5|0|18|`;
   function aucNew(G) { aucClose(G); const { M, P } = G, L = P.lx, q = Math.floor((M.day - L.d0) / 63), R = MM.rng(h32(M.seed, 'auc', q)), free = x => !(x.stock && (L.sold[x.sku] || 0) >= x.stock), take = a => a.splice(Math.floor(R.u() * a.length), 1)[0], lots = [];
     const uni = CAT.filter(x => x.auc && free(x)), gone = CAT.filter(x => !x.auc && x.stock && avail(G, x) && left(G, x) <= 0 && free(x)), rest = CAT.filter(x => !x.auc && !x.stock && avail(G, x) && x.kind === 'col' && x.grade >= 4);
     const add = (x, lo, hi, why) => lots.push({ sku: x.sku, est: rnd(x.price * L.cpi / 1e6) * 1e6, res: rnd(x.price * L.cpi * (lo + (hi - lo) * R.u()) / 1e6) * 1e6, n: 0, st: '', why });
+    /* 유찰 재출품 (8.6.17, 창업자 결정 — 싸게 살 길): 지난 분기에 아무도 시작가를 부르지 않은 물건은 기준가를 낮춰 다시 나온다 */
+    for (const r of (L.aucLog || []).filter(r => r.q === q - 1 && r.st === 'pass')) { const x = SKU[r.sku]; if (x && free(x) && lots.length < 2 && !lots.some(l => l.sku === x.sku)) add(x, 0.45, 0.75, '유찰 재출품'); }
     if (uni.length && R.chance(0.6)) add(take(uni), 0.95, 1.7, '세상에 단 한 점'); while (lots.length < 2 && gone.length) add(take(gone), 1.0, 1.6, '매진된 한정판'); while (lots.length < 3 && rest.length) add(take(rest), 0.75, 1.2, '소장가 출품'); L.auc = { q, lots }; }
   MM.lxBid = function (G, i, amt) { const { M, P } = G, L = P.lx, lot = L && L.auc && L.auc.lots[+i]; amt = rnd(+amt); if (!lot || lot.st) return no('응찰할 수 없는 경매입니다.'); if (lot.live) return no('호가 경매가 진행 중인 물건입니다 — 경매장에서 응찰하세요.'); if (!(amt > 0)) return no('응찰가를 입력하세요.'); if (lot.n >= 2) return no('이 경매에는 더 응찰할 수 없습니다.'); if (MM.availCash(P, M) < amt) return no('주문 가능 현금이 부족합니다.'); const x = SKU[lot.sku]; lot.n++;
     if (amt < lot.res) { if (lot.n >= 2) lot.st = 'lost'; return ok(`${x.name}: 더 높이 부른 사람이 있습니다${lot.n >= 2 ? ' — 낙찰받지 못했습니다' : ' (한 번 더 응찰할 수 있습니다)'}`, { st: 'reject' }); }
@@ -432,11 +434,14 @@ trip|원더루트|심해 잠수정 난파선 탐사|98000|5|0|18|`;
      공통 인물 ID(HUMAN FACTOR H1)가 생기면 bidders[].pid에 그 ID를 넣는다 — 지금은 라이벌 키(rk)만 둔다 */
   const ANON = ['익명 수집가 (전화 응찰)', '해외 재단 대리인', '갤러리 딜러', '서면 응찰자'];
   const tick = v => { const e = Math.pow(10, Math.max(4, Math.floor(Math.log10(Math.max(1, v * 0.05))))); return Math.max(1e5, Math.ceil((v * 0.05) / e) * e); };   /* 호가 단위: 현재가의 약 5%를 보기 좋은 수로 */
-  function liveOf(G, i) { const L = G.P.lx, lot = L.auc.lots[i]; if (lot.live) return lot.live; const R = MM.rng(h32(G.M.seed, 'aucl', L.auc.q, i)), rv = (G.M.rivals || []).slice(), one = lot.why === '세상에 단 한 점', n = one ? 4 : 3, B = [];
-    for (let k = 0; k < n; k++) { const r = k < 2 && rv.length ? rv.splice(Math.floor(R.u() * rv.length), 1)[0] : null; B.push({ name: r ? r.ko : ANON[k % ANON.length], rk: r ? r.k : '', cap: 0, last: 0, out: 0 }); }
-    B[Math.floor(R.u() * n)].cap = lot.res; for (const b of B) if (!b.cap) b.cap = rnd(lot.res * (0.5 + 0.42 * R.u()) / 1e5) * 1e5;
+  function liveOf(G, i) { const L = G.P.lx, lot = L.auc.lots[i]; if (lot.live) return lot.live; const R = MM.rng(h32(G.M.seed, 'aucl', L.auc.q, i)), rv = (G.M.rivals || []).slice(), one = lot.why === '세상에 단 한 점', quiet = !one && R.chance(0.25), n = one ? 4 : quiet ? 1 + Math.floor(R.u() * 2) : 3, B = [];   /* quiet: 관심이 적은 판 — 응찰자가 적고 아무도 기준가까지 가지 않는다(싸게 살 수 있다) */
+    /* 응찰자의 예산 (8.6.14): 라이벌은 실제 금융자산의 일부(수집 취향 10~30%)까지만 쓴다 — 자기 돈을 넘겨 부르지 않는다. 익명 응찰자는 기준가 수준의 예산.
+       H1 연결 지점: pid(공통 인물 ID, 지금은 비어 있음) · bud(가용 예산) · taste(이 분야 취향 0~1) · comp(경쟁심 0~1). 소장품 · 컬렉션 상태는 H1 등록 뒤 */
+    for (let k = 0; k < n; k++) { const r = k < 2 && rv.length ? rv.splice(Math.floor(R.u() * rv.length), 1)[0] : null, taste = 0.1 + 0.2 * R.u(), fin = r && MM.rivalFin ? Math.max(0, MM.rivalFin(G, r.k)) : Infinity; B.push({ name: r ? r.ko : ANON[k % ANON.length], rk: r ? r.k : '', pid: null, bud: r ? rnd(fin * taste / 1e5) * 1e5 : Infinity, taste: +taste.toFixed(2), comp: +(r ? 0.6 + 0.4 * R.u() : 0.5).toFixed(2), cap: 0, last: 0, out: 0 }); }
+    const top = B.map((b, k) => k).filter(k => B[k].bud >= lot.res), tk = top.length ? top[Math.floor(R.u() * top.length)] : Math.floor(R.u() * n);   /* 기준가(lot.res)까지 낼 사람은 그 돈이 있는 사람 중에서 */
+    B[tk].cap = quiet ? rnd(lot.res * (0.6 + 0.25 * R.u()) / 1e5) * 1e5 : lot.res; for (const b of B) { if (!b.cap) b.cap = rnd(lot.res * (0.5 + 0.42 * R.u()) / 1e5) * 1e5; b.cap = Math.min(b.cap, b.bud); if (b.bud === Infinity) delete b.bud; }
     const open = Math.max(1e5, Math.round(lot.est * 0.5 / tick(lot.est * 0.5)) * tick(lot.est * 0.5));
-    lot.live = { open, cur: 0, lead: -2, bid: B, log: [{ d: G.M.day, w: '경매사', a: open, t: 'open' }], me: 0 }; npc(G, lot, open, -2); return lot.live; }
+    lot.live = { open, cur: 0, lead: -2, quiet: quiet ? 1 : 0, bid: B, log: [{ d: G.M.day, w: '경매사', a: open, t: 'open' }], me: 0 }; npc(G, lot, open, -2); return lot.live; }
   /* 경쟁자 응답: 지금 값보다 한 호가 위를 낼 수 있는 사람 중 상한이 가장 높은 사람이 그 값을 부른다. 못 따라오는 사람은 손을 내린다 */
   function npc(G, lot, price, by) { const V = lot.live, need = by === -2 ? price : price + tick(price); for (const b of V.bid) if (!b.out && b.cap < need) { b.out = 1; V.log.push({ d: G.M.day, w: b.name, t: 'drop' }); }
     const c = V.bid.map((b, k) => ({ b, k })).filter(o => !o.b.out && o.k !== V.lead).sort((a, b) => b.b.cap - a.b.cap)[0]; if (!c) return false; V.cur = need; V.lead = c.k; c.b.last = need; V.log.push({ d: G.M.day, w: c.b.name, a: need, t: 'bid' }); return true; }

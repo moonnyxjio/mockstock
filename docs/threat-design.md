@@ -1,4 +1,4 @@
-# THREAT & INCIDENT ENGINE — 개인 위험 · 사건 (빌드 8.6.17)
+# THREAT & INCIDENT ENGINE — 개인 위험 · 사건 (빌드 8.6.21)
 
 지시: [directive-2026-12-05d](specs/directive-2026-12-05d-tax-threat.md) PART B. 코드: `js/threat.js`. 인터페이스: [TAX_RISK_API](TAX_RISK_API.md). 시험: `tools/qa/tax/t202.js`.
 
@@ -66,14 +66,14 @@
 |---|---|
 | 자유 플레이 새 게임(SANDBOX 제외) | 켜짐. 끌 수 없다(규칙) |
 | SANDBOX · 캠페인 | 꺼짐. `cfg.risk = true`로 켤 수 있다 |
-| 8.6.17 전에 시작한 저장 | **꺼진 채로 열린다.** TAX & SECURITY 화면에서 켤 수 있고 다시 끌 수 있다 |
+| 8.6.21 전에 시작한 저장 | **꺼진 채로 열린다.** TAX & SECURITY 화면에서 켤 수 있고 다시 끌 수 있다 |
 
 난이도 배수(빈도): CASUAL 0.6 · TYCOON 0.7 · NORMAL · GENIUS · WALL STREET 1 · HARDCORE 1.2 · REALISM 1.3.
 
 ## 6. 검증 (`tools/qa/tax/t202.js`, 2026-12-06)
 
 - 71개 확인 통과: 기본 적용, 순자산 5억 미만 무사건, 원인 → 노출도, 예방 수단 · `riskGuard` 반영, 계약 끊김, 흐름(빈도 10배 엔진 8년: 종류 7종 이상, 모든 발생에 앞선 징후), 종류별 장부 반영, 결정성(같은 시드 · 같은 행동 → 같은 사건), 저장 복원, 기존 저장 정책.
-- 기본 빈도 · 순자산 약 3,000억 · 소장품 10점 · 대저택 · 회사 · 비서실 3명, 5년 × 시드 4개: 수치는 [QA_MASTER](QA_MASTER.md) 「8.6.17」.
+- 기본 빈도 · 순자산 약 3,000억 · 소장품 10점 · 대저택 · 회사 · 비서실 3명, 5년 × 시드 4개: 수치는 [QA_MASTER](QA_MASTER.md) 「8.6.21」.
 
 ## 7. 하지 않은 것
 
