@@ -15,13 +15,13 @@
 
 | 리소스 | 버전 | 출처 | 저작권자 | 라이선스 | 상업 이용 | 의무 | 상태 |
 |---|---|---|---|---|---|---|---|
-| TradingView Lightweight Charts™ | 5.0.8 | unpkg CDN (예비 jsDelivr) | TradingView, Inc. | Apache-2.0 | 가능 | LICENSE·NOTICE 보존, NOTICE 고지문과 tradingview.com 링크를 사용자 화면에 표시 | **이행** — 화면 맨 아래, 크레딧, 라이선스 화면 |
+| TradingView Lightweight Charts™ | 5.0.8 | `vendor/lightweight-charts/` (npm 배포 파일 원본) | TradingView, Inc. | Apache-2.0 | 가능 | LICENSE·NOTICE 보존, NOTICE 고지문과 tradingview.com 링크를 사용자 화면에 표시 | **이행** — 화면 맨 아래, 크레딧, 라이선스 화면 |
 | fancy-canvas | 2.1.0 | 차트 배포 파일에 포함 | TradingView, Inc | MIT | 가능 | 저작권·허락 고지 보존 | 이행 |
 | tslib (일부) | 차트 5.0.8에 포함된 부분 | 차트 배포 파일에 포함 | Microsoft Corporation | 0BSD | 가능 | 없음 | 원문 보존 |
 | Lucide | 0.469.0 (도형 대조로 확인) | `js/icons.js`에 92개 도형 수록 | Lucide Contributors · Cole Bemis | ISC · Feather 유래분 MIT | 가능 | 저작권·허락 고지 보존 | 이행 |
-| IBM Plex Mono | **미고정** | Google Fonts | IBM Corp. | OFL-1.1 | 가능 | 글꼴 파일을 함께 배포하면 고지·원문 동봉. 글꼴만 따로 판매 금지 | 원문 보존 · 버전 미고정 |
-| Noto Sans KR | **미고정** | Google Fonts | Adobe | OFL-1.1 | 가능 | 위와 같음 | 원문 보존 · 버전 미고정 |
-| Saira Semi Condensed | **미고정** | Google Fonts | The Saira Project Authors | OFL-1.1 | 가능 | 위와 같음 | 원문 보존 · 버전 미고정 |
+| IBM Plex Mono | v20 (@fontsource/ibm-plex-mono 5.3.0) | `vendor/fonts/` | IBM Corp. | OFL-1.1 | 가능 | 글꼴 파일을 함께 배포하면 고지·원문 동봉. 글꼴만 따로 판매 금지 | 원문 보존 · 버전 고정 |
+| Noto Sans KR | v40 가변 (@fontsource-variable/noto-sans-kr 5.3.1) | `vendor/fonts/` | Adobe | OFL-1.1 | 가능 | 위와 같음 | 원문 보존 · 버전 고정 |
+| Saira Semi Condensed | v15 (@fontsource/saira-semi-condensed 5.3.0) | `vendor/fonts/` | The Saira Project Authors | OFL-1.1 | 가능 | 위와 같음 | 원문 보존 · 버전 고정 |
 
 「상업 이용 가능」은 각 라이선스 원문을 읽고 적은 것이다. 라이선스 해석이 걸린 최종 판단은 출시 전 검토 대상이다.
 
@@ -38,10 +38,8 @@
 
 | 항목 | 문제 | 필요한 조치 |
 |---|---|---|
-| 글꼴 버전 | Google Fonts가 주는 최신본을 받아 쓰므로 버전이 고정되지 않는다 | 앱 패키징 때 글꼴 파일을 내려받아 버전을 고정하고 OFL 원문을 동봉 |
 | 가상 브랜드·기업 이름 | 실제 등록 상표와 겹치는지 **조사하지 않았다** (상품 브랜드 39개, 상장 기업·라이벌·인재 이름) | 출시 국가별 상표 검색, 겹치면 교체 |
 | AI가 만든 코드·그림·문구 | 코드와 그림 대부분을 AI(Claude)가 작성했다. AI 생성물의 저작권 보호 범위는 나라마다 다르고 확정되지 않은 부분이 있다 | 「All rights reserved」 표기와 권리 주장 범위에 대한 법률 검토 |
-| CDN 의존 | 차트·글꼴을 외부 서버에서 받는다. 오프라인에서 차트가 뜨지 않고, 접속 정보가 해당 서비스에 전달된다 | 앱 패키징 때 파일을 앱 안에 포함 |
 | 이용약관 | 없음 | 법률 검토 뒤 작성. 지금은 화면에 넣지 않았다 |
 | 개인정보 처리방침 | 크레딧 창에 사실 안내만 있음 | 스토어 제출용 정식 문서 필요 |
 

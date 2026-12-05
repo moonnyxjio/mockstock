@@ -34,6 +34,8 @@
 | `js/office.js`, `js/office-text.js` | PRIVATE OFFICE: 개인 수행 조직 채용·급여, 명령 8종(실제 구매·경매·부동산·조사 연결), 위임 결재, 월간 보고, 이직·퇴사 |
 | `js/ui-*.js`, `js/icons.js` | 12개 메뉴 화면 |
 
-차트는 TradingView Lightweight Charts(CDN), 아이콘은 Lucide를 사용합니다.
+차트는 TradingView Lightweight Charts, 아이콘은 Lucide를 사용합니다. 차트 라이브러리와 글꼴은 `vendor/`에 들어 있어 인터넷 없이도 동작합니다.
+
+테스트: `npm test` (저장 형식·이전, 오프라인 전제 단위 테스트, 의존성 없음) · `npm run smoke` (외부 접속을 막은 브라우저 스모크 테스트, Playwright 필요: `npm i && npx playwright install chromium`)
 
 문서: [병렬 개발 · 배포 규칙](docs/PARALLEL_DEV.md) · [빌드 기록](docs/BUILDS.md) · [로드맵](docs/ROADMAP.md) · [INNER CIRCLE 1차 · 비서실](docs/inner-circle-1.md) · [외부 라이선스 고지](THIRD_PARTY_NOTICES.md) · [라이선스 관리대장](docs/LICENSE_AUDIT.md) · [명세 목록](docs/MASTER_SPEC.md) · [백로그](docs/BACKLOG.md) · [상용화 준비](docs/COMMERCIAL_RELEASE.md) · [8.5.2 ACADEMY 2차](docs/academy-2-v8.5.2.md) · [V8.5 인재 도감 · 대학 · UI RELEASE 2 일부](docs/academy-v8.5.md) · [V8.4 상권 · 법인 전환](docs/business-world-v8.4.md) · [V8.3 지배구조 · 경영 계약 · 프리셋](docs/governance-v8.3.md) · [V8.2 UI RELEASE 1 · 업종 확대](docs/ui-release-1-v8.2.md) · [디자인 시스템](docs/DESIGN_SYSTEM.md) · [V8.1 BUSINESS WORLD 1차](docs/business-world-v8.1.md) · [V8.0 THE GOOD LIFE 2차](docs/good-life-v8.0.md) · [V7.9 CAPITALISM FIX](docs/capitalism-fix-v7.9.md) · [V7.8 THE MEANING OF WEALTH](docs/meaning-of-wealth-v7.8.md) · [백로그](docs/BACKLOG.md) · [V7.7.1 인재의 값어치](docs/genius-v7.7.1.md) · [V7.7 그룹 결산과 자동경영](docs/autopilot-v7.7.md) · [V7.6 인수합병과 그룹](docs/takeover-v7.6.md) · [V7.5 연구와 특허](docs/inventor-v7.5.md) · [V7.4 인재 시스템](docs/talent-v7.4.md) · [V7.3.1 밸런스 보고](docs/balance-v7.3.1.md) · [역방향 시장 연결 설계](docs/reverse-link-design.md)

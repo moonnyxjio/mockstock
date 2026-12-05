@@ -134,6 +134,11 @@
   try { addEventListener('pagehide', () => UI.save(true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') UI.save(true); }); } catch (e) {}
   UI.setGame = function (G) { S.G = G; S.M = G.M; S.P = G.P; for (const k in LG) delete LG[k]; if (!S.M.assets[S.sym] || !S.M.assets[S.sym].active) S.sym = S.M.stocks.find(s => S.M.assets[s].active); S.v.nw.sel = null; S.v.nw.rsel = null; S.v.pf.rv = null; S.v.pf.dsel = null; };
   UI.load = json => UI.setGame(MM.restore(json));
+  /* 자동 백업: 불러오기에 성공한 저장을 BAK에 한 벌 남긴다. 열 수 없는 저장은 새 게임이 덮어쓰기 전에 RESCUE로 옮겨 둔다 */
+  /* 보관본은 저장 안전 장치(UI.save · 시작 때 복구)가 쓰는 두 칸 그대로다 — 예비 저장(-bak, 10분마다)과 읽지 못한 원본(-unreadable).
+     같은 일을 하는 칸을 따로 더 만들지 않는다: 큰 저장은 사본 하나가 수 MB라 칸이 늘면 브라우저 저장 한도를 넘는다. */
+  UI.BAK = KEY + '-bak'; UI.RESCUE = KEY + '-unreadable';
+  UI.backupRow = () => { let b = null, r = null; try { b = localStorage.getItem(UI.BAK); r = localStorage.getItem(UI.RESCUE); } catch (e) { } if (!b && !r) return ''; const day = raw => { try { return MM.dateOf(JSON.parse(MM.unpack ? MM.unpack(raw) : raw).day); } catch (e) { return '날짜 모름'; } }; return `<div class="t2" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">기기에 남은 보관본:${b ? `<button class="btn" data-act="impBak" data-v="bak">예비 저장 (${day(b)})</button>` : ''}${r ? `<button class="btn" data-act="impBak" data-v="rescue">열지 못한 저장 (${day(r)})</button>` : ''}</div>`; };
 
   /* ── 시간 진행: 하루씩 순서대로 처리하고, 주요 사건이 나오면 멈춘다 */
   UI.advance = function (n) {
