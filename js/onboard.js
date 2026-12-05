@@ -154,9 +154,11 @@
       <div class="t2">${F.big(c.cap)}원으로 시작해 라이벌 8명을 이기는 투자 게임</div>
       <button class="onb-card" data-act="onbStart"><em>${c.en}</em><b>${c.ko}</b><small>AI 열풍이 막 시작됐다. 뉴스를 읽고, 사고, 결과를 확인하라. 가이드가 다섯 단계로 안내하고, 메뉴는 하나씩 열린다.</small><i>${F.big(c.cap)}원 · 매월 ${F.big(c.monthly)}원 · 목표: ${c.goal}</i></button>
       <button class="btn pri onb-go" data-act="onbStart">${ic('play')} 시작하기</button>
+      ${(() => { const Cs = MM.CAMPAIGNS.filter(x => x.k !== 'first' && x.k !== 'free'), nD = Object.keys(MM.DIFF || {}).length;   /* 다른 방식도 첫 투자와 같은 크기의 카드로 — 링크 한 줄이면 첫 투자만 있는 줄 안다 (창립자 지적 2026-12-05) */
+        return `<div class="onb-or"><span>또는</span></div><button class="onb-card alt" data-act="onbMore"><em>MORE WAYS TO PLAY</em><b>다른 방식으로 시작</b><small>시나리오 캠페인 ${Cs.length}종, 목표 없이 마음대로 하는 자유 플레이. 난이도와 시드(같은 세계를 다시 여는 번호)도 직접 고른다.</small><span class="onb-chips">${Cs.map(x => `<span>${esc(x.ko)}</span>`).join('')}<span class="free">자유 플레이</span></span><i>캠페인 ${Cs.length}종 · 자유 플레이 · 난이도 ${nD}단계 · 시드</i></button>
+      <button class="btn onb-go alt" data-act="onbMore">${ic('layers')} 방식 고르기</button>`; })()}
       ${S.G ? `<button class="btn" data-act="nav" data-v="home">${ic('x')} 진행 중인 게임으로 돌아가기</button>` : ''}
       <a class="onb-more" data-act="import">저장 불러오기 — 내보낸 저장이나 기기에 남은 보관본</a>
-      <a class="onb-more" data-act="onbMore">다른 방식으로 시작 — 다른 캠페인 ${MM.CAMPAIGNS.length - 2}종 · 자유 플레이 · 난이도 · 시드</a>
       <span class="t3" style="font-size:11px;max-width:460px;line-height:1.5;text-align:center">등장하는 기업·가격·뉴스는 모두 가상 데이터입니다. 실제 금융시장과 무관하며 투자 조언이 아닙니다.</span></div>`;
   };
 
