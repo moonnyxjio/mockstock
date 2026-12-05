@@ -300,8 +300,12 @@
       c.log.push({ d, sys: 1, t: e.done.by === 'screen' ? `FAMILY OFFICE 화면에서 처리됨 (${e.done.act === 'approve' || e.done.act === 'accept' || e.done.act === 'match' ? '승인' : '거절'})` : '기한이 지나 지나간 일' }); close(G, c, e.done.by === 'screen' ? 'done' : 'missed'); }
   }
   MM.cxIcVars = icVars;
+  /* 저장 호환: 원고 개정으로 대화나 노드가 없어졌으면(manifest retired) 열린 대화를 조용히 닫는다 — 기록 · 관계 · 기억은 남긴다 */
+  function sweep(G) { const x = X(G.P), d = G.M.day, X0 = defs(); for (const c of x.cv.slice()) { const df = X0.by[c.id]; if (df && df.n[c.node]) continue; c.log.push({ d, sys: 1, t: '원고가 바뀌어 닫힌 대화' }); close(G, c, 'retired'); }
+    if (d % 63 === 0) for (const k in x.mk) if (d - x.mk[k] > 504) delete x.mk[k]; }   // 같은 발동 막기 기록은 2년이 지나면 지운다(저장 용량)
+  MM.cxSweep = sweep;
   function daily(G) {
-    const { P, M } = G, x = X(P), L = lvl(P), d = M.day, D = MM.ciState(P);
+    const { P, M } = G, x = X(P), L = lvl(P), d = M.day, D = MM.ciState(P); sweep(G);
     /* 오래 답하지 않은 대화: 한 번 재촉, 그래도 없으면 지나간 대화로 */
     for (const c of x.cv.slice()) {
       if (d - c.last >= EXPIRE_AFTER) { c.log.push({ d, sys: 1, t: '답하지 않고 지나간 대화' }); bump(x, c.key, { grudge: 2, aff: -1 }); close(G, c, 'missed'); continue; }

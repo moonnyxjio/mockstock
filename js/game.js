@@ -20,14 +20,26 @@
     wall:    { kap0: 0.0017, kapBig: 0.005,  attJump: 0.35, rsig: 1.3,  rtier: 3, xpSk: 1.2, xpBase: 0, rxp: 3 },    // 정보 경쟁: 분석 포인트는 많지만 기사에 나오는 순간 기회의 3분의 1이 사라지고 리포트는 거칠다
     sandbox: { kap0: 0.002,  kapBig: 0.005,  attJump: 0.1,  rsig: 1.15, rtier: 3, xpSk: 1,   xpBase: 0, rxp: 3 }
   };
+  /* 엔진 4: 엔진 3 위에 시장 쪽 값만 덮어쓴다(엔진 3 저장은 MM.BAL 그대로 재현). fm 시장 공통 잡음 · sec 업종 잡음 · idio 종목 잡음 배수 · mood 심리 변화 반영 · ev 사건 반영(시장 전체) · secEv 사건 반영(업종)
+     rsig·cons는 리포트 쪽(시장에 영향 없음): cons 리포트의 적정가가 이미 시장이 아는 만큼 현재가 쪽으로 끌려가는 정도(정보 경쟁) */
+  MM.BAL4 = {
+    normal:  { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.9,  cons: 0 },
+    casual:  { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.8,  cons: 0 },
+    hard:    { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.9,  cons: 0 },
+    tycoon:  { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.8,  cons: 0 },
+    realism: { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 1.15, cons: 0.15 },
+    genius:  { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.75, cons: 0 },
+    wall:    { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 1.1,  cons: 0.35 },
+    sandbox: { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.9,  cons: 0 }
+  };
   /* cfg: { seed, camp, diff, cap, monthly, startOff(년), crisis, cond, allOpen } */
   MM.buildOpt = function (cfg, ov) {
     const camp = MM.CAMPAIGNS.find(c => c.k === cfg.camp) || MM.CAMPAIGNS[0], df = MM.DIFF[cfg.diff] || MM.DIFF.normal, free = camp.k === 'free', pth = free && MM.PATHS.find(p => p.k === cfg.path);
     return { start: MM.HIST + (free && cfg.diff === 'sandbox' ? clamp(Math.round(cfg.startOff || 0), 0, 8) * 252 : 0), cap: free ? (cfg.diff === 'sandbox' && cfg.cap > 0 ? cfg.cap : (pth && pth.cap && pth.cap[cfg.diff]) || df.cap) : camp.cap, monthly: free ? (cfg.diff === 'sandbox' && cfg.monthly >= 0 ? cfg.monthly : 3e5) : camp.monthly,
-      eng: cfg.eng || 1, bal: MM.BAL[cfg.diff] || MM.BAL.normal, ov: ov || null, fee: df.fee, crisis: free ? (cfg.diff === 'sandbox' && cfg.crisis ? cfg.crisis : df.crisis) : (camp.scen && camp.scen.crisis) || df.crisis, bankr: df.bankr || (cfg.diff === 'hard' ? 1.6 : 1), scen: free ? (cfg.diff === 'sandbox' && PRESET[cfg.cond]) || null : camp.scen || null };
+      eng: cfg.eng || 1, bal: (cfg.eng || 1) >= 4 ? Object.assign({}, MM.BAL[cfg.diff] || MM.BAL.normal, MM.BAL4[cfg.diff] || MM.BAL4.normal) : MM.BAL[cfg.diff] || MM.BAL.normal, ov: ov || null, fee: df.fee, crisis: free ? (cfg.diff === 'sandbox' && cfg.crisis ? cfg.crisis : df.crisis) : (camp.scen && camp.scen.crisis) || df.crisis, bankr: df.bankr || (cfg.diff === 'hard' ? 1.6 : 1), scen: free ? (cfg.diff === 'sandbox' && PRESET[cfg.cond]) || null : camp.scen || null };
   };
   MM.newGame = function (cfg) {
-    cfg = Object.assign({ eng: 3 }, cfg);                       // 새 게임은 엔진 3(엔진 2 + 엔진 3 밸런스: 평소 잡음 축소·사건일 반응 강화·회복장·난이도 곡선). 저장된 게임은 만든 엔진 그대로 복원
+    cfg = Object.assign({ eng: 4 }, cfg);                       // 새 게임은 엔진 4(엔진 3 + 업종 사건 축소·종목 잡음 축소·정보 경쟁, MM.BAL4). 저장된 게임은 만든 엔진 그대로 복원
     const opt = MM.buildOpt(cfg), M = MM.createMarket(cfg.seed, opt), camp = MM.CAMPAIGNS.find(c => c.k === cfg.camp) || MM.CAMPAIGNS[0], df = MM.DIFF[cfg.diff] || MM.DIFF.normal;
     const P = Object.assign(MM.newLedger(M, opt.cap), { tid: 0, cfg: Object.assign({ hint: df.hint > 0, pause: { brk: true, hold: true, report: true }, speed: 2 }, cfg), monthly: opt.monthly, feeMul: opt.fee, ban: camp.ban || null,
       xp: 0, lv: 1, sp: 0, sk: {}, ap: df.ap, reports: [], rid: 0, calls: {}, st: { rep: 0, hit: 0, miss: 0, rev: {}, autoM: 0 }, ach: {}, alerts: [], journal: [], result: null,
@@ -121,7 +133,7 @@
     const live = M.evs.filter(e => e.st === 'sign'), evDef = e => MM.EVENTS.find(x => x.k === e.k), lv = p => (p >= 0.66 ? '높음' : p >= 0.4 ? '중간' : '낮음'), est = p => clamp(p + R.n() * 0.13 * q, 0.05, 0.95);
     let title = def.ko + ' — ' + (sec ? MM.SECTORS[sec].ko : a.ko), conf = Math.round((1 - 0.35 * q) * 100);
     if (kind === 'analyst') {
-      const tier = M.v3 ? MM.researchTier(G, sym) : null, sig = (tier ? tier.sig : 0.16) * q * (MM.has(P, 'val', 14) ? 0.55 : 1), fair = MM._fairOf(M, co) * Math.exp(tier ? clamp(1.5 * (co.g - co.gHat), -0.2, 0.2) : clamp(3 * (co.g - co.gHat), -0.35, 0.35)), mid = fair * Math.exp(sig * R.n()), up = mid / a.last - 1;
+      const tier = M.v3 ? MM.researchTier(G, sym) : null, sig = (tier ? tier.sig : 0.16) * q * (MM.has(P, 'val', 14) ? 0.55 : 1), fair = MM._fairOf(M, co) * Math.exp(tier ? clamp(1.5 * (co.g - co.gHat), -0.2, 0.2) : clamp(3 * (co.g - co.gHat), -0.35, 0.35)), cons = (tier && M.opt.bal && M.opt.bal.cons) || 0, mid = Math.pow(fair, 1 - cons) * Math.pow(a.last, cons) * Math.exp(sig * R.n()), up = mid / a.last - 1;
       L.push(['적정 주가 범위', won(mid * Math.exp(-sig)) + ' ~ ' + won(mid * Math.exp(sig)) + '원', up > 0.15 ? 'up' : up < -0.15 ? 'dn' : ''], ['현재가 대비(중간값)', pct(up), up > 0 ? 'up' : 'dn'], ['투자 의견', up > 0.15 ? '매수' : up < -0.15 ? '매도' : '중립', ''], ...(tier ? [['추정 정밀도', `${tier.n}차 조사 — 범위 ±${Math.round(sig * 100)}%${tier.n < tier.max ? ' · 한 분기 안에 다시 조사하면 좁아집니다' : ''}`, '']] : []),
         ['성장률 판단', co.g - co.gHat < -0.05 ? '컨센서스보다 낮게 추정' : co.g - co.gHat > 0.04 ? '컨센서스보다 높게 추정' : '컨센서스와 비슷', ''], ['추정 오차', '±' + (sig * 100).toFixed(0) + '%', '']); conf = Math.round((1 - sig * 2) * 100);
     } else if (kind === 'moat') {

@@ -120,15 +120,16 @@ test('공식 원고 사건 E041의 답장 뒤에 이어지는 대화', () => {
 
 /* ───────── 공식 VOL.01 (GPT, CONV_GRAPH_SPEC) 통합 ───────── */
 const OFF = require('../docs/content/conv-vol01-manifest.json');
-test('공식 VOL.01: 78개 모두 활성 (보류 해제 14개는 기록에 남음), 원고 블록 78개', () => {
-  const X = MM.cxDefs(), off = X.list.filter(d => d.src === 'official');
-  assert.strictEqual(off.length, 78); assert.deepStrictEqual(OFF.blocked, {}); assert.strictEqual(OFF.unblocked.ids.length, 14); assert.strictEqual(Object.keys(MM.cxInactive()).length, 0);
+test('공식 원고: VOL.01 78개 모두 활성(보류 해제 14개 기록) · 모든 권의 활성/비활성이 원고 상태 기록(CONV_STATUS)과 같다', () => {
+  const X = MM.cxDefs(), ST = require('../docs/content/CONV_STATUS.json');
+  assert.strictEqual(X.list.filter(d => d.pack === 'official-vol01').length, 78); assert.deepStrictEqual(OFF.blocked, {}); assert.strictEqual(OFF.unblocked.ids.length, 14);
+  for (const v of ST.vols) for (const [id, st] of Object.entries(v.state)) assert.strictEqual(st === 'active', !!X.by[id], `${id} 상태 ${st}`);
   const src = fs.readFileSync(path.join(ROOT, 'docs/content/conv-vol01.md'), 'utf8'); assert.strictEqual((src.match(/```json/g) || []).length, 78);
 });
-test('공식 VOL.01: 78개 대화의 모든 길(분기 전부)을 실제 게임 엔진에서 끝까지 — 3번 답장 · 빈 값 없음 · 화자 실재', () => {
+test('공식 VOL.01: 78개 대화의 모든 길(분기 전부)을 실제 게임 엔진에서 끝까지 — 3번 답장 · 빈 값 없음 · 화자 실재 (다른 권은 conv-build가 시험)', () => {
   const G = game(7); MM.flow(G.P, G.M, 8e12); const O = MM.ofState(G), m = Math.floor((G.M.day - O.d0) / 21); MM.ofHire(G, `${m}-chief-0`);
   const x = MM.cxState(G.P), V = { w: 2, l: 1, won: 1 }; let paths = 0, lines = 0;
-  for (const d of MM.cxDefs().list.filter(z => z.src === 'official')) {
+  for (const d of MM.cxDefs().list.filter(z => z.pack === 'official-vol01')) {
     const p = MM.cxPerson(G, d.who); assert.ok(p, d.id + ' 화자 없음 ' + d.who);
     const play = route => { x.cv = []; delete x.used[d.id];
       if (d.need && d.need.tag) { (x.tags[p.key] = x.tags[p.key] || {})[d.need.tag] = { d: G.M.day - (d.need.ago || 0) - 1, n: 1 }; }
@@ -204,5 +205,13 @@ test('확장 등록부: 모르는 화자 · 발동은 자동 비활성 → 다�
 });
 test('원고 자동 통합: conv-build.cjs --check — 생성 팩 · 색인 · index.html이 원고와 같고 모든 길 통과', () => {
   const r = require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools/content/conv-build.cjs'), '--check'], { encoding: 'utf8' });
-  assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.ok(/시험한 길 624/.test(r.stdout), r.stdout);
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.ok(/오류 0/.test(r.stdout) && +(/시험한 길 (\d+)/.exec(r.stdout) || [0, 0])[1] >= 624, r.stdout);
+});
+test('저장 호환: 원고 개정으로 열린 대화의 원고 · 노드가 사라지면 오류 없이 「원고가 바뀌어 닫힌 대화」로 닫히고 기록 · 관계는 남는다', () => {
+  const G = game(7), c = MM.cxOpen(G, 'TMP-C-MOMO-01', {}); MM.cxReply(G, c.iid, 0); const rel = MM.cxRel(G, 'rv:momo');
+  const s = JSON.parse(MM.serialize(G)); s.player.dlg.x.cv.find(z => z.iid === c.iid).id = 'MM-KO-C9999'; const R = MM.restore(JSON.stringify(s));
+  assert.strictEqual(MM.cxOptions(R, c.iid).length, 0); MM.advance(R); const h = MM.cxState(R.P).hist.find(z => z.iid === c.iid);
+  assert.ok(h && h.st === 'retired' && /원고가 바뀌어/.test(h.log[h.log.length - 1].t)); assert.strictEqual(JSON.stringify(MM.cxRel(R, 'rv:momo')), JSON.stringify(rel)); assert.strictEqual((R.P.dlgErr || []).length, 0);
+  const s2 = JSON.parse(MM.serialize(G)); s2.player.dlg.x.cv.find(z => z.iid === c.iid).node = 'zz'; const R2 = MM.restore(JSON.stringify(s2)); MM.advance(R2);
+  assert.strictEqual(MM.cxState(R2.P).hist.find(z => z.iid === c.iid).st, 'retired');
 });
