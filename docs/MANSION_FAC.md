@@ -32,7 +32,7 @@ P.lx.fac = {
 | 이름 | 내용 |
 |---|---|
 | `MM.FAC_SLOTS` | 집 등급(LIFE `MM.LX_HOMES` 키)별 슬롯 수: town 1 · villa 2 · pent 2 · mansion 6 · abroad 6 · castle 9 · island 12 |
-| `MM.FAC_TYPES` | 시설 8종: library · lab · gallery · vault · garage · hall · garden · guest. 각 항목 `ko, cost, up, staff, days, sat, cats, cap, save, fx, d` |
+| `MM.FAC_TYPES` | 시설 8종 (8.6.5: 연구실 경험치 15 → 6/단계, 플레이어 레벨이 높을수록 감소): library · lab · gallery · vault · garage · hall · garden · guest. 각 항목 `ko, cost, up, staff, days, sat, cats, cap, save, fx, d` |
 | `MM.FAC_SOON` | 아직 없는 시설(극장, 수영장, 체육시설, 영빈관, 경호시설, 전용기·헬기 시설)과 필요한 선행 시스템 |
 
 ## 함수

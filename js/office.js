@@ -167,8 +167,8 @@
 
   /* 비서실 등급 — 자산이 아니라 실제 인력 · 위임 · 업무 규모로 정한다. 5단계부터는 패밀리오피스(개발 예정) */
   MM.ofLevel = function (G) { const O = st(G), n = O.staff.length, ch = !!chief(O), wm = O.staff.some(s => s.role === 'wm'), cost = O.staff.reduce((t, s) => t + s.pay, 0), done = O.cmds.filter(c => c.st === 'done').length;
-    const lv = n >= 6 && ch && wm && done >= 20 && O.rules.auto > 0 ? 4 : n >= 4 && ch && wm ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0;
-    const L = ['비서실 없음', '개인 비서', '소규모 수행팀', '비서실 · 자산관리팀', '전속 수행 조직'], NX = ['직원 1명 고용', '직원 2명 이상', '비서실장 + 자산관리인 + 4명 이상', '6명 이상 · 완료 명령 20건 · 자동 결재 한도 설정', '패밀리오피스 (개발 예정)'];
+    const lv0 = n >= 6 && ch && wm && done >= 20 && O.rules.auto > 0 ? 4 : n >= 4 && ch && wm ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0, lv = G.P.fo && G.P.fo.on ? 5 : lv0;   /* 4차: 패밀리오피스를 세우면 LV 5 (js/family.js) */
+    const L = ['비서실 없음', '개인 비서', '소규모 수행팀', '비서실 · 자산관리팀', '전속 수행 조직', '패밀리오피스'], NX = ['직원 1명 고용', '직원 2명 이상', '비서실장 + 자산관리인 + 4명 이상', '6명 이상 · 완료 명령 20건 · 자동 결재 한도 설정', '패밀리오피스 설립 (PRIVATE OFFICE › FAMILY OFFICE)', '— 최고 단계'];
     return { lv, ko: L[lv], next: NX[lv], cost, done, n }; };
   MM.ofView = function (G) { const O = st(G); return { O, lv: MM.ofLevel(G), ch: chief(O), load: s => loadOf(O, s), cap: s => capOf(O, s), cost: O.staff.reduce((t, s) => t + s.pay, 0) / 12 }; };
 
