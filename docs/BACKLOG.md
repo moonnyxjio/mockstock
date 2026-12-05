@@ -20,6 +20,10 @@
 | — | NPC 대사집 VOL.06 — THE MAD BILLIONAIRES | 원고 수령 대기. 받으면 `docs/content/`의 기존 5권 옆에 저장하고 통합 인덱스를 갱신한다 | `docs/content/` |
 | 7 | 기록 동기화 | 진행 | 빌드마다 CHANGELOG · ROADMAP · BUILDS · Airtable |
 
+## 창립자 결정 대기 (2026-12-05 BUSINESS 사업 경로)
+
+- 소자본 점포 업종(푸드트럭 · 무인 매장 · 노점 등 2,000~5,000만원대) 추가 여부 — 지금은 가장 싼 가게 8,000만원, 시작 자금 1,000만원이라 「돈 없을 때 가게부터」가 바로 되지 않는다 ([business-path-ui](business-path-ui.md))
+
 ## 이전 지시의 남은 것 (NEXT DEVELOPMENT DIRECTIVE)
 
 지시 P0~P5 중 P0(통합) · P4(병렬 규칙) · P5(기록) · P1 일부(ACADEMY 2차)를 끝냈다. 아래는 승인됐지만 아직 시작하지 않은 것과 정확한 시작 위치다.
