@@ -2,6 +2,8 @@
 
 로드맵 재편(THE MEANING OF WEALTH)으로 순서가 뒤로 간 작업. 삭제하지 않고 여기 둔다.
 
+버전별 배치(V8.5~V10.0, UI RELEASE 1~6, TECH T1~T6): [ROADMAP](ROADMAP.md) · 원문: [MASTER PLAN V3.0 PART II](specs/commercial-release-master-plan.md) (21~44장). 아래 항목은 ROADMAP의 대상 버전으로 옮겨 가도 여기서 지우지 않는다.
+
 ## 진행 순서 (LIVING CAPITALISM 명세 기준)
 
 | 릴리스 | 내용 | 상태 |
