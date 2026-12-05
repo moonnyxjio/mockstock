@@ -292,3 +292,4 @@ main > .vw { animation: vin .22s ease-out; } @keyframes vin { from { opacity: 0;
 .tb.sbp { width: 100%; font-size: 11.5px; } .tb.sbp td, .tb.sbp th { padding: 4px 6px; white-space: nowrap; }
 .tb.sbp td:first-child { white-space: normal; color: var(--t2); } .tb.sbp .sbp-b { background: rgba(143, 123, 255, .08); font-weight: 600; }
 .sb-warn.soft { border-color: rgba(242, 184, 75, .5); background: rgba(242, 184, 75, .07); }
+
