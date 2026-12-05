@@ -27,7 +27,8 @@
   function st(G) {
     const P = G.P;
     if (!P.appt) P.appt = { v: 1, d0: G.M.day, seq: 0, items: [], hist: [], rec: {}, cool: {}, fu: [], seen: { ir: {}, forum: -1 }, led: [], paid: 0, stat: { done: 0, miss: 0, cancel: 0, forum: 0, proxy: 0 }, cfg: { autoProxy: 0 }, relx: {} };
-    return P.appt;
+    const A = P.appt; if (!A.cfg.stop) A.cfg.stop = 'must'; if (!A.cfg.sec) A.cfg.sec = { events: 'ask', people: 'ask', resched: 0 }; if (!A.intros) A.intros = {};   // 2차(8.6.21): 멈춤 수준 · 비서 위임 · 소개
+    return A;
   }
   MM.apState = st;
   const recOf = (A, key) => A.rec[key] || (A.rec[key] = { n: 0, last: -1, decl: 0, ref: 0, miss: 0, moves: 0, kept: 0, broke: 0, prom: null });
@@ -75,30 +76,33 @@
     const nwOf = r => (MM.rivalNW ? MM.rivalNW(M, r) : 0), rank = 1 + M.rivals.filter(r => nwOf(r) > w.total).length;
     const v = { nw: w.total, fin: w.fin, bizV, nco: mine.length, nlisted: mine.filter(c => c.listed).length, mks: new Set(mine.map(c => c.mk)), stores: !!(P.sb && P.sb.brands && P.sb.brands.length), acad: P.ac ? clamp(P.ac.rep || 0, 0, 100) : 0, rank,
       duelW: (P.st && P.st.duelW) || 0, years: Math.max(0, (M.day - (P.startDay || 0)) / 252), met: Object.keys(A.rec).filter(k => A.rec[k].n > 0).length };
+    const nav = P.eq && P.eq.length ? P.eq[P.eq.length - 1].nav : 1000, myRet = nav / 1000 - 1, rkRet = 1 + M.rivals.filter(r => r.nav.length && r.nav[r.nav.length - 1] / 1000 - 1 > myRet).length;
+    v.ret = myRet; v.rkRet = rkRet; v.perf = (P.eq || []).length < 63 ? 35 : clamp(100 - (rkRet - 1) * 11 + (myRet > 0 ? 5 : -10), 0, 100);   // 투자 실적: 시작 뒤 수익률 순위(라이벌 8명과 비교). 석 달이 안 되면 판단 보류(35)
+    v.expert = clamp((P.lv || 1) * 3 + Math.max(0, ...Object.values(P.sk || {})) * 4 + (P.ac ? Math.min(20, (P.ac.papers || 0) / 3) : 0), 0, 100);   // 전문성 대용치: 레벨 · 가장 높은 능력치 · 대학 논문
     v.rep = clamp(45 + (rank === 1 ? 20 : rank <= 3 ? 10 : 0) + Math.min(15, v.duelW * 3) + Math.min(10, v.years * 2) - 8 * A.stat.miss - 3 * A.stat.cancel, 0, 100);
     BC.G = G; BC.d = M.day; BC.v = v; return v;
   }
   /* 사회적 지위(초청 명단에 오르는 정도). 평판 엔진(THE POWER GAME W1)이 생기면 rep 항을 그쪽 값으로 바꾼다 */
-  MM.apStanding = function (G) { const B = basis(G), v = rnd(clamp(0.3 * sc(B.nw) + 0.2 * sc(B.bizV) + 0.15 * sc(B.fin) + 0.1 * B.acad + 0.25 * B.rep, 0, 100)), L = [[85, '최상위 VIP'], [65, 'VIP'], [45, '초청 명단'], [25, '알려진 투자자'], [0, '무명']].find(x => v >= x[0]);
-    return { v, ko: L[1], parts: { nw: rnd(sc(B.nw)), biz: rnd(sc(B.bizV)), fin: rnd(sc(B.fin)), acad: rnd(B.acad), rep: rnd(B.rep) }, rank: B.rank }; };
+  MM.apStanding = function (G) { const B = basis(G), v = rnd(clamp(0.22 * sc(B.nw) + 0.15 * sc(B.bizV) + 0.1 * sc(B.fin) + 0.08 * B.acad + 0.2 * B.rep + 0.15 * B.perf + 0.1 * B.expert, 0, 100)), L = [[85, '최상위 VIP'], [65, 'VIP'], [45, '초청 명단'], [25, '알려진 투자자'], [0, '무명']].find(x => v >= x[0]);
+    return { v, ko: L[1], parts: { nw: rnd(sc(B.nw)), biz: rnd(sc(B.bizV)), fin: rnd(sc(B.fin)), acad: rnd(B.acad), rep: rnd(B.rep), perf: rnd(B.perf), expert: rnd(B.expert) }, rank: B.rank, rkRet: B.rkRet }; };
 
   /* ═════════ 4. VIP 접근 판정 ═════════ 성격마다 무엇을 보는지가 다르다 (합 1) */
   const PERS = {
-    value: { w: { nw: 0.05, biz: 0.1, fin: 0.1, ind: 0.05, acad: 0.1, rep: 0.2, net: 0.1, trust: 0.2, stake: 0.1 }, tone: 'formal', lavish: -1 },
-    growth: { w: { nw: 0.1, biz: 0.25, fin: 0.05, ind: 0.2, acad: 0.05, rep: 0.05, net: 0.1, trust: 0.1, stake: 0.1 }, tone: 'frank', lavish: 1 },
-    momo: { w: { nw: 0.2, biz: 0.05, fin: 0.2, ind: 0.05, acad: 0, rep: 0.1, net: 0.05, trust: 0.1, stake: 0.25 }, tone: 'tease', lavish: 1 },
-    income: { w: { nw: 0.05, biz: 0.1, fin: 0.15, ind: 0.05, acad: 0.05, rep: 0.2, net: 0.15, trust: 0.2, stake: 0.05 }, tone: 'formal', lavish: 0 },
-    macro: { w: { nw: 0.05, biz: 0.1, fin: 0.15, ind: 0.1, acad: 0.3, rep: 0.1, net: 0.05, trust: 0.1, stake: 0.05 }, tone: 'formal', lavish: 0 },
-    cmdty: { w: { nw: 0.1, biz: 0.2, fin: 0.05, ind: 0.25, acad: 0, rep: 0.1, net: 0.1, trust: 0.1, stake: 0.1 }, tone: 'frank', lavish: 1 },
-    risk: { w: { nw: 0.05, biz: 0.05, fin: 0.15, ind: 0.05, acad: 0.1, rep: 0.25, net: 0.05, trust: 0.25, stake: 0.05 }, tone: 'formal', lavish: -1 },
-    contra: { w: { nw: 0.05, biz: 0.1, fin: 0.1, ind: 0.05, acad: 0.1, rep: 0.05, net: 0.1, trust: 0.15, stake: 0.3 }, tone: 'frank', lavish: -1 }
+    value: { w: { perf: 0.2, rep: 0.15, trust: 0.2, intro: 0.1, stake: 0.1, net: 0.05, expert: 0.05, fin: 0.05, biz: 0.05, acad: 0.05 }, tone: 'formal', lavish: -1 },
+    growth: { w: { biz: 0.25, ind: 0.15, expert: 0.15, perf: 0.1, stake: 0.1, trust: 0.1, intro: 0.05, nw: 0.05, net: 0.05 }, tone: 'frank', lavish: 1 },
+    momo: { w: { perf: 0.35, stake: 0.2, fin: 0.1, nw: 0.1, trust: 0.1, rep: 0.05, intro: 0.05, net: 0.05 }, tone: 'tease', lavish: 1 },
+    income: { w: { rep: 0.2, trust: 0.2, net: 0.15, perf: 0.15, fin: 0.1, intro: 0.1, biz: 0.05, stake: 0.05 }, tone: 'formal', lavish: 0 },
+    macro: { w: { acad: 0.25, expert: 0.2, perf: 0.1, rep: 0.1, trust: 0.1, fin: 0.1, intro: 0.05, stake: 0.05, ind: 0.05 }, tone: 'formal', lavish: 0 },
+    cmdty: { w: { ind: 0.25, biz: 0.2, stake: 0.1, perf: 0.1, trust: 0.1, rep: 0.05, nw: 0.05, net: 0.05, intro: 0.05, expert: 0.05 }, tone: 'frank', lavish: 1 },
+    risk: { w: { rep: 0.2, trust: 0.2, perf: 0.2, fin: 0.1, intro: 0.1, acad: 0.05, expert: 0.05, net: 0.05, stake: 0.05 }, tone: 'formal', lavish: -1 },
+    contra: { w: { stake: 0.3, trust: 0.15, perf: 0.15, intro: 0.1, net: 0.05, biz: 0.05, fin: 0.05, acad: 0.05, expert: 0.05, rep: 0.05 }, tone: 'frank', lavish: -1 }
   };
   const GOALW = {   // 인재: 그 사람의 목표가 무엇을 보는지를 정한다
-    wealth: { nw: 0.35, biz: 0.2, fin: 0.1, rep: 0.1, trust: 0.15, net: 0.1 }, mastery: { acad: 0.4, ind: 0.15, biz: 0.15, rep: 0.1, trust: 0.1, net: 0.1 },
-    founder: { biz: 0.3, ind: 0.2, fin: 0.2, trust: 0.15, rep: 0.1, net: 0.05 }, stability: { rep: 0.3, trust: 0.25, biz: 0.2, net: 0.15, nw: 0.1 }, fame: { rep: 0.3, nw: 0.2, biz: 0.2, acad: 0.1, ind: 0.1, trust: 0.1 }
+    wealth: { nw: 0.3, biz: 0.2, perf: 0.15, trust: 0.15, rep: 0.1, net: 0.05, intro: 0.05 }, mastery: { acad: 0.3, expert: 0.25, ind: 0.1, biz: 0.1, rep: 0.1, trust: 0.1, intro: 0.05 },
+    founder: { biz: 0.25, ind: 0.15, expert: 0.15, fin: 0.15, trust: 0.15, rep: 0.1, intro: 0.05 }, stability: { rep: 0.3, trust: 0.25, biz: 0.2, net: 0.1, nw: 0.1, intro: 0.05 }, fame: { rep: 0.3, biz: 0.2, nw: 0.15, acad: 0.1, ind: 0.1, trust: 0.1, perf: 0.05 }
   };
   MM.AP_PERS = PERS;
-  const FKEYS = ['nw', 'biz', 'fin', 'ind', 'acad', 'rep', 'net', 'trust', 'stake'];
+  const FKEYS = ['perf', 'expert', 'nw', 'biz', 'fin', 'ind', 'acad', 'rep', 'net', 'intro', 'trust', 'stake'];
   function stake(G, p, B) {
     const { P, M } = G;
     if (p.src === 'rival') { const r = M.rivals.find(x => x.k === p.rk), shared = Object.keys(P.pos || {}).filter(s => r.pos[s]).length, comp = p.owns.some(c => B.mks.has(c.mk)), rk = 1 + M.rivals.filter(x => x !== r && MM.rivalNW(M, x) > p.nw).length + (B.nw > p.nw ? 1 : 0);
@@ -124,11 +128,14 @@
     s.biz = sc(B.bizV); s.fin = sc(B.fin); s.ind = clamp(B.nco * 18 + B.nlisted * 14 + (B.stores ? 10 : 0), 0, 100); s.acad = B.acad; s.rep = B.rep;
     s.net = clamp((rec.n || 0) * 14 + B.met * 5 + A.stat.forum * 4, 0, 100);
     s.trust = clamp(45 + rel.aff + rel.trust + rel.resp * 0.5 - rel.grudge * 1.5 + (rec.kept || 0) * 4 - (rec.broke || 0) * 8, 0, 100);
-    s.stake = stake(G, p, B);
+    s.stake = stake(G, p, B); s.perf = B.perf; s.expert = B.expert;
+    /* 소개: 내가 이미 만나서 사이가 괜찮은 다른 사람 수 + 누군가 이 사람에게 내 이야기를 해 뒀는가 */
+    let friends = 0; for (const k in A.rec) { if (k === key || !(A.rec[k].n > 0)) continue; const r2 = relGet(G, k); if (r2.aff + r2.trust >= 8) friends++; } const told = A.intros[key] && A.intros[key].until > G.M.day;
+    s.intro = clamp(friends * 35 + (told ? 40 : 0), 0, 100);
     const W = p.src === 'rival' ? (PERS[p.rk] || PERS.value).w : GOALW[p.t.goal] || GOALW.stability; let score = 0; for (const k of FKEYS) score += (W[k] || 0) * s[k];
     const pv = quirk(G, p, B, rec), pb = by ? protocol(by) : 0, total = score + pv + pb;
     let weak = null, gap = -1; for (const k of FKEYS) { const g = (W[k] || 0) * (100 - s[k]); if (g > gap) { gap = g; weak = k; } } if (pv <= -8) weak = 'pers';
-    return { p, type, score: total, need: Ty.need, prob: 1 / (1 + Math.exp(-(total - Ty.need) / 7)), parts: FKEYS.map(k => ({ k, v: rnd(s[k]), w: W[k] || 0 })), pers: pv, proto: pb, weak };
+    return { p, type, score: total, need: Ty.need, prob: 1 / (1 + Math.exp(-(total - Ty.need) / 7)), parts: FKEYS.map(k => ({ k, v: rnd(s[k]), w: W[k] || 0 })), pers: pv, proto: pb, weak, told: told ? A.intros[key].by : null };
   }
   MM.apAccess = access;
 
@@ -156,6 +163,10 @@
   };
 
   /* ═════════ 6. 일정 충돌 ═════════ */
+  /* 중요도: 2 = 협상 · 인수 · 내기 · 영입 · 추월당한 라이벌의 요청, 1 = 그 밖의 사람 만남, 0 = 행사(대리가 되는 자리) */
+  const impOf = it => (!TY(it.type).person ? 0 : it.type === 'biz' || it.type === 'ma' || ['bet', 'recruit', 'ma'].includes(it.purpose) || it.whyK === 'rank_lost' ? 2 : 1);
+  const stopFor = (A, it) => (A.cfg.stop === 'all' ? true : A.cfg.stop === 'important' ? impOf(it) >= 2 : A.cfg.stop === 'must' ? impOf(it) >= 1 : false);
+  MM.apImp = impOf;
   const span = it => { const o = []; for (let i = 0; i < (TY(it.type).len || 1); i++) o.push(it.slot + i); return o; };
   function conflicts(G, day, slot, type, exceptId) { const want = span({ type, slot }); return st(G).items.filter(i => i.id !== exceptId && !i.proxy && (i.st === 'set' || i.st === 'due') && i.day === day && span(i).some(x => want.includes(x))); }
   MM.apConflicts = conflicts;
@@ -188,7 +199,7 @@
     const a = access(G, p.key, it.type, s), u = u01(G.M.seed, 'apA', it.id);
     if (u >= a.prob) { rec.ref++; A.cool[p.key] = d + COOL; close(G, it, 'refused', fillT(T().refuse[a.weak] || T().refuse.stake, nm)); it.why = a.weak; ev(G, 'ap.refused', it, { why: a.weak }); out.push({ t: 'warn', k: 'appt', m: it.log[it.log.length - 1].m }); return; }
     /* 수락 — 다만 상대도 일정이 있다: 다섯 번에 한 번은 다른 날을 부른다 */
-    if (u01(G.M.seed, 'apC', it.id) < 0.2) { it.st = 'counter'; it.day2 = it.day + 1 + (h32(G.M.seed, 'apD', it.id) % 5); it.until = d + 5; log(G, it, `${p.name}: ${MM.dateOf(it.day2)}이라면 가능하다고 함`); ev(G, 'ap.counter', it, { day2: it.day2, act: ['accept', 'decline'] }); out.push({ t: 'warn', k: 'appt', pause: 1, m: `${p.name}이(가) ${TY(it.type).ko} 날짜를 ${MM.dateOf(it.day2)}(으)로 바꾸자고 합니다` }); return; }
+    if (u01(G.M.seed, 'apC', it.id) < 0.2) { it.st = 'counter'; it.day2 = it.day + 1 + (h32(G.M.seed, 'apD', it.id) % 5); it.until = d + 5; log(G, it, `${p.name}: ${MM.dateOf(it.day2)}이라면 가능하다고 함`); ev(G, 'ap.counter', it, { day2: it.day2, act: ['accept', 'decline'] }); out.push({ t: 'warn', k: 'appt', pause: stopFor(A, it) ? 1 : 0, m: `${p.name}이(가) ${TY(it.type).ko} 날짜를 ${MM.dateOf(it.day2)}(으)로 바꾸자고 합니다` }); return; }
     confirm(G, it, s, out);
   }
   function confirm(G, it, s, out) {
@@ -204,8 +215,20 @@
     const it = make(G, Object.assign({ src: 'npc', st: 'req', day, slot, place: 'out', until: day - 1, purpose: o.purpose || 'social' }, o)); const s = coordinator(G); if (s) { it.by = s.id; it.prep = prepOf(s); }
     log(G, it, `${o.who.name}${o.who.src === 'org' ? '에서 초청' : '이(가) 먼저 청함'} — ${MM.dateOf(day)} ${T().slots[slot]}${o.why ? ' · ' + o.why : ''}`);
     ev(G, 'ap.req', it, { why: o.whyK || '', act: ['accept', 'decline'] });
-    out.push({ t: 'gold', k: 'appt', pause: o.imp ? 1 : 0, m: `${o.who.name}: ${Ty.ko} ${o.who.src === 'org' ? '초청' : '요청'} — ${MM.dateOf(day)} ${T().slots[slot]} (PRIVATE OFFICE › APPOINTMENTS)` });
+    out.push({ t: 'gold', k: 'appt', pause: A.cfg.stop === 'all' || (o.imp && A.cfg.stop !== 'none') ? 1 : 0, m: `${o.who.name}: ${Ty.ko} ${o.who.src === 'org' ? '초청' : '요청'} — ${MM.dateOf(day)} ${T().slots[slot]} (PRIVATE OFFICE › APPOINTMENTS)` });
     return it;
+  }
+
+  /* 비서 위임: 받은 요청을 비서가 정책대로 처리한다. 조율을 맡은 비서가 있어야 하고(업무 한도 안), 능력이 낮으면 놓친다.
+     협상 · 인수 · 내기 · 영입처럼 중요한 자리(중요도 2)는 언제나 회장에게 남긴다 */
+  function secHandle(G, it, out) {
+    const A = st(G), C = A.cfg.sec, s = it.by ? staffById(G, it.by) : null; it.secSeen = 1; if (!s) return; const org = it.who.src === 'org', pol = org ? C.events : C.people; if (pol === 'ask') return;
+    if (u01(G.M.seed, 'apSec', it.id) < slipP(G, s)) { log(G, it, `${s.name}이(가) 이 요청을 챙기지 못함 — 직접 답해야 합니다`); return; }
+    if (org) { if (pol === 'decline') { MM.apAnswer(G, it.id, 'decline'); out.push({ t: 'ok', k: 'appt', m: `${s.name}: ${it.who.name} ${TY(it.type).ko} 초청을 사양했습니다 (위임)` }); return; }
+      const px = staff(G).filter(x => x.id !== s.id || staff(G).length === 1).sort((a, b) => (it.type === 'ir' ? (b.role === 'wm') - (a.role === 'wm') : 0) || b.sk - a.sk)[0]; if (!px) return; const r = MM.apDelegate(G, it.id, px.id); if (r.ok) out.push({ t: 'ok', k: 'appt', m: `${s.name}: ${it.who.name} ${TY(it.type).ko}에 ${px.name}을(를) 보냅니다 (위임)` }); return; }
+    if (impOf(it) >= 2) return; const rec = A.rec[it.who.key] || {}; if (pol === 'known' && !(rec.n > 0)) return;
+    const free = nextFree(G, it.day, it.slot, it.type, it.id), r = free === it.day ? MM.apAnswer(G, it.id, 'accept') : MM.apAnswer(G, it.id, 'move', { day: free });
+    out.push({ t: r.ok ? 'ok' : 'warn', k: 'appt', m: `${s.name}: ${r.msg} (위임)` });
   }
 
   /* ═════════ 8. 내 응답 — 수락 · 거절 · 연기 · 취소 · 위임 ═════════ */
@@ -249,7 +272,12 @@
     if (it.st === 'req') { const r = MM.apAnswer(G, id, 'accept'); if (!r.ok) { const c = conflicts(G, it.day, it.slot, it.type, it.id); if (!c.length) return r; it.st = 'set'; log(G, it, '수락 (대리 참석)'); } }   // 대리 참석이면 내 일정과 겹쳐도 된다
     it.proxy = s.id; log(G, it, `${s.name}에게 대리 참석 지시`); return ok(`${s.name}이(가) 대신 참석합니다`);
   };
-  MM.apConfig = function (G, o) { const A = st(G); if (o && o.autoProxy != null) A.cfg.autoProxy = o.autoProxy ? 1 : 0; return ok(A.cfg.autoProxy ? '참석하지 못한 행사는 비서가 대신 갑니다 (대리가 되는 일정만)' : '참석하지 못한 일정은 불참으로 남습니다'); };
+  MM.AP_STOPS = { all: '모든 약속', important: '중요한 약속만', must: '직접 가야 하는 약속만', none: '멈추지 않음' };
+  MM.apConfig = function (G, o) { const A = st(G); o = o || {}; if (o.stop && MM.AP_STOPS[o.stop]) { A.cfg.stop = o.stop; return ok(`시간 진행: ${MM.AP_STOPS[o.stop]}${o.stop === 'none' ? '' : '에서 멈춥니다'}`); }
+    if (o.events && ['ask', 'proxy', 'decline'].includes(o.events)) { A.cfg.sec.events = o.events; return ok({ ask: '행사 초청은 직접 답합니다', proxy: '행사 초청은 비서가 수락하고 직원을 대신 보냅니다', decline: '행사 초청은 비서가 사양합니다' }[o.events]); }
+    if (o.people && ['ask', 'known', 'all'].includes(o.people)) { A.cfg.sec.people = o.people; return ok({ ask: '사람의 요청은 직접 답합니다', known: '만나 본 사람의 가벼운 요청은 비서가 수락합니다', all: '가벼운 요청은 비서가 모두 수락합니다 (협상 · 인수 · 내기 · 영입은 직접)' }[o.people]); }
+    if (o.resched != null) { A.cfg.sec.resched = o.resched ? 1 : 0; return ok(A.cfg.sec.resched ? '못 간 약속은 비서가 한 번 다시 잡습니다' : '못 간 약속은 불참으로 남습니다'); }
+    if (o.autoProxy != null) A.cfg.autoProxy = o.autoProxy ? 1 : 0; return ok(A.cfg.autoProxy ? '참석하지 못한 행사는 비서가 대신 갑니다 (대리가 되는 일정만)' : '참석하지 못한 일정은 불참으로 남습니다'); };
 
   /* ═════════ 9. 장소 — 저택 시설(P.lx.fac)을 실제로 갖고 있을 때만 ═════════ */
   const PLACE_FIT = { hall: ['meal', 'biz'], guest: ['meal', 'biz', 'ma', 'talent'], gallery: ['meal'], garden: ['meal'], library: ['talent'], lab: ['talent'] };
@@ -289,6 +317,7 @@
     /* 지난 약속을 지켰는가 */
     if (rec.prom) { rec.kept++; rec.prom = null; relBump(G, p.key, { trust: 3 }); notes.push('지난번에 한 「다시 보자」는 약속을 지켰습니다.'); }
     /* 후속: 아주 잘 풀리면 상대가 먼저 다음을 청한다. 내가 약속하면 석 달 안에 다시 만나야 한다 */
+    if (tier === 'great' && p.src === 'rival') { const cs = G.M.rivals.map(r => 'rv:' + r.k).filter(k => k !== p.key && !((A.rec[k] || {}).n > 0) && !(A.intros[k] && A.intros[k].until > d)); if (cs.length) { const k2 = cs[h32(G.M.seed, 'apIn', it.id) % cs.length], p2 = person(G, k2); A.intros[k2] = { by: p.key, until: d + 126 }; res.intro = k2; notes.push(`${p.name}이(가) ${p2.name}에게 당신 이야기를 해 두겠다고 했습니다 — 반년 동안 ${p2.name}에게 닿기가 쉬워집니다.`); } }
     if (tier === 'great' && p.src === 'rival') A.fu.push({ key: p.key, at: d + 21 + (h32(G.M.seed, 'apF', it.id) % 21), type: 'meal', why: 'followup' });
     if (o.fu && tier !== 'bad') { rec.prom = { d, due: d + QTR }; res.fu = 1; notes.push(`석 달 안에 다시 보기로 했습니다 (${MM.dateOf(d + QTR)}까지).`); }
     res.line = resultLine(G, it, tier); res.notes = notes; it.res = res; it.at = d; rec.n++; rec.last = d; A.stat.done++; close(G, it, 'done', res.line); ev(G, 'ap.done', it, { tier, act, duel: res.duel ? 1 : 0 });
@@ -313,13 +342,15 @@
     for (const it of A.items.slice()) {
       if (it.st === 'sent' && d >= it.until) { answerMine(G, it, out); continue; }
       if (it.st === 'counter' && d > it.until) { close(G, it, 'expired', '바뀐 날짜에 답하지 않아 없던 일이 됨'); continue; }
+      if (it.st === 'req' && !it.secSeen && it.d0 < d) { secHandle(G, it, out); if (!A.items.includes(it)) continue; }
       if (it.st === 'req' && d > it.until) { if (it.proxy) { it.st = 'set'; } else { if (it.who.src !== 'org') relBump(G, it.who.key, { grudge: 1, aff: -1 }); close(G, it, 'expired', '답하지 않고 지나감'); ev(G, 'ap.expired', it, {}); continue; } }
       if (it.st === 'set' && d >= it.day) { it.st = 'due';
         if (it.proxy) { const s = staffById(G, it.proxy); if (s) { const r = attendEvent(G, it, s); out.push({ t: r.ok ? 'ok' : 'warn', k: 'appt', m: r.msg }); continue; } it.proxy = null; }
-        if (d === it.day) { ev(G, 'ap.due', it, {}); out.push({ t: 'gold', k: 'appt', pause: 1, m: `오늘 ${T().slots[it.slot]} — ${it.who.name} · ${TY(it.type).ko} (PRIVATE OFFICE › APPOINTMENTS에서 참석)` }); continue; } }
+        if (d === it.day) { ev(G, 'ap.due', it, {}); out.push({ t: 'gold', k: 'appt', pause: stopFor(A, it) ? 1 : 0, m: `오늘 ${T().slots[it.slot]} — ${it.who.name} · ${TY(it.type).ko} (PRIVATE OFFICE › APPOINTMENTS에서 참석)` }); continue; } }
       if (it.st === 'due' && d > it.day) {   // 그날을 넘겼다
         const s = TY(it.type).proxy && A.cfg.autoProxy ? staff(G).sort((a, b) => b.sk - a.sk)[0] : null;
         if (s) { it.day = d; const r = attendEvent(G, it, s); out.push({ t: 'ok', k: 'appt', m: r.msg + ' (자동 대리 참석)' }); continue; }
+        if (A.cfg.sec.resched && !it.auto && it.who.src !== 'org' && it.by && staffById(G, it.by)) { it.auto = 1; const nm = it.who.name, r = MM.apMove(G, it.id, nextFree(G, d + 2, it.slot, it.type, it.id)); out.push({ t: r.ok ? 'ok' : 'bad', k: 'appt', m: r.ok ? `비서가 ${nm}와(과)의 약속을 다시 잡았습니다 — ${r.msg}` : `비서가 다시 잡으려 했지만: ${r.msg}` }); continue; }   // 일정 자동 조정(한 번만)
         A.stat.miss++; if (it.who.src !== 'org') { const rec = recOf(A, it.who.key); rec.miss++; relBump(G, it.who.key, { grudge: 3, trust: -3 }); }
         close(G, it, 'missed', '약속한 날 나타나지 않음'); ev(G, 'ap.missed', it, {}); out.push({ t: 'bad', k: 'appt', m: `${it.who.name} · ${TY(it.type).ko}에 가지 않았습니다 — ${it.who.src === 'org' ? '불참 기록이 남습니다' : '바람맞은 쪽은 오래 기억합니다'}` }); }
     }
@@ -335,13 +366,13 @@
       if (f.t === 'down' && u < 0.5) { if (f.k === 'contra' && basis(G).rank === 1) continue; const hot = ['momo', 'cmdty', 'growth'].includes(f.k); touch(A, key, d); incoming(G, { type: 'meal', purpose: hot && !P.duel ? 'bet' : 'social', who: { key, name: p.name, src: 'rival' }, why: '순자산을 추월당한 뒤', whyK: 'rank_lost', imp: 1 }, out); }
       else if ((f.t === 'dW' || f.t === 'dL' || f.t === 'dD') && u < 0.35) { touch(A, key, d); incoming(G, { type: 'meal', purpose: 'social', who: { key, name: p.name, src: 'rival' }, why: '분기 승부가 끝난 뒤', whyK: 'duel_end' }, out); } }
     /* 라이벌: 평소에 — 나를 만날 이유가 있는 사람만 (접근 점수가 문턱을 넘을 때) */
-    if (lv !== 'min') { const mul = lv === 'vhigh' ? 3 : lv === 'high' ? 1.8 : 1;
+    const sd = MM.apStanding(G).v;
+    if (lv !== 'min') { const mul = (lv === 'vhigh' ? 3 : lv === 'high' ? 1.8 : 1) * (1 + sd / 40);   // 지위가 오를수록 찾아오는 사람이 는다
       for (const r of M.rivals) { if (pendIn() >= 3) break; const key = 'rv:' + r.k; if (busyWith(A, key) || (A.cool2 || {})[key] > d) continue; if (u01(M.seed, d, r.k, 'apIdle') >= mul / 150) continue; const a = access(G, key, 'meal', null); if (!a || a.score < TY('meal').need + 4) continue;
         const comp = a.p.owns.some(c => basis(G).mks.has(c.mk)); touch(A, key, d); incoming(G, { type: comp ? 'biz' : 'meal', purpose: 'social', who: { key, name: a.p.name, src: 'rival' }, why: comp ? '같은 시장에서 경쟁 중' : '', whyK: comp ? 'compete' : 'idle' }, out); }
       /* 인재: 일주일에 한 번 — 조사된 사람 가운데 야망이 있고 내가 만날 만한 사람이라고 볼 때 */
       if (d % WEEK === 0 && pendIn() < 3) { const B = basis(G); if (B.nco || P.ac) for (const t of talList(P)) { if (t.gone || t.known < 1 || !['founder', 'wealth', 'fame'].includes(t.goal)) continue; const key = 'tl:' + t.id; if (busyWith(A, key) || (A.cool2 || {})[key] > d || u01(M.seed, d, key, 'apTl') >= mul / 60) continue; const p = person(G, key); if (!p || p.mine) continue; const a = access(G, key, 'talent', null); if (a.score < TY('talent').need) continue; touch(A, key, d, 126); incoming(G, { type: 'talent', purpose: 'recruit', who: { key, name: p.name, src: 'talent' }, why: t.emp ? '지금 회사를 떠날 생각이 있음' : '일할 곳을 찾는 중', whyK: 'talent' }, out); break; } } }
     /* 투자 설명회: 실제로 나온 비상장 투자 건마다 한 번 (초청 명단에 오를 만할 때) */
-    const sd = MM.apStanding(G).v;
     if (sd >= 30) for (const dl of (P.priv && P.priv.deals) || []) { if (A.seen.ir[dl.id] || dl.exp - d < 12 || pendIn() >= 3) continue; A.seen.ir[dl.id] = d; incoming(G, { type: 'ir', who: { key: 'org:deal:' + dl.id, name: dl.name, src: 'org' }, ref: { deal: dl.id }, why: `${dl.field} · 기업가치 ${rnd(dl.val / 1e8)}억 원`, whyK: 'ir' }, out); break; }
     const ids = new Set(((P.priv && P.priv.deals) || []).map(x => String(x.id))); for (const k of Object.keys(A.seen.ir)) if (!ids.has(k) && d - A.seen.ir[k] > 126) delete A.seen.ir[k];
     /* 경제 포럼: 분기마다. 열리기 12거래일 전에 초청 */
@@ -370,7 +401,7 @@
       days.push({ day: x, date: MM.dateOf(x), items: mine, sys: sys.filter(s => s.day === x), clash, corp: corpClash(G, x, 0) }); }
     return { mode, from, to, days, next: sys.concat(A.items.filter(i => i.day > to).map(i => ({ day: i.day, m: `${i.who.name} · ${TY(i.type).ko}`, id: i.id }))).filter(s => s.day > to).sort((a, b) => a.day - b.day).slice(0, 8) };
   };
-  MM.apView = function (G) { const A = st(G), d = G.M.day; return { A, today: A.items.filter(i => i.st === 'due' && i.day === d), inbox: A.items.filter(i => i.st === 'req' || i.st === 'counter'), out: A.items.filter(i => i.st === 'sent'), set: A.items.filter(i => i.st === 'set').sort((a, b) => a.day - b.day), hist: A.hist.slice().reverse(), standing: MM.apStanding(G), coord: coordinator(G), cool: A.cool }; };
+  MM.apView = function (G) { const A = st(G), d = G.M.day; return { A, cfg: A.cfg, today: A.items.filter(i => i.st === 'due' && i.day === d), inbox: A.items.filter(i => i.st === 'req' || i.st === 'counter'), out: A.items.filter(i => i.st === 'sent'), set: A.items.filter(i => i.st === 'set').sort((a, b) => a.day - b.day), hist: A.hist.slice().reverse(), standing: MM.apStanding(G), coord: coordinator(G), cool: A.cool }; };
 
   /* ═════════ 13. 감사 ═════════ */
   MM.apAudit = function (G) {

@@ -2,7 +2,16 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
-## 2026-12-06 — 8.6.20 APPOINTMENTS & VIP ACCESS (빌드 `8.6.20+20261206e`)
+## 2026-12-06 — 8.6.21 APPOINTMENTS & VIP ACCESS II (빌드 `8.6.21+20261206f`) — 브랜치 `claude/appointments-vip`, main 미반영
+
+- 창립자 지시 [APPOINTMENTS & VIP ACCESS II](docs/specs/appointments-vip-2-directive.md) 가운데 독립적으로 되는 것. 기록 [appointments-vip-2](docs/appointments-vip-2.md).
+- **돈이 아닌 접근 경로**: 투자 실적(수익률 순위) · 전문성 · 소개를 접근 요소에 넣고 순자산의 무게를 낮춤. 소액이어도 수익률 1위면 절반 이상이 열리고, 현금 1조여도 실적이 없으면 여럿이 거절.
+- **일정 관리 수준**: 긴 진행이 멈추는 약속을 4단계로(모두 · 중요한 것만 · 직접 가야 하는 것만 · 멈추지 않음). 기본은 사람을 만나는 자리만 — 행사 때문에 멈추지 않는다.
+- **비서 위임**: 행사 초청(수락하고 직원 대리 / 사양), 가벼운 요청(만나 본 사람만 / 모두) 자동 수락, 못 간 약속 한 번 다시 잡기. 능력이 낮으면 놓친다. 협상 · 인수 · 내기 · 영입은 언제나 직접.
+- 지위가 오를수록 NPC가 먼저 찾아오는 빈도 증가, 아주 잘 풀린 만남 뒤 다른 사람 소개.
+- 시험 `t-appt-1` 143건 · `p-appt-1` 38건 · `npm test` 50건. A4 메신저 · A6 저택 행사는 미착수.
+
+## 2026-12-06 — 8.6.20 APPOINTMENTS & VIP ACCESS (빌드 `8.6.20+20261206e`) — 브랜치 `claude/appointments-vip`, main 미반영
 
 - PRIVATE OFFICE에 「개발 예정」으로만 있던 **APPOINTMENTS** · **VIP ACCESS** 두 탭을 실제 콘텐츠로 만듦 (명세 [specs/appointments-vip](docs/specs/appointments-vip.md), 기록 [appointments-vip-1](docs/appointments-vip-1.md)). 새 파일 `js/appt.js` · `js/appt-text.js` · `js/ui-appt.js`.
 - A1 일정: 일간 · 주간 · 월간 달력. 내 면담 + 이미 있는 날짜 있는 일(분기 승부 마감 · 주주총회 · 경매 교체 · 비서실 기한 · 급여일 · 책임자 계약 · 시설 완공 · 졸업식 · 포럼).

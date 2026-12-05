@@ -26,6 +26,7 @@
 .ap-radio{display:flex;gap:6px;flex-wrap:wrap}.ap-radio label{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--t1);border:1px solid var(--line2);border-radius:2px;padding:5px 9px;cursor:pointer}`;
   if (!$id('ap-css')) { const e = document.createElement('style'); e.id = 'ap-css'; e.textContent = css; document.head.appendChild(e); }
 
+  const pick = (k, cur, list) => `<div class="seg" style="flex-wrap:wrap">${list.map(([v, l]) => `<button data-act="apCfg" data-k="${k}" data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   /* 일정 한 줄 */
   function itemRow(G, it, o) {
     o = o || {}; const Ty = TY(it.type), last = it.log[it.log.length - 1], st = MM.apState(G), sf = (G.P.office && G.P.office.staff) || [], by = it.by && sf.find(s => s.id === it.by), px = it.proxy && sf.find(s => s.id === it.proxy), b = [];
@@ -63,6 +64,12 @@
     const side = panel('비서실 조율', (c ? `${kv('담당', esc(c.name) + ` <small class="t3">능력 ${Math.round(c.sk)}</small>`)}` : sec.length ? '<div class="ap-n">비서가 모두 조율 한도까지 맡고 있습니다 — 새 요청은 직접 연락으로 나갑니다.</div>' : '<div class="ap-n">비서실장이나 개인 비서가 없습니다. 직접 연락은 답이 늦고(5거래일), 사전 조사와 의전이 없습니다.</div>')
       + `<div class="ap-n" style="margin-top:6px">비서의 능력이 높을수록: 답을 빨리 받아 오고 · 겹치는 일정을 알아서 피하고 · 상대를 미리 조사하고 · 날짜 착오가 줄어듭니다.</div>
       <label style="display:flex;gap:6px;align-items:center;font-size:11.5px;margin-top:8px"><input type="checkbox" data-act="apAuto"${A.cfg.autoProxy ? ' checked' : ''}> 내가 못 간 행사는 직원이 대신 참석 (투자 설명회 · 포럼)</label>`)
+      + panel('일정 관리 수준', `<div class="ap-in"><label>시간을 길게 진행할 때 멈추는 약속</label>${pick('stop', A.cfg.stop, Object.entries(MM.AP_STOPS))}</div>
+        <div class="ap-n">중요한 약속 = 사업 협상 · 인수 협상 · 내기 · 인재 영입 · 나를 추월당한 라이벌의 요청. 멈추지 않아도 그날 가지 않으면 불참으로 남습니다.</div>
+        <div class="ap-in"><label>행사 초청 (투자 설명회 · 포럼)</label>${pick('events', A.cfg.sec.events, [['ask', '직접 답함'], ['proxy', '비서가 수락 · 직원 대리'], ['decline', '비서가 사양']])}</div>
+        <div class="ap-in"><label>사람의 가벼운 요청 (식사 · 친목)</label>${pick('people', A.cfg.sec.people, [['ask', '직접 답함'], ['known', '만나 본 사람만 비서가 수락'], ['all', '비서가 모두 수락']])}</div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:11.5px"><input type="checkbox" data-act="apResched"${A.cfg.sec.resched ? ' checked' : ''}> 못 간 약속은 비서가 한 번 다시 잡음</label>
+        <div class="ap-n" style="margin-top:6px">${sec.length ? '위임은 조율을 맡은 비서가 처리합니다. 능력이 낮거나 일이 밀리면 요청을 놓치고, 겹치는 날은 다른 날로 청합니다. 협상 · 인수 · 내기 · 영입은 언제나 직접 답합니다.' : '<span class="up">비서실장이나 개인 비서가 없으면 위임은 작동하지 않습니다.</span>'}</div>`)
       + panel('기록', `${kv('참석', A.stat.done + '회')}${kv('대리 참석', A.stat.proxy + '회')}${kv('불참', A.stat.miss + '회', A.stat.miss ? 'up' : '')}${kv('내가 취소', A.stat.cancel + '회')}${kv('식사 · 접대비 (누적)', pr(A.paid) + '원')}<div class="ap-n">불참과 취소는 평판에 남아 다음 면담을 어렵게 합니다.</div>`)
       + panel('일정 유형', Object.keys(T().types).map(k => `<div class="ap-soon">${TY(k).ko} <span class="t3">· ${TY(k).proxy ? '대리 참석 가능' : '본인만'}</span></div>`).join('') + T().soon.map(x => `<div class="ap-soon" style="color:var(--t3)">${x[1]} · 준비 중<small>${x[2]}</small></div>`).join(''));
     return `<div class="grid"><div class="c8">${todayP}${inP}${calP}${setP}${histP}</div><div class="c4">${side}</div></div>`;
@@ -75,15 +82,15 @@
   }
   UI.vipView = function (G) {
     const w = MM.apView(G), sd = w.standing, c = w.coord, ppl = MM.apPeople(G), A = w.A, d = G.M.day;
-    const top = `<section class="pn c12"><div class="stats six">${stat('사회적 지위', sd.v, sd.ko)}${stat('순자산', sd.parts.nw, '100점 만점')}${stat('기업 규모', sd.parts.biz, '내 회사 가치')}${stat('금융 영향력', sd.parts.fin, '금융 자산')}${stat('학술적 성취', sd.parts.acad, G.P.ac ? '대학 평판' : '대학 없음')}${stat('평판', sd.parts.rep, `순자산 ${sd.rank}위 · 약속 이행`)}</div></section>`;
+    const top = `<section class="pn c12"><div class="stats six">${stat('사회적 지위', sd.v, sd.ko)}${stat('투자 실적', sd.parts.perf, sd.parts.perf === 35 ? '석 달 뒤부터 평가' : `수익률 ${sd.rkRet}위`)}${stat('전문성', sd.parts.expert, '레벨 · 능력치 · 연구')}${stat('순자산', sd.parts.nw, '100점 만점')}${stat('기업 규모', sd.parts.biz, '내 회사 가치')}${stat('평판', sd.parts.rep, `순자산 ${sd.rank}위 · 약속 이행`)}</div></section>`;
     const card = p => { const types = MM.apTypesFor(G, p.key), a = MM.apAccess(G, p.key, types[0], c), rec = A.rec[p.key] || {}, bd = band(a.prob), rel = MM.cxRel ? MM.cxRel(G, p.key) : null, busy = A.items.find(i => i.who.key === p.key), cool = (A.cool[p.key] || 0) > d;
       const relTxt = rel ? Object.keys(DIM).filter(k => Math.abs(rel[k]) >= 3).map(k => `${DIM[k]} ${rel[k] > 0 ? '+' : ''}${Math.round(rel[k])}`).join(' · ') : '';
       return `<div class="of-card"><h4><span>${esc(p.name)}</span><span class="chip ${bd[1]}">${TY(types[0]).ko} ${bd[0]}</span></h4><small>${esc(p.title)}${p.age ? ' · ' + p.age + '세' : ''}${p.src === 'rival' ? ' · 순자산 ' + pr(p.nw) + '원' : ''}</small>
         <div>${p.cats.map(k => `<span class="chip">${T().cats[k]}</span>`).join(' ')}</div>
-        <div class="ap-n">${rec.n ? `만남 ${rec.n}회 · 마지막 ${MM.dateOf(rec.last)}` : '아직 만난 적 없음'}${rec.ref ? ` · 거절당함 ${rec.ref}회` : ''}${rec.miss ? ` · <span class="up">불참 ${rec.miss}회</span>` : ''}${rec.prom ? ` · <span class="gold">다시 보기로 함 (~${MM.dateOf(rec.prom.due)})</span>` : ''}${relTxt ? '<br>' + relTxt : ''}</div>
+        <div class="ap-n">${rec.n ? `만남 ${rec.n}회 · 마지막 ${MM.dateOf(rec.last)}` : '아직 만난 적 없음'}${rec.ref ? ` · 거절당함 ${rec.ref}회` : ''}${rec.miss ? ` · <span class="up">불참 ${rec.miss}회</span>` : ''}${rec.prom ? ` · <span class="gold">다시 보기로 함 (~${MM.dateOf(rec.prom.due)})</span>` : ''}${a.told ? ` · <span class="gold">${esc((MM.apPerson(G, a.told) || {}).name || '')}의 소개</span>` : ''}${relTxt ? '<br>' + relTxt : ''}</div>
         <div class="btns">${busy ? `<span class="ap-n">${T().st[busy.st]} — ${when(busy)}</span>` : `<button class="btn sm pri" data-act="apReqAsk" data-key="${p.key}">면담 청하기</button>`}<button class="btn sm" data-act="apWhy" data-key="${p.key}">상대가 보는 것</button></div>${cool && !busy ? `<div class="ap-n up">거절당한 지 얼마 안 됨 — ${MM.dateOf(A.cool[p.key])} 전에 다시 청하면 실례</div>` : ''}</div>`; };
     const rv = ppl.filter(p => p.src === 'rival'), tl = ppl.filter(p => p.src === 'talent');
-    const how = `<div class="ap-n">VIP는 돈으로 여는 상점이 아닙니다. 상대마다 보는 것이 다르고(순자산 · 기업 · 금융 · 산업 · 학술 · 평판 · 인맥 · 신뢰 · 이해관계 · 성격), 거절하거나 다른 날을 부르거나 먼저 연락해 옵니다.</div>
+    const how = `<div class="ap-n">VIP는 돈으로 여는 상점이 아닙니다. 길이 여러 갈래입니다 — 투자 실적, 전문성, 회사, 학술, 평판, 소개, 신뢰, 이해관계. 상대마다 무겁게 보는 것이 달라서, 돈이 적어도 성적이 좋으면 열리는 사람이 있고 돈이 많아도 거절하는 사람이 있습니다.</div>
       <div class="ap-n" style="margin-top:6px">${c ? `${esc(c.name)}이(가) 조율합니다 — 요소별 수치가 보이고, 의전 점수 +${MM.apAccess(G, rv[0].key, 'meal', c).proto}가 붙습니다.` : '비서가 없어 가능성은 대략으로만 보입니다.'}</div>`;
     const soon = T().catSoon.map(x => `<div class="ap-soon" style="color:var(--t3)">${x}</div>`).join('');
     return `<div class="grid">${top}<div class="c8">${panel(`투자자 · 기업 회장 · 기존 라이벌 ${rv.length}`, `<div class="of-grid">${rv.map(card).join('')}</div>`)}${panel(`인재 · 연구자 ${tl.length}`, tl.length ? `<div class="of-grid">${tl.map(card).join('')}</div>` : '<div class="empty">조사된 인재가 없습니다 — 인재 스카우트 보고서를 받은 사람만 여기에 나옵니다</div>')}</div>
@@ -161,7 +168,7 @@
     apDelegAsk: e => delegAsk(e.dataset.id),
     apDeleg: e => { const sid = e.dataset.s === 'pick' ? ($id('ap-staff') || {}).value : e.dataset.s; if (done(MM.apDelegate(S.G, e.dataset.id, sid || null))) UI.closeModal(); },
     apCancel: e => { const it = MM.apState(S.G).items.find(x => x.id === e.dataset.id); if (!it) return; if (it.st === 'sent') { done(MM.apCancel(S.G, it.id)); return; } UI.confirm(`${esc(it.who.name)} · ${TY(it.type).ko} 취소`, it.who.src === 'org' ? '불참을 알립니다.' : '확정된 약속을 깨면 상대의 불만이 쌓이고 평판에 남습니다.', '취소하기', () => done(MM.apCancel(S.G, it.id))); },
-    apAuto: e => done(MM.apConfig(S.G, { autoProxy: e.checked })),
+    apAuto: e => done(MM.apConfig(S.G, { autoProxy: e.checked })), apResched: e => done(MM.apConfig(S.G, { resched: e.checked })), apCfg: e => done(MM.apConfig(S.G, { [e.dataset.k]: e.dataset.v })),
     apAttendAsk: e => attendAsk(e.dataset.id),
     apAttendGo: e => { const G = S.G, id = e.dataset.id, it = MM.apState(G).items.find(x => x.id === id); if (!it) return; const tone = (document.querySelector('input[name="ap-tone"]:checked') || {}).value, r = MM.apAttend(G, id, { tone, act: ($id('ap-act') || {}).value, fu: !!($id('ap-fu') || {}).checked });
       if (!r.ok) { UI.closeModal(); UI.toast(r.msg, 'bad'); UI.save(); UI.render(); return; } UI.save(); UI.render(); resultShow(it, r); }
