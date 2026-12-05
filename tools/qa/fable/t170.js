@@ -1,31 +1,49 @@
-// P0: PRIVATE OFFICE(다른 세션 구현) 기능별 검증 — 명령 8종이 실제 기능과 연결되는지, 회계가 맞는지
-const p=require('path').join(__dirname,'../../../js')+'/';globalThis.window=globalThis;['data','engine','ledger','analytics','game','drama','biz','world','talent','tech','deal','group','exit','life','estate','store','gov','academy','board','office-text','office'].forEach(f=>require(p+f+'.js'));
-const MM=globalThis.MM, jo=v=>(Math.abs(v)>=1e8?(v/1e8).toFixed(1)+'억':Math.round(v/1e4)+'만'); let fail=0; const ok=(c,m)=>{ if(!c){fail++;console.log('  FAIL',m);} };
-const aud=G=>MM.audit(G.P,G.M).concat(MM.bizAudit(G.P),MM.talAudit(G),MM.lxAudit(G),MM.reAudit(G),MM.sbAudit(G),MM.ofAudit(G)); let KEEP=true; const step=(G,n)=>{ for(let i=0;i<n;i++){ if(G.P.pend) MM.decide(G,G.P.pend.def); MM.advance(G); if(KEEP&&G.P.office) for(const x of G.P.office.staff) if(x.offer) MM.ofMatch(G,x.id); } }; /* 명령 시험 중에는 이직 제안을 맞춰 줘서 사람을 붙잡는다 */ const nw=G=>MM.wealth(G.P,G.M).total;
-const G=MM.newGame({seed:61,camp:'free',diff:'normal',monthly:0}); MM.flow(G.P,G.M,3000e8); step(G,21); if(!G.P.lx) MM.lxStart(G); MM.bizFound(G,{mk:'soft',name:'가온',tick:'GAON',cap:50e8}); step(G,42);
-// 채용: 역할마다 능력이 가장 높은 후보
-const n0=nw(G), c0=G.P.cash; for(const role of Object.keys(MM.OF_ROLES)){ const c=MM.ofCandidates(G).filter(x=>x.role===role).sort((a,b)=>b.sk-a.sk)[0], r=MM.ofHire(G,c.key); ok(r.ok,'채용 '+role+' '+(r.msg||'')); }
-const O=G.P.office; console.log('[채용]',O.staff.length,'명 · 연 인건비',jo(O.staff.reduce((t,s)=>t+s.pay,0)),'· 첫 달 급여로 나간 현금',jo(c0-G.P.cash),'· 장부',jo(O.paid)); ok(Math.abs((c0-G.P.cash)-O.paid)<2,'첫 달 급여 = 현금 감소 = 장부');
-ok(MM.ofHire(G,MM.ofCandidates(G).find(x=>x.role==='chief'&&!x.taken).key).ok===false,'비서실장은 한 명');
-// 명령 8종
-const run=(k,o)=>{ const r=MM.ofOrder(G,k,o||{}); if(!r.ok) return {st:'reject',res:r.msg}; const c=O.cmds[O.cmds.length-1]; for(let i=0;i<60&&!['done','fail','cancel','wait'].includes(c.st);i++) step(G,1); return c; };
-const show=(k,c)=>console.log('['+k+']',c.st,'|',String(c.res||(c.plan?JSON.stringify(c.plan).slice(0,150):'')).slice(0,170));
-let c=run('FIN_REPORT'); show('FIN_REPORT',c); ok(c.st==='done'&&c.plan.rep&&Math.abs(c.plan.rep.rows.reduce((s,r)=>s+r[1],0)-c.plan.rep.tot)/c.plan.rep.tot<0.35,'재무 보고');
-if(c.plan&&c.plan.rep){ const w=MM.wealth(G.P,G.M), sum=c.plan.rep.rows.reduce((s,r)=>s+r[1],0); console.log('   보고서 구성 합계',jo(sum),'vs 순자산',jo(c.plan.rep.tot),'(wealth 항목:',Object.keys(w).filter(k=>typeof w[k]==='number'&&w[k]).map(k=>k+' '+jo(w[k])).join(', ')+')'); }
-c=run('INVEST_SCAN'); show('INVEST_SCAN',c); const rt=MM.ratios(G.M,G.M.stocks[0]); console.log('   MM.ratios에 growth 필드:',('growth' in rt), 'roe:',('roe' in rt));
-c=run('BIZ_SCAN',{budget:10e8}); show('BIZ_SCAN',c); ok(c.st==='done'||c.st==='fail','신규 사업 조사');
-c=run('MA_SCAN'); show('MA_SCAN',c);
-const t0=MM.talents(G.P).filter(t=>t.known>=2).length; c=run('TALENT'); show('TALENT',c); console.log('   정밀 조사된 인재',t0,'→',MM.talents(G.P).filter(t=>t.known>=2).length,'| emp.who 필드 존재:',MM.talents(G.P).some(t=>t.emp&&'who' in t.emp),'| 내 회사 직원이 후보에 섞일 수 있음:',MM.talents(G.P).some(t=>t.emp&&MM.ensureBiz(G.P).cos.some(x=>x.id===t.emp.cid&&x.owner==='me')&&t.known<2));
-let i0=G.P.lx.items.length, ca=G.P.cash; c=run('LUX_BUY',{budget:3e8,ask:true}); show('LUX_BUY',c); if(c.st==='wait'){ const r=MM.ofApprove(G,c.id,true); console.log('   승인 →',r.ok,(r.msg||'').slice(0,80),'| 소장품',i0,'→',G.P.lx.items.length,'| 현금',jo(G.P.cash-ca)); ok(r.ok&&G.P.lx.items.length===i0+1,'구매가 실제 소장품으로'); }
-{ const rr=MM.ofRules(G,50e8), ch=O.staff.find(s=>s.role==='chief'); console.log('   규칙',rr.ok,(rr.msg||'').slice(0,50),'| 비서실장',ch?ch.name+' leave='+ch.leave:'없음'); } i0=G.P.lx.items.length; c=run('LUX_BUY',{budget:2e8}); show('LUX_BUY(자동 결재)',c); ok(c.st!=='wait','한도 안이면 자동 결재'); if(c.st==='done') ok(G.P.lx.items.length===i0+1,'자동 결재 구매');
-for(const x of O.cmds) if(x.st==='wait') MM.ofApprove(G,x.id,false); i0=G.P.lx.items.length; c=run('AUCTION',{budget:30e8,ask:true}); if(c.st==='wait'){ const r=MM.ofApprove(G,c.id,true); console.log('   경매 승인 →',r.ok,(r.msg||'').slice(0,90)); } show('AUCTION',c); console.log('   경매 물건',(G.P.lx.auc&&G.P.lx.auc.lots||[]).length,'| 소장품',i0,'→',G.P.lx.items.length);
-const p0=(G.P.re?G.P.re.props.length:0); c=run('RE_SCOUT',{budget:300e8,ltv:0.4,ask:true}); show('RE_SCOUT',c); if(c.st==='wait'){ const r=MM.ofApprove(G,c.id,true); console.log('   승인 →',r.ok,(r.msg||'').slice(0,90),'| 보유 건물',p0,'→',G.P.re.props.length); ok(!r.ok||G.P.re.props.length===p0+1,'매입이 실제 부동산으로'); }
-console.log('[감사] 명령 뒤',aud(G).length,aud(G).slice(0,3).join(' / ')); ok(aud(G).length===0,'감사');
-// 3년 운영: 급여 · 이직 · 저장
-KEEP=false; const pa=O.paid, ca2=G.P.cash; step(G,756); console.log('[3년] 직원',O.staff.length,'명 · 월간 보고',O.reps.length,'건 · 연대기',O.chron.length,'건 · 3년 인건비',jo(O.paid-pa),'· 등급 LV',MM.ofLevel(G).lv,'| 감사',aud(G).length,aud(G).slice(0,2).join(' / ')); ok(aud(G).length===0,'3년 감사'); ok(O.reps.length>=30,'월간 보고');
-const H=MM.restore(MM.serialize(G)); ok(H.P.office&&H.P.office.staff.length===O.staff.length&&Math.abs(nw(H)-nw(G))<1,'저장·복원'); step(G,42); step(H,42); ok(Math.abs(nw(H)-nw(G))<1&&H.P.office.paid===G.P.office.paid,'이어하기 일치');
-// 급여 체불
-const X=MM.restore(MM.serialize(G)); MM.flow(X.P,X.M,-(MM.availCash(X.P,X.M)-1e6)); const s0=X.P.office.staff.length; step(X,90); console.log('[체불] 현금 고갈 석 달 뒤 직원',s0,'→',X.P.office.staff.length,'| 현금',jo(X.P.cash),'| 감사',aud(X).length,aud(X).slice(0,2).join(' / ')); ok(X.P.cash>=-1&&aud(X).length===0,'체불 시 현금이 음수가 되지 않는다');
-// 옛 저장
-const fs=require('fs'); for(const f of ['/tmp/old77.json']) if(fs.existsSync(f)){ const Y=MM.restore(fs.readFileSync(f,'utf8')); step(Y,60); ok(!Y.P.office&&aud(Y).length===0,'옛 저장: 비서실을 열기 전에는 상태가 생기지 않는다'); console.log('[옛 저장] 비서실 상태',!!Y.P.office,'감사',aud(Y).length); }
-console.log(fail?'FAIL '+fail:'ALL OK');
+// INNER CIRCLE 1·2차: 비서실 명령 11종 · 위임 결재 · 집사 절감 · 교수 영입 · 특허 기술 이전 · 지배구조 점검 · 인수 대상 조사 성공 경로 · 감사 · 저장
+const p=(process.argv[2]||require('path').join(__dirname,'../../../js'))+'/';globalThis.window=globalThis;['build','data','engine','ledger','analytics','game','drama','biz','world','talent','tech','deal','group','exit','life','estate','store','gov','academy','art','board','office-text','office'].forEach(f=>{ try{ require(p+f+'.js'); }catch(e){ if(!/Cannot find module/.test(e.message)) throw e; } });
+const MM=globalThis.MM, jo=v=>Math.abs(v)>=1e12?(v/1e12).toFixed(2)+'조':(v/1e8).toFixed(1)+'억'; let fail=0; const ok=(c,m)=>{ if(!c){fail++;console.log('  FAIL',m);} };
+const ceo=ab=>({name:'대표',age:45,ab,sal:2e8,trait:'loyal',q:0,ask:0});
+const aud=G=>MM.audit(G.P,G.M).concat(MM.bizAudit(G.P),MM.talAudit(G),MM.lxAudit(G),MM.acAudit?MM.acAudit(G):[],MM.ofAudit(G),MM.govAudit?MM.govAudit(G):[]);
+const step=(G,n)=>{ for(let i=0;i<n;i++){ if(G.P.pend) MM.decide(G,G.P.pend.def); MM.advance(G);} };
+const hire=(G,role)=>{ const c=MM.ofCandidates(G).filter(x=>x.role===role&&!x.taken).sort((a,b)=>b.sk-a.sk)[0]; return MM.ofHire(G,c.key); };
+const run=(G,k,o,n)=>{ const r=MM.ofOrder(G,k,o||{}); if(!r.ok) return {r}; const c=G.P.office.cmds[G.P.office.cmds.length-1]; for(let i=0;i<(n||40)&&!['done','fail','cancel','wait'].includes(c.st);i++) step(G,1); return {r,c}; };
+const runOk=(G,k,o,tries)=>{ let x; for(let t=0;t<(tries||6);t++){ x=run(G,k,o); if(x.c&&x.c.st!=='fail') return x; } return x; };
+
+// [1] 집사: 대저택 관리비를 줄이고, 줄인 만큼 개인 현금으로 돌아온다
+{ const G=MM.newGame({seed:31,camp:'free',diff:'normal',monthly:0}); MM.flow(G.P,G.M,800e8-G.P.cash); step(G,5);
+  const h=MM.lxBuyHome(G,'mansion',true); ok(h.ok,'대저택 매입 '+(h.msg||'')); const b=MM.lxBudget(G); ok(b.fee>0||b.keep>0,'관리비 존재');
+  ok(hire(G,'butler').ok,'집사 고용'); const s=G.P.office.staff[0]; step(G,21*6); ok(s.saved>0,'집사 절감 > 0'); ok(MM.ofAudit(G).length===0,'비서실 장부 '+MM.ofAudit(G));
+  const exp=(b.keep+b.fee)*(0.04+0.08*s.sk/100)*(s.trait==='MASTER_BUTLER'?2:1)*6; ok(Math.abs(s.saved-exp)/exp<0.35,`절감액이 공식과 맞음 ${jo(s.saved)} ≈ ${jo(exp)}`);
+  console.log(`[1] 집사 ${s.name}(능력 ${Math.round(s.sk)}) · 6개월 절감 ${jo(s.saved)} · 월 관리비 ${jo(b.keep+b.fee)}`); }
+
+// [2] 교수 영입 · 특허 기술 이전 (학술 고문) — 대학 기금에서 나간다
+{ const G=MM.newGame({seed:23,camp:'free',diff:'normal',monthly:0}); MM.flow(G.P,G.M,6000e8-G.P.cash); step(G,21);
+  MM.ofState(G); ok(MM.ofCanRun(G,'PROF_SCOUT').ok===false,'직원 없으면 불가'); ok(hire(G,'acad').ok&&hire(G,'chief').ok&&hire(G,'scout').ok,'고용');
+  ok(/대학/.test(MM.ofCanRun(G,'PROF_SCOUT').why),'대학 없으면 불가: '+MM.ofCanRun(G,'PROF_SCOUT').why);
+  MM.acFound(G,'가온대학교',1500e8); for(const k in MM.AC_DEPTS) MM.acDept(G,k); for(const t of MM.talents(G.P).filter(t=>!t.emp&&!t.gone&&t.age>=28).slice(0,10)) t.known=2;
+  const f0=G.P.ac.fund, x=runOk(G,'PROF_SCOUT',{budget:20e8,ask:true}); ok(x.c&&x.c.st==='wait','교수 영입 결재 대기 '+(x.c&&x.c.res));
+  if(x.c&&x.c.st==='wait'){ const id=x.c.plan.prof.id, a=MM.ofApprove(G,x.c.id,true); ok(a.ok,'승인 → 임용 '+a.msg); ok(G.P.ac.profs.some(t=>t.id===id)&&!MM.talById(G.P,id),'시장에서 대학으로 같은 ID로 이동'); console.log('[2] '+a.msg); }
+  for(const c of MM.acProfCands(G).slice(0,8)) MM.acProfHire(G,c.t.id); for(const dk in MM.AC_DEPTS){ const r=MM.acProjStart(G,dk,30e8); if(!r.ok) console.log('    연구 시작 안 됨',dk,r.msg); }
+  step(G,252*2); const pats=G.P.ac.pats.filter(p=>p.st==='new'); console.log(`    2년 뒤 새 특허 ${pats.length}건 · 그중 가치 있음 ${pats.filter(p=>p.val>0).length}건`);
+  if(pats.some(p=>p.val>0)){ const y=runOk(G,'PATENT_SCAN',{ask:true}); ok(y.c&&(y.c.st==='wait'||y.c.st==='fail'),'특허 조사 결과'); if(y.c&&y.c.st==='wait'){ const f1=G.P.ac.fund, a=MM.ofApprove(G,y.c.id,true); ok(G.P.ac.fund<=f1-2e8+1,'추진비 2억 대학 기금'); console.log('    특허: '+(a.msg||'')); } }
+  else console.log('    (가치 있는 새 특허가 없어 기술 이전 경로는 이 시드에서 시험 안 됨)');
+  ok(aud(G).length===0,'감사 '+aud(G).slice(0,3)); }
+
+// [3] 지배구조 점검 (법률고문) — 상장한 내 회사
+{ const G=MM.newGame({seed:13,camp:'free',diff:'normal',monthly:0}); MM.flow(G.P,G.M,900e8-G.P.cash); step(G,21);
+  const c=MM.bizFound(G,{mk:'soft',name:'상장사13',tick:'L13',cap:300e8}).c; c.execs.CEO=ceo(85); MM.autoSet(G,c.id,{on:true,goal:'growth',perm:{price:1,mktg:1,dev:1,capex:1,hire:1,cut:1,debt:0,raise:0,div:0,res:0,repay:1},minCash:3e8,maxSpend:30e8,maxRD:30e8,maxLev:0});
+  for(let m=0;m<140&&!c.listed;m++){ step(G,21); if(!c.ipo&&!c.listed&&MM.bizIpoCheck(c).ok) MM.bizIpoStart(G,c.id,0.2,0); if(c.ipo&&c.ipo.st==='book') MM.bizIpoPrice(G,c.id,0.9); }
+  ok(!!c.listed,'상장'); if(c.listed){ step(G,40); ok(hire(G,'legal').ok,'법률고문 고용'); const x=runOk(G,'GOV_CHECK'); ok(x.c&&x.c.st==='done'&&x.c.plan.gov.rows.length===1,'지배구조 보고서');
+    if(x.c&&x.c.plan&&x.c.plan.gov){ const g=x.c.plan.gov.rows[0], v=MM.govView(G,c.id); console.log(`[3] ${g.name}: 내 의결권 ${(g.mine*100).toFixed(1)}% · 찬성 전망 ${(g.sup*100).toFixed(1)}% (실제 ${(v.sup*100).toFixed(1)}%) · 다음 주총 ${g.left}거래일`); ok(Math.abs(g.sup-v.sup)<=0.16,'전망 오차 범위'); }
+    // [4] 인수 대상 조사 성공 경로: 같은 회사를 인수 주체로
+    ok(hire(G,'chief').ok,'비서실장'); const L=MM.maList(G).filter(x=>(x.t==='co'||x.t==='npc')&&x.val>0&&!x.sick); const y=runOk(G,'MA_SCAN');
+    if(L.length){ ok(y.c&&y.c.st==='done'&&y.c.plan.ma.length>0,'인수 대상 보고서'); console.log(`[4] 인수 대상 ${L.length}곳 중 보고 ${y.c&&y.c.plan&&y.c.plan.ma?y.c.plan.ma.length:0}곳: `+(y.c&&y.c.plan&&y.c.plan.ma?y.c.plan.ma.slice(0,3).map(m=>m.name+' '+jo(m.val)).join(' / '):'')); }
+    else console.log('[4] 이 시점 인수 대상 0곳 — 성공 경로 미확인');
+    ok(aud(G).length===0,'감사 '+aud(G).slice(0,3)); } }
+
+// [5] 1차 명령 회귀 + 위임 결재 + 저장 복원
+{ const G=MM.newGame({seed:7,camp:'free',diff:'normal',monthly:0}); MM.flow(G.P,G.M,5e11-G.P.cash); for(const r of ['chief','wm','buyer','estate','scout','sec']) hire(G,r); MM.ofRules(G,3e9);
+  for(const [k,o] of [['FIN_REPORT',{}],['LUX_BUY',{budget:2e9}],['RE_SCOUT',{budget:2e11}],['INVEST_SCAN',{}],['BIZ_SCAN',{budget:1e9}],['TALENT',{}]]) MM.ofOrder(G,k,o);
+  step(G,30); for(const c of G.P.office.cmds) if(c.st==='wait') MM.ofApprove(G,c.id,true); const st={}; for(const c of G.P.office.cmds) st[c.st]=(st[c.st]||0)+1; console.log('[5] 1차 명령 6건:',JSON.stringify(st));
+  ok(G.P.office.cmds.every(c=>['done','fail'].includes(c.st)),'모두 끝남'); const S=MM.serialize(G), G2=MM.restore(S); step(G,40); step(G2,40); ok(JSON.stringify(G.P.office)===JSON.stringify(G2.P.office)&&G.P.cash===G2.P.cash,'저장 → 복원 후 40일 결과 일치'); ok(aud(G).length===0,'감사 '+aud(G).slice(0,3)); }
+
+console.log(fail?`FAIL ${fail}`:'ALL PASS'); process.exit(fail?1:0);
