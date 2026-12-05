@@ -43,7 +43,7 @@
 |---|---|---|
 | **비서실 직원** | `P.office.staff`를 **읽기만** 한다: `role`(chief · sec = 조율, 나머지 = 대리 참석) · `sk` · `sat` · `trait`(PERFECT_SECRETARY · CRISIS_MANAGER) · `leave`. 직원 필드를 쓰지 않는다 | 의전 담당(`protocol`) · 수행비서 역할을 `MM.OF_ROLES`에 넣으면 알려 달라 — `coordinator()` · `protocol()` 두 함수에 역할 키만 추가한다. MASTER OF PROTOCOL 특성도 같은 자리 |
 | **비서실 명령 「면담 · 교류 일정 관리」** | 없음 | `MM.OF_CMDS`에 명령을 넣는다면 실행부에서 `MM.apRequest`를 부르면 된다(예산 = 식사비 상한). 조율은 이미 비서가 자동으로 맡으므로 명령 없이도 작동한다 |
-| **저택 시설** | `P.lx.fac.slots`를 **읽기만** 한다: `k` · `lv` · `st` · `cond`. 장소로 쓰는 시설과 어울리는 일정: 연회장(식사 · 사업 협상) · 게스트하우스(전부) · 갤러리(식사) · 정원(식사) · 도서관(인재) · 연구실(인재) — `js/appt.js` `PLACE_FIT` | 새 시설(극장 · 수영장 · 영빈관 등)을 장소로 쓰려면 `PLACE_FIT`에 한 줄. 행사 수용 인원 · 준비 인력이 필요해지면(A6) `MM.FAC_TYPES`의 `cap` · `staff`를 읽겠다 — 필드 뜻이 바뀌면 알려 달라 |
+| **저택 시설** | `P.lx.fac.slots`를 **읽기만** 한다: `k` · `lv` · `st` · `cond`. 장소로 쓰는 시설과 어울리는 일정: 연회장(식사 · 사업 협상) · 게스트하우스(전부) · 갤러리(식사) · 정원(식사) · 도서관(인재) · 연구실(인재) — `js/appt.js` `PLACE_FIT` | INNER CIRCLE VII(8.6.23)의 `MM.facVenues(G, use)` · `MM.FAC_USES`가 시설의 쓰임새 · 수용 인원 · 준비 상태를 준다 — 다음 빌드에서 `MM.apPlaces`를 이 함수로 옮긴다(지금은 `P.lx.fac.slots`를 직접 읽고 `PLACE_FIT`으로 어울림을 정한다). 영빈관이 생기면 `FAC_USES`의 쓰임새 키만 맞추면 장소로 잡힌다. 행사 수용 인원 · 준비 인력이 필요해지면(A6) `MM.FAC_TYPES`의 `cap` · `staff`를 읽겠다 — 필드 뜻이 바뀌면 알려 달라 |
 | **초청 · 행사 (A6)** | 없음. 지금은 1 : 1 면담 장소뿐 | 계획: `MM.apHost(G, { kind, place, guests: [key], day })` → 손님마다 `MM.apAccess`로 수락 판정, 비용은 개인 현금, 결과는 `ap.done`. 집사(`butler`) · 셰프 역할이 생기면 준비 품질에 읽는다 |
 | **경호 · 세무** | 없음 | PERSONAL ECONOMY & RISK의 인터페이스가 나오면 행사 경호 수준 · 접대비 처리에 읽는다 |
 | **패밀리오피스** | 투자 설명회 초청이 `P.priv.deals`(실제 투자 건)를 읽는다. 위임 투자(`P.fo`)는 건드리지 않는다 | 운용 책임자가 설명회에 대신 가게 하려면 `MM.apDelegate`에 책임자 키를 받도록 넓힌다(지금은 비서실 직원만) |

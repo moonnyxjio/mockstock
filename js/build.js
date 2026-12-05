@@ -4,5 +4,5 @@
 (function (root) {
   const MM = (root.MM = root.MM || {});
   MM.BUILD = { ver: '8.6.24', id: '8.6.24+20261206i', name: 'APPOINTMENTS & VIP ACCESS', date: '2026-12-06',
-    has: ['solo1', 'fzguard', 'market', 'business', 'group', 'exit', 'gov', 'life', 'shop', 'estate', 'store', 'academy', 'academy2', 'office', 'office2', 'mansion', 'family', 'wealth', 'savecodec', 'savefmt', 'offline', 'onboard', 'daily', 'bizpath', 'smallstore', 'storeco', 'storeipo', 'sbloan', 'ci', 'sbplan', 'start2', 'sbval', 'redetail', 'bal1', 'micro', 'plan3', 'mxplan', 'showroom', 'aucfx', 'fopay', 'talk2', 'fomsg', 'facresid', 'academy3', 'labor', 'cafestrat', 'aucbud', 'talk-auto', 'aucdeal', 'persona', 'conv-ops', 'fo7', 'appt', 'appt2'] };
+    has: ['solo1', 'fzguard', 'market', 'business', 'group', 'exit', 'gov', 'life', 'shop', 'estate', 'store', 'academy', 'academy2', 'office', 'office2', 'mansion', 'family', 'wealth', 'savecodec', 'savefmt', 'offline', 'onboard', 'daily', 'bizpath', 'smallstore', 'storeco', 'storeipo', 'sbloan', 'ci', 'sbplan', 'start2', 'sbval', 'redetail', 'bal1', 'micro', 'plan3', 'mxplan', 'showroom', 'aucfx', 'fopay', 'talk2', 'fomsg', 'facresid', 'academy3', 'labor', 'cafestrat', 'aucbud', 'talk-auto', 'aucdeal', 'persona', 'conv-ops', 'fo7', 'appt', 'appt2', 'appt', 'appt2'] };
 })(typeof window !== 'undefined' ? window : globalThis);
