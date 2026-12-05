@@ -30,7 +30,7 @@
   MM.bondPx = (c, y, T) => { const n = 4 * T, v = 1 / (1 + y / 400); const vn = Math.pow(v, n); return 10000 * ((c / y) * (1 - vn) + vn); };
   const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? a : b) : b); };
   MM.jo = jo;
-  function news(M, type, sev, head, body, syms, o) { const n = Object.assign({ id: ++M.nid, d: M.day, type, sev, head, body, syms: syms || [] }, o || {}); M.news.push(n); if (M.v3) n.syms.forEach(s => { const co = M.cos[s]; if (co) co.att = Math.min(1, (co.att || 0) + 0.15 * (sev || 1)); }); return n; }   // 엔진 3: 기사에 나온 기업은 주목도가 오른다
+  function news(M, type, sev, head, body, syms, o) { const n = Object.assign({ id: ++M.nid, d: M.day, type, sev, head, body, syms: syms || [] }, o || {}); M.news.push(n); if (M.v3) n.syms.forEach(s => { const co = M.cos[s]; if (co) co.attIn = Math.min(1, (co.attIn || 0) + 0.15 * (sev || 1)); }); return n; }   // 엔진 3: 기사에 나온 기업은 주목받는다
   const eok = v => Math.round(v / 1e8).toLocaleString('ko-KR');
   const pct = (v, d = 1) => (v >= 0 ? '+' : '') + (v * 100).toFixed(d) + '%';
   const phaseKo = M => MM.PHASES.find(p => p.key === M.macro.phase).ko;
@@ -366,13 +366,15 @@
       if (due[sym]) { dps = due[sym].per; M.today.divs.push(due[sym]); co.m -= dps / prev; }
       if (co.deal) { const t = (d - co.deal.start) / (co.deal.close - co.deal.start); px = co.deal.offer * (0.95 + 0.05 * t) * (1 + R.n() * 0.003); co.m = Math.log(px / fair); co.jump = 0; }
       else {
-        const tgt = co.bias, dev = co.m - tgt, kap = M.v3 ? (co.att = (co.att || 0) * 0.985) * 0.012 + (Math.abs(dev) > 0.45 ? 0.008 : 0.0025) : Math.abs(dev) > 0.45 ? 0.012 : 0.004;   // 엔진 3: 아무도 안 보는 괴리는 천천히, 주목받는 괴리는 빨리 닫힌다(효율적 시장)
+        const B = M.v3 && (M.opt.bal || { kap0: 0.002, kapBig: 0.005, attJump: 0.1 }), tgt = co.bias, dev = co.m - tgt;
+        /* 엔진 3(효율적 시장): 아무도 안 보는 괴리는 천천히 닫힌다. 기사·급등락으로 주목받는 순간 괴리의 일부가 그날 한 번에 닫힌다 — 먼저 찾은 사람만 그 몫을 갖는다 */
+        const jf = B ? Math.min(0.6, (co.attIn || 0) * B.attJump * 2) : 0, kap = B ? 1 - (1 - (Math.abs(dev) > 0.45 ? B.kapBig : B.kap0)) * (1 - jf) : Math.abs(dev) > 0.45 ? 0.012 : 0.004; if (B) co.attIn = 0;
         co.m = tgt + dev * (1 - kap) + p.beta * Fm + Fs[co.sec] + p.oil * 0.5 * rOil + p.geo * 0.012 * dGeo + p.cu * rCu + p.exp * 0.15 * rFx + (V3 ? 0.8 : 1) * p.sig * R.n() + co.jump + (F.co[sym] || 0); co.jump = 0;
         px = fair * Math.exp(co.m);
         if (px > prev * 1.3) { px = prev * 1.3; co.m = Math.log(px / fair); } else if (px < prev * 0.7) { px = prev * 0.7; co.m = Math.log(px / fair); }
       }
       const pc = prev * co.shares, ret = px / prev - 1, vol = Math.round(co.shares * 0.004 * Math.exp(Math.min((0.45 * Math.abs(ret)) / p.sig, 2.5) + 0.35 * R.n()));
-      pushBar(M, a, px, p.sig * 1.1, vol, true); tr[sym] = (a.last + dps) / prev - 1; if (M.v3 && Math.abs(tr[sym]) >= 0.05) co.att = Math.min(1, (co.att || 0) + 0.2);
+      pushBar(M, a, px, p.sig * 1.1, vol, true); tr[sym] = (a.last + dps) / prev - 1; if (M.v3 && Math.abs(tr[sym]) >= 0.05) co.attIn = Math.min(1, (co.attIn || 0) + 0.2);
       const cn = a.last * co.shares, isT = co.sec === 'TECH' || co.sec === 'SEMI', isV = co.sec === 'FIN' || co.sec === 'UTIL' || co.sec === 'CONSUMER' || co.sec === 'ENERGY' || co.sec === 'BUILD';
       capPrev.ALL += pc; capNow.ALL += cn; if (isT) { capPrev.T += pc; capNow.T += cn; } if (isV) { capPrev.V += pc; capNow.V += cn; }
       sumM += co.m - co.bias; nM++; (secAgg[co.sec] = secAgg[co.sec] || [0, 0])[0] += co.m - co.bias; secAgg[co.sec][1]++;

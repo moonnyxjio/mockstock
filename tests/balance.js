@@ -5,6 +5,7 @@
 const loadEngine = require('./load-engine');
 const MM = loadEngine();
 const [polArg = 'all', seedsArg = '20', yearsArg = '5', diff = 'normal', engArg] = process.argv.slice(2);
+if (process.env.BAL) Object.assign(MM.BAL[diff], JSON.parse(process.env.BAL));   // 수치 실험: BAL='{"kap0":0.002}'
 const SEEDS = +seedsArg, YEARS = +yearsArg, ENG = engArg ? +engArg : undefined;
 const q = (a, p) => { a = [...a].sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : null; };
 const r1 = x => Math.round(x * 1000) / 10;
