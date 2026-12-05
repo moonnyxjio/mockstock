@@ -173,7 +173,7 @@ const status = { note: '자동 생성 — tools/content/conv-build.cjs. 「통�
     convs: V.convs.length, active: V.active.length, inactive: Object.keys(V.off).filter(k => !V.retired[k]).length, retired: Object.keys(V.retired).length,
     integrated: same && prev.integrated ? prev.integrated : BUILD,
     state: Object.fromEntries(V.convs.map(c => [c.id, V.retired[c.id] ? 'retired' : V.off[c.id] ? 'inactive' : 'active'])),
-    reasons: Object.fromEntries(Object.entries(V.off)) }; }) };
+    reasons: Object.fromEntries(Object.entries(V.off)), history: prev && prev.history || [] }; }) };
 files['docs/content/CONV_STATUS.json'] = JSON.stringify(status, null, 1) + '\n';
 /* 6-2. 용량 예산: 생성 팩 합계(브라우저가 처음에 모두 읽는다). 4MB를 넘으면 경고 — 그때는 권별 지연 로딩을 검토 */
 const packBytes = out.reduce((t, V) => t + Buffer.byteLength(files[`js/talk-vol${nn(V.v)}.js`]), 0);

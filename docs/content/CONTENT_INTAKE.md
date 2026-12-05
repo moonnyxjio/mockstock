@@ -3,32 +3,41 @@
 담당: NPC 대화 엔진 · LIVE MESSENGER · 원고 자동 통합 · 대화 QA 세션. 규격: [CONV_GRAPH_SPEC](CONV_GRAPH_SPEC.md) · 다른 엔진 연결: [CX_INTEGRATION](../CX_INTEGRATION.md).
 엔진(`js/talk.js`)은 원고 때문에 고치지 않는다. 원고를 다시 쓰지 않는다.
 
-## 0. 현행 — GPT 콘텐츠 공장 (2026-12-06~, 창립자 승인)
+## 0. 현행 — GPT 콘텐츠 공장 → content 브랜치 → Actions → 인수 (2026-12-06, 창립자 지시)
 
-GPT 예약 작업이 매시간 `gpt/ci-content-factory`에 원고를 쓰고 `docs/content/factory/volNN.ready.json`(READY)을 발행한다. 운영 계약: 그 브랜치의 `docs/content/factory/README.md`.
-**원고 브랜치 전체를 main에 병합하지 않는다. 원고 브랜치에 쓰지 않는다. 원고를 고치지 않는다.**
+GPT 예약 작업이 `gpt/ci-content-factory`에 원고 · 개정 패치를 쓰고 `docs/content/factory/<이름>.ready.json`(READY)을 발행한다. 운영 계약: 그 브랜치의 `docs/content/factory/README.md`.
+**원고 브랜치 전체를 병합하지 않는다. 원고 브랜치에 쓰지 않는다. 원고를 손으로 고치지 않는다. 창립자가 파일을 내려받거나 전달하지 않는다.**
+우선순위: 기존 VOL.01 말투 개정(READY 이름 예: `vol01-r2`) → 신규 권.
 
 ```
 node tools/content/factory-intake.cjs --list      # READY ↔ 영수증 대조
-node tools/content/factory-intake.cjs --dry       # 인수 · 시험 후 되돌림(쓰기 없음)
-node tools/content/factory-intake.cjs --deploy    # 인수 · 영수증 · 빌드 id · main/Pages 배포
+node tools/content/factory-intake.cjs --dry       # 로컬 검증만, 되돌림(푸시 · Actions 없음)
+node tools/content/factory-intake.cjs --deploy    # content 브랜치 · Actions · 인수 · 영수증 · 배포
+node tools/content/conv-rev.cjs check             # 작업 트리 원고 ↔ main 구조 대조
 ```
 
 | 단계 | 하는 일 |
 |---|---|
-| 대조 | READY마다 main의 `docs/content/factory/volNN.receipt.json`을 본다. 영수증의 `ready.blob`이 지금 READY 파일의 blob과 같으면 끝난 권 — 다시 하지 않는다. GPT가 READY를 다시 쓰면(blob 변경) 다시 인수 |
-| 원고 확인 | READY가 가리키는 `docs/content/conv-volNN(.md · .json · -manifest.json)`만, 그 권 번호만. 기록된 blob SHA = 원고 브랜치의 실제 blob이어야 함(READY 뒤 원고가 바뀌면 BLOCKED) |
-| 통합 | 최신 main에서 `claude/factory-intake-volNN…` 브랜치 → 원고 파일만 가져옴 → `conv-build.cjs` → 단위 시험 전체(경제 불변 · 저장 호환 · 모든 길 포함) → 규모 예산(2,500편 · 2년) |
-| 실패 | 원고 · 생성물을 되돌리고 BLOCKED 영수증(사유 · 오류 목록)만 main에 |
-| 배포(`--deploy`) | 빌드 id 날짜 · 순번 갱신(버전 숫자는 그대로, `has`에 `conv-volNN`) · BUILDS 행 → `tools/deploy.sh`(빨리감기 · 강제 없음 · 재조회). main이 앞서 있으면 한 번만 다시 쌓고 재시험, 충돌이면 배포하지 않고 FAILED |
-| 영수증 | `schema mm-conv-receipt-v1`: `status`(INTEGRATED/BLOCKED) · `reason` · `ready`(경로 · blob · 원고 브랜치 커밋 · GPT 신고 수량) · `sources`(경로 · 신고/실제 blob · 대체한 main blob) · `integration_commit` · `counts`(대화 · 활성 · 비활성 · 은퇴 · 시험한 길) · `inactive`(대화별 사유) · `tests`(conv_build 요약 · 경고 · 오류, unit pass/fail, scale_2500) · `build` · `deploy`(state DEPLOYED/FAILED/NOT_DEPLOYED, main · gh_pages SHA, Pages id 재조회 결과) |
+| 1 대조 | READY마다 main의 `docs/content/factory/<이름>.receipt.json`. 영수증의 `ready.blob` = 지금 READY blob이고 INTEGRATED/BLOCKED면 끝난 것. PENDING_CI면 같은 커밋으로 이어 봄. READY를 다시 쓰면(blob 변경) 다시 인수 |
+| 2 원고 확인 | READY가 가리키는 파일만: 원고 통째(`docs/content/conv-volNN.md · .json · -manifest.json`) 또는 개정 패치(`docs/content/factory/revisions/*.json`, `basePath` · `baseBlob` · `revisions[{id, graph}]`). 기록된 blob = 원고 브랜치의 실제 blob(다르면 BLOCKED). READY의 `status`가 있으면 `READY`여야 함 |
+| 3 content 브랜치 | 최신 main + 원고 파일만 커밋(패치는 `conv-rev.cjs apply`가 해당 json 블록만 교체, 패치 기준 원고와 지금 원고의 그 블록이 같을 때만) → `content/conv-volNN-<이름>-<READY blob 7자리>` 푸시 → **GitHub Actions `conv-content`**: 원고 영역만 바뀌었는지 · 개정 구조 대조 · conv-build · 단위 시험 전체 · 규모 예산 |
+| 4 로컬 검증 | 같은 커밋으로 같은 검사를 이쪽에서도 |
+| 5 인수 | Actions 결과(공개 API로 조회, 최대 20분 대기)와 로컬이 모두 통과 → 인수 브랜치 `claude/factory-intake-<이름>`에 원고 커밋(cherry-pick) + 생성물 + `CONV_STATUS.json` 이력 + 영수증 → `--deploy`면 빌드 id(날짜 · 순번) · BUILDS · `tools/deploy.sh`. 실패면 BLOCKED 영수증만 main에, 원고 · 생성물은 안 들어감 |
+
+개정 규칙(`conv-rev.cjs check`, Actions와 로컬 모두): 바뀌어도 되는 것은 대사 줄 글 · 줄 수(`s`, `alt[].s`) · 선택지 글(`q[].t`) · 제목. 그대로여야 하는 것은 대화 id · 화자 · 발동 · 조건 · 쿨다운 · 시작 노드 · 노드 id 집합 · 선택지 수 · 순서 · 각 선택지의 `to` · `fx`(관계 효과) · `tag`(기억 태그) · `need` · `act` · `go` · `end` · `then` · `alt` 조건 · 그 밖의 모든 키. 단체 대사 화자는 원래 그 대화의 화자만. 그래서 저장 속 열린 대화(노드 위치) · 관계 · 기억이 그대로 이어진다(시험 `talk.test.js` 저장 호환 포함).
+
+집계: 개정은 생산량이 아니다 — 영수증 `production_delta` = 새 대화 id 수(개정이면 0), `revision.revised_count`는 따로. 
+
+양쪽 기록
+- main 영수증(`mm-conv-receipt-v2`): `ready`(경로 · blob · 원고 브랜치 커밋 · GPT 신고) · `sources`(신고/실제 blob · main blob) · `kind`(revision/new) · `manuscript`(바뀌기 전 · 후 md blob · sha16) · `revision`(개정 id · 그대로 · 신규 · 위반) · `production_delta` · `content_branch`(이름 · 커밋) · `ci`(Actions run id · URL · 결론) · `local`(구조 · conv-build · 단위 시험 · 규모) · `integration_commit` · `counts` · `inactive`(사유) · `build` · `deploy`(main · gh-pages SHA · Pages id)
+- `docs/content/CONV_STATUS.json` 권별 `history`: READY 이름 · READY blob · 종류 · md blob · sha16 · 개정 수 · 신규 수 · Actions · 날짜
+- GitHub Actions 요약: content 커밋 · md blob · 구조 대조 · conv-build 결과
 
 정기 실행
-- **Claude 정기 인수 작업**(예약 작업, 2시간마다): `factory-intake.cjs --deploy` → Pages build.js id 재조회 → 아티팩트에 바뀐 js만 게시 → Airtable 기록. 사람 확인이 필요한 일(충돌 · 같은 이유로 거듭 BLOCKED)은 멈추고 보고.
-- **GitHub Actions `conv-factory`**(매시 40분, main에서): `--list` · `--dry`만 — 쓰기 없음. READY가 BLOCKED 될 원고면 실행이 실패로 표시된다.
-- 모의 시험(로컬 원격): 정상 권 INTEGRATED → 재실행 시 건너뜀, blob 불일치 BLOCKED → READY 재발행 후 INTEGRATED, 깨진 원고 BLOCKED(원고 · 생성물 main에 안 들어감) 확인.
+- **Claude 정기 인수 작업**(예약 작업): `factory-intake.cjs --deploy` → Pages build.js id 재조회 → 아티팩트에 바뀐 js만 게시 → Airtable. 충돌 · 같은 이유로 거듭 BLOCKED면 멈추고 보고.
+- **GitHub Actions `conv-factory`**(매시 40분, main): `--list` · `--dry`만(쓰기 없음).
 
-아래 1~2절(`content/conv-volNN` 권별 브랜치 · `conv-intake.sh`)은 공장 이전 방식으로 남겨 둔다.
+아래 1~2절(`content/conv-volNN`을 GPT가 직접 쓰는 방식 · `conv-intake.sh`)은 공장 이전 방식으로 남겨 둔다. 이제 `content/` 브랜치는 factory-intake가 만든다.
 
 ## 1. GPT → 원고 브랜치
 
