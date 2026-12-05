@@ -98,7 +98,7 @@
 
 목적: 자랑 · 도발 · 질투 · 허세 · 장난 · 경쟁심 · 억울함 · 친목 · 잡담 · 의미 없는 연락 · 지난 농담 다시 꺼내기. 조언과 업무 보고는 일부만. NPC가 늘 현명하거나 친절할 필요 없음. 플레이어 답장도 캐릭터에 맞는 자연스러운 말투로(단순 긍정·부정·검토 금지).
 
-## 6. 보내는 방법 (8.6.18 자동 통합)
+## 6. 보내는 방법 (8.6.18 자동 통합 · 8.6.21 인수 절차 → [CONTENT_INTAKE](CONTENT_INTAKE.md))
 
 1. `docs/content/conv-volNN.md`(원고 원본) + `conv-volNN-manifest.json`(`tags` · `nudge` · 보류할 것만 `blocked`)을 넣는다. `conv-volNN.json`을 같이 주면 md와 같은지 확인한다.
 2. `node tools/content/conv-build.cjs` — 검증 → `js/talk-volNN.js` 생성 · `index.html` 등록 · `CONV_INDEX.md` 색인 → 실제 엔진에서 모든 길. 오류가 있으면 아무것도 쓰지 않고 멈춘다.
