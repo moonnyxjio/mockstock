@@ -357,7 +357,7 @@ trip|원더루트|심해 잠수정 난파선 탐사|98000|5|0|18|`;
   MM.lxStart = function (G) { const { M, P } = G; if (P.lx) return no('이미 시작했습니다.'); P.lx = { on: 1, d0: M.day, h0: M.macro.hpi, cpi: 1, lvl: 0, home: { k: 'studio', mode: 'start', dep: 0, d: M.day }, props: [], items: [], debt: 0, wish: [], cart: [], hist: [], recv: [], led: [], sold: {}, sets: {}, seq: 0, auc: null, find: null, sat: 0, miss: 0 }; P.lx.sat = sat(G);
     return ok('개인 생활을 시작합니다 — 지금은 원룸에서 검소하게 삽니다(월급으로 충당). 과거 생활비는 물리지 않습니다'); };
   /* 값 매기기 */
-  const propVal = (G, p) => p.price * (G.M.macro.hpi / p.hpi0);
+  const propVal = (G, p) => p.price * (G.M.macro.hpi / p.hpi0) + (MM.facResid ? MM.facResid(G, p.id) : 0);   // 저택 시설 잔존가치 (js/mansion.js, 시설 없으면 0)
   function itemVal(G, it) { const x = SKU[it.sku], C = MM.LX_CATS[x.cat], y = yrs(G.M, it.d); if (x.kind === 'use') return 0;
     if (x.kind === 'col') return it.price * (x.auc ? 0.88 : 0.9) * Math.pow(1 + (C.g || 0.02) + 0.005 * (x.grade - 3) + (x.stock ? 0.005 : 0), y) * (y < 0.5 ? 1 : 1 + (C.w || 0.1) * Math.sin((h32(G.M.seed, it.id, x.sku) % 7) + Math.floor(y * 2) * 1.3));   // 물가를 조금 웃도는 정도로 오르고, 반년마다 시세가 ±10~18% 흔들린다. 금융투자보다 나은 수익원이 되지 않게 잡았다
     return it.price * Math.max(0.08, (C.r0 || 0.8) * Math.pow(1 - (C.dr || 0.1), y)); }
@@ -371,7 +371,7 @@ trip|원더루트|심해 잠수정 난파선 탐사|98000|5|0|18|`;
   function budget(G) { const { M, P } = G, L = P.lx, lv = LV(L.lvl), c = L.cpi, h = hf(G), H = L.home ? HOME(L.home.k) : null, r = { wage: 0, food: rnd(lv.m * lv.f[0] * c), move: rnd(lv.m * lv.f[1] * c), fun: rnd(lv.m * lv.f[2] * c), etc: rnd(lv.m * lv.f[3] * c), rent: 0, fee: 0, keep: 0, int: 0 };
     { const l0 = LV(0), h0 = MM.LX_HOMES[0]; r.wage = l0.f.reduce((s, f) => s + rnd(l0.m * f * c), 0) + rnd(h0.rent[1] * c) + rnd(h0.fee * c); }   // 월급 = 검소한 생활 + 원룸 월세. 기본 생활은 월급으로 정확히 충당된다
     if (H) { const m = L.home.mode; if (m === 'rent' || m === 'start') r.rent = rnd(H.rent[1] * (m === 'start' ? c : L.home.rk || h)); r.fee += rnd(H.fee * c); }
-    for (const p of L.props) { const hp = HOME(p.k), live = L.home && L.home.pid === p.id; if (!live) r.fee += rnd(hp.fee * c * 0.5); r.keep += rnd((propVal(G, p) * 0.004) / 12); }
+    for (const p of L.props) { const hp = HOME(p.k), live = L.home && L.home.pid === p.id; if (!live) r.fee += rnd(hp.fee * c * 0.5); r.keep += rnd((p.price * (G.M.macro.hpi / p.hpi0) * 0.004) / 12); }   /* 보유 비용은 집 시세 기준 (시설 잔존가치는 넣지 않는다) */
     for (const it of L.items) { const C = MM.LX_CATS[SKU[it.sku].cat]; if (C.up) r.keep += rnd((it.price * C.up) / 12); }
     if (MM.facKeep) { const f = MM.facKeep(G); r.fac = f.up; r.facSave = f.save; r.keep += f.up - f.save; }   // 저택 시설 유지비 − 전시품 관리비 절감 (js/mansion.js)
     r.biz = rnd((P.incomeLog || []).reduce((s, e) => s + (e.sym === 'CASH' && M.day - e.d < 252 && /배당$/.test(e.kind || '') ? e.net : 0), 0) / 12); r.exit = rnd(((P.ex && P.ex.log) || []).reduce((s, e) => s + (M.day - e.d < 252 && e.amt > 0 ? e.amt : 0), 0) + ((P.biz && P.biz.closed) || []).reduce((s, e) => s + (e.owner === 'me' && M.day - e.d < 252 && /^(매각|청산)$/.test(e.how) ? e.got || 0 : 0), 0)); r.rentInc = MM.reNet ? MM.reNet(G) : 0; r.sbInc = MM.sbNet ? MM.sbNet(G) : 0;
