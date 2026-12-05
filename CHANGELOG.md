@@ -2,6 +2,13 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-05 — 시장 엔진 4 (밸런스 미달 3건 보완, 버전 번호는 병합 때) — 구현 완료 · 밸런스 검증 미완료
+
+- 새 게임은 엔진 4: 업종 사건 반영 0.4배 · 시장 잡음 0.8배 · 종목 잡음 0.6배, 리포트 정보 경쟁(`cons`, WALL STREET 0.35 · REALISM 0.15), 난이도별 리포트 정밀도(`MM.BAL4`).
+- NORMAL(시드 20 × 5년): ±10% 달 9.7% → 7.8%, 내부 적정가 상한선 +24% → +14.5%, 화면 정보 리서치 +8.2%. WALL STREET 리서치 +21.9% → +9.7%. 표는 docs/balance-engine3.md.
+- 저장: 형식 그대로(SAVE_VER 3). 엔진 2·3 저장은 시장이 main과 같다(같은 시드 400일 해시 대조). 시험 2개 추가(새 게임 엔진 4, 엔진 3 저장 · 복원 동일).
+- 남음: 1년 최고 +80%, HARDCORE · REALISM ±10% 달 9~10%, 시드 40개 재측정, 사람 플레이.
+
 ## 2026-12-06 — 8.6.21 CONTENT OPS (빌드 `8.6.21+20261206f`)
 
 - **GPT 원고 인수 절차**: 원고 브랜치 `content/conv-volNN` → `tools/content/conv-intake.sh`(원고 영역만 바뀌었는지 · 최신 main 위 인수 브랜치 · conv-build · 회귀 시험 · 규모 예산 · 커밋/푸시, 배포는 승인 뒤). GitHub Actions `conv-content`가 원고 브랜치를 자동 검사. 절차서 [CONTENT_INTAKE](docs/content/CONTENT_INTAKE.md).
