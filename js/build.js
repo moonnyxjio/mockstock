@@ -3,6 +3,6 @@
    id = 버전 + 날짜 + 그날의 순번. has = 이 빌드에 들어 있는 기능 묶음 — 같은 id면 같은 기능이어야 한다. */
 (function (root) {
   const MM = (root.MM = root.MM || {});
-  MM.BUILD = { ver: '8.6.9', id: '8.6.9+20261205q', name: 'ESTATE DETAIL', date: '2026-12-05',
-    has: ['market', 'business', 'group', 'exit', 'gov', 'life', 'shop', 'estate', 'store', 'academy', 'academy2', 'office', 'office2', 'mansion', 'family', 'wealth', 'savecodec', 'savefmt', 'offline', 'onboard', 'daily', 'bizpath', 'smallstore', 'storeco', 'storeipo', 'sbloan', 'ci', 'sbplan', 'start2', 'sbval', 'redetail'] };
+  MM.BUILD = { ver: '8.6.10', id: '8.6.10+20261205r', name: 'BUSINESS & VISUAL II', date: '2026-12-05',
+    has: ['market', 'business', 'group', 'exit', 'gov', 'life', 'shop', 'estate', 'store', 'academy', 'academy2', 'office', 'office2', 'mansion', 'family', 'wealth', 'savecodec', 'savefmt', 'offline', 'onboard', 'daily', 'bizpath', 'smallstore', 'storeco', 'storeipo', 'sbloan', 'ci', 'sbplan', 'start2', 'sbval', 'redetail', 'bal1', 'micro', 'plan3', 'mxplan'] };
 })(typeof window !== 'undefined' ? window : globalThis);
