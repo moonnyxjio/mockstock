@@ -22,6 +22,8 @@
 | `js/build.js` | 빌드 식별자와 기능 목록 |
 | 엔진 등록 | `MM.advance` · `MM.wealth` · `MM.lxBudget`을 감싸는 층 (불러오는 순서가 곧 실행 순서) |
 | 저장 구조 | `P.<모듈>` 새 키, `MM.serialize` / `MM.restore`, 저장 형식 표시 |
+| `js/office.js` 후보 이름 (`uniqName`) | 8.6.3 CI 세션이 라이벌 이름과 겹치는 후보 이름만 바꾸는 한 함수를 넣었다 — 난수 순서는 그대로. 비서실 대사는 `MM.ciOfficeLine`(js/dialogue.js)이 고른다 |
+| `js/ci-volNN.js` · `docs/content/CI_INDEX.*` | 자동 생성 — 손으로 고치지 말고 `tools/content/ci-parse.js` · `ci-index.js`를 다시 돌린다. 원고 원문(`docs/content/dialogue-volNN.md`)은 고치지 않는다 |
 | `README.md` · `docs/BACKLOG.md` · `docs/ROADMAP.md` · `CHANGELOG.md` | 한 줄씩 덧붙이는 문서라 충돌이 잦다 — 양쪽 줄을 모두 살린다 |
 
 ## 3. 빌드 식별자
@@ -65,3 +67,8 @@
 - 선택형 필드(상태 · 우선순위 · 분류 · 단계 · 담당)는 **이미 있는 선택지의 정확한 이름**만 쓴다. `typecast`로 새 선택지를 만들지 않는다. 쓰기 전에 `get_table_schema`로 이름을 확인한다.
 - 우선순위 필드에 잘못 생긴 빈 선택지 「P0」는 쓰지 않고 그대로 둔다 (올바른 이름은 「P0 출시 필수」).
 - 「증거·결과」는 덮어쓰지 않고 날짜 줄을 덧붙인다. 완료하지 않은 업무를 완료로 바꾸지 않는다.
+
+## 8. 시험 파일 번호 (2026-12-05)
+
+새 시험 파일을 만들기 전에 모든 원격 브랜치의 `tools/qa`·`tests`를 확인한다: `for b in $(git branch -r | grep -v HEAD); do git ls-tree -r --name-only $b -- tools/qa tests; done | sort -u`.
+세션별로 쓰는 구간: **t170~t179 INNER CIRCLE**. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.

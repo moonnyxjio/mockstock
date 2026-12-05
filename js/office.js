@@ -29,6 +29,8 @@
     GOV_CHECK: { roles: ['legal', 'chief'], days: 8 }
   };
   const SUR = ['한', '서', '윤', '차', '백', '남궁', '하', '진', '모', '설', '우', '반', '연', '도', '석', '변'], GIV = ['지후', '세린', '도윤', '이안', '하람', '재희', '수현', '예준', '로아', '태오', '은채', '시온', '가람', '나은', '준혁', '단비', '무진', '여름'];
+  /* 8.6.3: 라이벌 이름(서지후 · 윤가람 · 백도윤 등)과 같은 후보 이름을 만들지 않는다. 난수를 더 쓰지 않고 이름(GIV)만 다음 것으로 바꾸므로 다른 후보는 그대로다 */
+  const uniqName = (G, si, gi) => { const taken = new Set((G.M.rivals || []).map(r => r.ko)); for (let k = 0; k < GIV.length; k++) { const n = SUR[si] + GIV[(gi + k) % GIV.length]; if (!taken.has(n)) return n; } return SUR[si] + GIV[gi]; };
   const gradeOf = sk => { const g = T().grades; let r = g[0]; for (const x of g) if (sk >= x[2]) r = x; return r; };
   const payOf = (role, sk) => rnd(MM.OF_ROLES[role].pay * (sk >= 88 ? 5 : sk >= 78 ? 3 : sk >= 67 ? 2 : sk >= 56 ? 1.4 : 1) * (0.9 + (sk % 7) / 30) / 1e5) * 1e5;
 
@@ -41,14 +43,15 @@
   const active = c => !['done', 'fail', 'cancel'].includes(c.st);
   const loadOf = (O, s) => O.cmds.filter(c => active(c) && c.by === s.id).length;
   const chron = (G, m) => { const O = st(G); O.chron.push({ d: G.M.day, m }); if (O.chron.length > 120) O.chron.shift(); };
-  const line = (G, s, k) => { const L = (T().lines[s.role] || {})[k] || []; return L.length ? L[h32(G.M.seed, s.id, k, G.M.day) % L.length] : ''; };
+  /* 대사: 공식 원고(대사 엔진이 MM.ciOfficeLine을 제공할 때)를 먼저, 없으면 임시 대사(MM.OF_TXT.tmpLines). 두 저장 영역은 섞지 않는다 */
+  const line = (G, s, k) => { const ci = MM.ciOfficeLine ? MM.ciOfficeLine(G, s, k) : null; if (ci) return ci; const L = (T().tmpLines[s.role] || {})[k] || []; return L.length ? L[h32(G.M.seed, s.id, k, G.M.day) % L.length] : ''; };
   const spend = (G, amt, kind) => { const O = st(G); MM.flow(G.P, G.M, -amt); O.paid += amt; O.led.push({ d: G.M.day, kind, amt: rnd(amt) }); if (O.led.length > 200) { const x = O.led.shift(); O.ledOld = (O.ledOld || 0) + x.amt; } };
 
   /* ═════════ 채용 ═════════ 달마다 역할마다 후보 2명. 등급이 높을수록 희귀 특성이 붙을 확률이 높다 */
   function candidates(G) { const O = st(G), m = Math.floor((G.M.day - O.d0) / MON); if (O.cand && O.cand.m === m) return O.cand.list; const R = MM.rng(h32(G.M.seed, 'ofc', m)), list = [];
     for (const role of Object.keys(MM.OF_ROLES)) for (let i = 0; i < 2; i++) { const sk = rnd(clamp(42 + 22 * R.u() + (R.chance(0.25) ? 18 * R.u() : 0) + (R.chance(0.05) ? 14 : 0), 38, 96)), trs = Object.keys(T().traits).filter(k => T().traits[k].roles.includes(role));
       const tr = trs.length && R.chance(sk >= 78 ? 0.6 : sk >= 67 ? 0.3 : 0.1) ? trs[Math.floor(R.u() * trs.length)] : null;
-      list.push({ key: `${m}-${role}-${i}`, name: SUR[Math.floor(R.u() * SUR.length)] + GIV[Math.floor(R.u() * GIV.length)], role, age: 26 + Math.floor(R.u() * 30), sk, pot: Math.min(99, sk + rnd(R.u() * 15)), trait: tr, pay: payOf(role, sk), tone: Math.floor(R.u() * 3) }); }
+      list.push({ key: `${m}-${role}-${i}`, name: uniqName(G, Math.floor(R.u() * SUR.length), Math.floor(R.u() * GIV.length)), role, age: 26 + Math.floor(R.u() * 30), sk, pot: Math.min(99, sk + rnd(R.u() * 15)), trait: tr, pay: payOf(role, sk), tone: Math.floor(R.u() * 3) }); }
     O.cand = { m, list }; return list; }
   MM.ofCandidates = G => candidates(G).map(c => Object.assign({}, c, { grade: gradeOf(c.sk), taken: st(G).staff.some(s => s.key === c.key) }));
   MM.ofHire = function (G, key) { const O = st(G), c = candidates(G).find(x => x.key === key); if (!c) return no('이미 지난 후보입니다 — 후보는 달마다 바뀝니다.'); if (O.staff.some(s => s.key === key)) return no('이미 고용했습니다.');
@@ -104,7 +107,7 @@
     if (k === 'BIZ_SCAN') { const list = (MM.SB_TYPES || []).filter(t => t.capex <= c.budget).map(t => { const m = t.rev * (1 - t.cogs) - t.labor - t.rent; return { k: t.k, ko: t.ko, capex: t.capex, mon: rnd(m), pay: m > 0 ? t.capex / m : Infinity, risk: t.risk }; }).sort((a, b) => a.pay - b.pay);
       return list.length ? { biz: list.slice(0, 5) } : { fail: '예산으로 열 수 있는 업종이 없습니다' }; }
     if (k === 'TALENT') { const mineCo = new Set(MM.ensureBiz(P).cos.filter(x => x.owner === 'me').map(x => x.id)), pool = MM.talents(P).filter(t => !t.gone && t.known < 2 && !(t.emp && mineCo.has(t.emp.cid)));   /* 통합 검토(8.5.1): emp.who는 없는 필드라 내 회사 직원이 걸러지지 않았다 — 소속 회사 id로 거른다 */ if (!pool.length) return { fail: '조사할 인재가 없습니다' }; const gs = has(O, s, 'GENIUS_SCOUT'), noise = (1 - s.sk / 100) * 30 * (gs ? 0.5 : 1);
-      const pick = pool.map(t => ({ t, sc: t.pot + noise * (2 * R.u() - 1) })).sort((a, b) => b.sc - a.sc).slice(0, gs ? 3 : 2).map(o => o.t); return { tal: pick.map(t => t.id) }; }
+      const pick = pool.map(t => ({ t, sc: t.pot + noise * (2 * R.u() - 1) })).sort((a, b) => b.sc - a.sc).slice(0, (gs ? 3 : 2) + (MM.facFx ? MM.facFx(G, 'scout') : 0))   /* 3차: 연회장 */.map(o => o.t); return { tal: pick.map(t => t.id) }; }
     if (k === 'MA_SCAN') { const list = MM.maList ? MM.maList(G) : []; const top = list.filter(x => (x.t === 'co' || x.t === 'npc') && x.val > 0 && !x.sick)   /* 2차: 1차는 'co'만 보아 시장의 기존 경쟁사(npc)를 빠뜨렸다 */.sort((a, b) => (b.rev || 0) / (b.val || 1) - (a.rev || 0) / (a.val || 1)).slice(0, 5).map(x => ({ name: x.name, mk: x.mk, who: x.who, val: x.val, rev: x.rev, exact: x.exact }));
       return top.length ? { ma: top } : { fail: list.length ? '건강한 인수 대상이 없습니다' : '인수 주체가 될 내 회사가 없거나 대상이 없습니다' }; }
     if (k === 'PROF_SCOUT') { const A = P.ac, net = has(O, s, 'ACADEMIC_NETWORK'), noise = net ? 0 : (1 - s.sk / 100) * 25, cs = (MM.acProfCands(G) || []).filter(o => !o.full && o.pay <= c.budget && o.pay <= A.fund);
@@ -150,15 +153,16 @@
     const total = O.staff.reduce((t, s) => t + rnd(s.pay / 12), 0), paid = MM.availCash(P, M) >= total; if (paid) spend(G, total, `${m}월차 급여 ${O.staff.length}명`);
     else { out.push({ t: 'bad', k: 'office', pause: 1, m: `비서실 급여 ${big(total)}원을 내지 못했습니다 — 직원 만족도가 크게 떨어집니다` }); chron(G, `급여 체불 (${big(total)}원)`); }
     const done = O.cmds.filter(c => c.end > M.day - MON), mine = s => O.cmds.filter(c => c.by === s.id && c.d0 > M.day - MON).length;
-    for (const s of O.staff.slice()) { if (!paid) { s.sat -= 25; s.trust -= 10; } const n = mine(s), cap = capOf(O, s); s.sat += n > cap * 3 ? -8 : n === 0 ? -1 : 1; s.sat += (70 - s.sat) * 0.05; s.sat = clamp(s.sat, 0, 100); s.trust = clamp(s.trust, 0, 100); s.age += 1 / 12;
+    const housed = new Set(O.staff.slice(0, MM.facFx ? MM.facFx(G, 'staff') : 0).map(s => s.id));   /* 3차: 게스트하우스에 묵는 직원 */
+    for (const s of O.staff.slice()) { if (!paid) { s.sat -= 25; s.trust -= 10; } if (housed.has(s.id)) s.sat += 2; const n = mine(s), cap = capOf(O, s); s.sat += n > cap * 3 ? -8 : n === 0 ? -1 : 1; s.sat += (70 - s.sat) * 0.05; s.sat = clamp(s.sat, 0, 100); s.trust = clamp(s.trust, 0, 100); s.age += 1 / 12;
       if (s.leave && M.day >= s.leave) { depart(G, s, s.why || '사직'); out.push({ t: 'bad', k: 'office', m: `${T().roles[s.role].ko} ${s.name}이(가) 떠났습니다 — ${s.why || '사직'}` }); continue; }
       if (s.offer && M.day >= s.offer.until) { depart(G, s, `${s.offer.who}(으)로 이직`, out); continue; }
       if (!s.leave && s.sat < 30) { s.leave = M.day + MON; s.why = '처우 불만으로 사직'; out.push({ t: 'bad', k: 'office', pause: 1, m: `${s.name}이(가) 사직서를 냈습니다 (만족도 ${rnd(s.sat)}) — 한 달 안에 연봉을 올리면 붙잡을 수 있습니다` }); }
-      else if (!s.leave && !s.offer && s.sk >= 67 && R.chance(0.04)) { const who = ['다른 재벌가 비서실', '외국계 패밀리오피스', '라이벌 회장 측근', '대형 자산운용사'][Math.floor(R.u() * 4)]; s.offer = { who, pay: rnd(s.pay * (1.25 + 0.2 * R.u()) / 1e5) * 1e5, until: M.day + MON }; out.push({ t: 'warn', k: 'office', pause: 1, m: `${s.name}에게 ${who}의 이직 제안 — 연봉 ${big(s.offer.pay)}원. 한 달 안에 맞춰 주지 않으면 떠납니다` }); chron(G, `${s.name}, ${who}에서 이직 제안 받음`); }
+      else if (!s.leave && !s.offer && s.sk >= 67 && R.chance(housed.has(s.id) ? 0.02 : 0.04)) { const who = ['다른 재벌가 비서실', '외국계 패밀리오피스', '라이벌 회장 측근', '대형 자산운용사'][Math.floor(R.u() * 4)]; s.offer = { who, pay: rnd(s.pay * (1.25 + 0.2 * R.u()) / 1e5) * 1e5, until: M.day + MON }; out.push({ t: 'warn', k: 'office', pause: 1, m: `${s.name}에게 ${who}의 이직 제안 — 연봉 ${big(s.offer.pay)}원. 한 달 안에 맞춰 주지 않으면 떠납니다` }); chron(G, `${s.name}, ${who}에서 이직 제안 받음`); }
       if (s.age >= 65 && !s.leave) { s.leave = M.day + MON; s.why = '정년 은퇴'; chron(G, `${s.name} 은퇴 예정 (근속 ${((M.day - s.d) / 252).toFixed(1)}년)`); }
       if (s.leave && s.sat >= 45 && s.why === '처우 불만으로 사직') { delete s.leave; delete s.why; chron(G, `${s.name}, 사직을 철회함`); } }
     /* 집사: 개인 주거의 관리비·유지비(LIFE 가계부의 keep · fee)를 줄인다 — 줄인 만큼 개인 현금으로 돌려받는다 */
-    let saved = 0; const bud = P.lx && MM.lxBudget ? MM.lxBudget(G) : null; if (bud) for (const s of O.staff.filter(x => x.role === 'butler' && !x.leave)) { const base = Math.max(0, (bud.keep || 0) + (bud.fee || 0)), sv = rnd(base * (0.04 + 0.08 * s.sk / 100) * (s.trait === 'MASTER_BUTLER' ? 2 : 1)); if (sv > 0) { spend(G, -sv, `집사 ${s.name} 관리비 절감`); s.saved = (s.saved || 0) + sv; saved += sv; } }
+    let saved = 0; const bud = P.lx && MM.lxBudget ? MM.lxBudget(G) : null; if (bud) for (const s of O.staff.filter(x => x.role === 'butler' && !x.leave)) { const base = Math.max(0, (bud.keep || 0) - (bud.fac || 0) + (bud.facSave || 0) + (bud.fee || 0))   /* 3차: 시설 유지비는 js/mansion.js가 시설별로 깎는다 — 여기서 빼서 두 번 깎지 않는다 */, sv = rnd(base * (0.04 + 0.08 * s.sk / 100) * (s.trait === 'MASTER_BUTLER' ? 2 : 1)); if (sv > 0) { spend(G, -sv, `집사 ${s.name} 관리비 절감`); s.saved = (s.saved || 0) + sv; saved += sv; } }
     const rep = chief(O) || O.staff.find(s => s.role === 'sec' && !s.leave); if (rep) { const w = MM.wealth(P, M); O.reps.push({ d: M.day, by: rep.name, role: rep.role, say: line(G, rep, 'report'), nw: w.total, cost: total, paid, saved, n: O.staff.length, done: done.filter(c => c.st === 'done').length, fail: done.filter(c => c.st === 'fail').length, wait: O.cmds.filter(c => c.st === 'wait').length, low: O.staff.filter(s => s.sat < 45).map(s => s.name) }); if (O.reps.length > 36) O.reps.shift(); } }
 
   /* 비서실 등급 — 자산이 아니라 실제 인력 · 위임 · 업무 규모로 정한다. 5단계부터는 패밀리오피스(개발 예정) */

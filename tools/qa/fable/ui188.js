@@ -3,13 +3,14 @@
 // 사용: CHROME=/usr/bin/google-chrome SHOTS=/tmp/shots node tools/qa/fable/ui188.js   (화면 폭 시험이지 실제 휴대폰 시험이 아니다)
 const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../../..'), { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const p = ROOT + '/js/'; globalThis.window = globalThis;
-['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office'].forEach(f => require(p + f + '.js'));
+['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion'].forEach(f => require(p + f + '.js'));
 const MM = globalThis.MM, step = (G, n) => { for (let i = 0; i < n; i++) { if (G.P.pend) MM.decide(G, G.P.pend.def); MM.advance(G); } };
 // ── 저장 만들기: A 상장 요건을 채운 법인 · B 상장 뒤(지주회사 포함) · C 경영권을 넘긴 뒤
 const G = MM.newGame({ seed: 31, camp: 'free', diff: 'normal', monthly: 0 }); MM.flow(G.P, G.M, 300e8 - G.P.cash); G.P.tier = MM.TIERS.length - 1; step(G, 21);
 const pc = MM.bizFound(G, { mk: 'soft', name: '대조소프트', tick: 'CTRL', cap: 20e8 }); MM.bizDevStart(G, pc.c.id, { name: '대조 1', delta: 3, budget: 3e7, risk: 'safe' });
 const id = MM.sbFound(G, 'cafe', '한잔', 'univ').id, b = G.P.sb.brands[0], R = ['new', 'local', 'univ', 'std', 'new', 'local', 'cbd', 'univ', 'new', 'std']; MM.sbSet(G, id, { ops: 3, mkt: 2, mgr: 1 });
 for (let m = 0; m < 200 && !(b.corp && b.corp.inv.length && b.fr >= 5 && MM.sbIpoCheck(G, b).ok); m++) { step(G, 21); if (pc.c.dev && pc.c.dev.st === 'done') MM.bizLaunch(G, pc.c.id, Math.round(pc.c.mkt.pref)); if (b.own < 12 && m % 3 === 0) MM.sbOpen(G, id, 1, R[b.own % R.length]); if (!b.fz && m > 36) MM.sbFranchise(G, id, {}); if (!b.corp && MM.sbIncorpCheck(G, b).ok) MM.sbIncorp(G, id); if (b.corp && !b.corp.inv.length) MM.sbStake(G, id, 0.2); }
+MM.sbFound(G, 'truck', '빚트럭', 'local', true);   /* 8.6.1: 창업 대출이 있는 채로 */
 const A = MM.serialize(G);
 MM.sbIpoStart(G, id, { tick: 'HANJ', cap: 2e8 }); const c = G.P.biz.cos.find(x => x.kind === 'store'); for (let m = 0; m < 8 && c.ipo.st !== 'book'; m++) step(G, 21); const BOOK = MM.serialize(G);
 let r = MM.bizIpoPrice(G, c.id, 0.9); for (let i = 0; i < 8 && r.fail; i++) { step(G, 21); r = MM.bizIpoPrice(G, c.id, 0.85); } for (let m = 0; m < 8; m++) step(G, 21); MM.bizFound(G, { hold: 1, mk: 'hold', name: '한잔홀딩스', tick: 'HJH', cap: 5e8 }); MM.dpolSet(G, c.id, { on: 1, pay: 0.5, every: 3 }); for (let m = 0; m < 4; m++) step(G, 21); const B = MM.serialize(G);
@@ -34,7 +35,7 @@ let failed = 0; const ok = (cond, msg) => { if (!cond) { failed++; console.log('
     const bz = async patch => { await page.evaluate(o => { Object.assign(MM.UI.S.v.bz, o); MM.UI.nav('business'); }, patch); };
 
     // ── A. 상장 준비 창 → 회사로 옮김
-    ok(await load(A), `${W} A 저장 열림`); await bz({ sb: true, ma: false, neu: false }); let t = await look('A 점포 화면'); ok(/상장 준비/.test(t) && /투자 유치/.test(t), `${W} A: 법인 브랜드에 「상장 준비」 단추`);
+    ok(await load(A), `${W} A 저장 열림`); await bz({ sb: true, ma: false, neu: false }); let t = await look('A 점포 화면'); ok(/상장 준비/.test(t) && /투자 유치/.test(t), `${W} A: 법인 브랜드에 「상장 준비」 단추`); ok(/창업 대출/.test(t) && /빚트럭/.test(t), `${W} A: 점포 화면에 창업 대출 표`);
     await page.click('[data-act="sbIpoAsk"]'); t = await look('A 상장 준비 창', '#modal'); ok(/설립 후 24개월/.test(t) && /되돌릴 수 없습니다/.test(t), `${W} A: 요건표와 안내`);
     await page.fill('#sbi-tick', 'ctrl'); await page.click('[data-act="sbIpoGo"]'); await page.waitForTimeout(300); ok(await page.$('#modal.on') !== null, `${W} A: 겹치는 티커면 창이 닫히지 않는다`);
     await page.fill('#sbi-tick', 'hanj'); await page.click('[data-act="sbIpoGo"]'); t = await look('A 옮긴 직후 회사 화면'); ok(/상장 준비 중/.test(t) && /HANJ/.test(t) && /점포 법인/.test(t), `${W} A: 회사 화면 · 자본 탭 · 상장 준비 중`);
@@ -42,7 +43,7 @@ let failed = 0; const ok = (cond, msg) => { if (!cond) { failed++; console.log('
     const tabs = await page.$$eval('.tabs button', bs => bs.map(x => x.innerText.trim())); ok(tabs.join('|') === '개요|재무|경영진|자본·상장', `${W} A: 탭 = ${tabs.join('|')}`);
     for (const k of ['over', 'fin', 'ppl', 'cap']) { await bz({ tab: k }); t = await look('A 회사 ' + k); if (k === 'over') ok(/점포 운영 화면으로/.test(t) && /회사 장부/.test(t), `${W} A: 개요에 점포 · 장부`); if (k === 'fin') ok(/매출액/.test(t) && /배당/.test(t) && !/인력 감축/.test(t), `${W} A: 재무 — 손익표 · 배당, 제품 회사용 위기 대응 없음`); if (k === 'ppl') ok(/재무 총괄/.test(t) && !/기술 총괄/.test(t) && !/CEO 위임/.test(t), `${W} A: 경영진 — CFO · CIO만`); }
     await bz({ tab: 'prod' }); t = await look('A 없는 탭 → 개요'); ok(/점포 운영 화면으로/.test(t), `${W} A: 제품 탭을 가리키면 개요로 돌아온다`);
-    await bz({ sb: true }); t = await look('A 옮긴 뒤 점포 화면'); ok(/회사 장부 · HANJ/.test(t) && /내 주식 가치/.test(t) && !/브랜드 매각/.test(t) && !/투자 유치/.test(t) && /법인 현금/.test(t), `${W} A: 옮긴 브랜드 표시`);
+    await bz({ sb: true }); t = await look('A 옮긴 뒤 점포 화면'); ok(/회사 장부 · HANJ/.test(t) && /내 주식 가치/.test(t) && /법인 현금/.test(t) && (await page.$$('[data-act="sbStakeAsk"]')).length === 0 && (await page.$$('[data-act="sbSellAsk"]')).length === 1, `${W} A: 옮긴 브랜드 표시 — 지분 · 매각 단추는 옮기지 않은 가게에만`);
     await page.click('[data-act="sbCoGo"]'); t = await look('A 점포 → 회사'); ok(/자본·상장/.test(t), `${W} A: 「내 회사」 단추`);
     // ── 수요예측
     ok(await load(BOOK), `${W} BOOK 저장 열림`); const cid = await page.evaluate(() => MM.UI.S.P.biz.cos.find(x => x.kind === 'store').id); await bz({ id: cid, sb: false, tab: 'cap' }); t = await look('BOOK 수요예측'); ok(/기준 공모가/.test(t) && /수요예측 진행/.test(t), `${W} BOOK: 공모가 화면`);

@@ -79,9 +79,9 @@ Airtable의 계획 번호 01-06~01-10은 이전 계획의 버전명이다. 업�
 | V8.9 | THE ACADEMY | 장학생 → 연구자 → 창업 → 시장 경쟁 | MM-R22·23, 01-07 |
 | V9.0 | THE LIVING WORLD | 10~200년 신규 기업·인재·기술 지속 발생 | MM-R16·17·19 |
 | V9.1 | THE HUMAN FACTOR | 관계·기억 유지, NPC 독립 목표 | MM-R24 |
-| V9.2 | CAPITALISM & IDIOTS | 대사와 세계 상태 일치, 외부 AI 없이 작동 | MM-R35~42 |
+| V9.2 | CAPITALISM & IDIOTS | 대사와 세계 상태 일치, 외부 AI 없이 작동 (8.6.3: 원고 11권 보존 · 대사 엔진 · 트리거 31종 · PRIVATE OFFICE 연동 · MESSAGES 스레드) | MM-R35~42 |
 | V9.3 | LOVE & CAPITAL | 배우자 독립 자산, 모듈 끄기 가능 | MM-R25·26 |
-| V9.4 | THE INNER CIRCLE | 비서가 실제 엔진으로 업무 수행 (1차 완료 · 2차 8.5.5: 학술 고문·법률고문·집사) | MM-R27~30 |
+| V9.4 | THE INNER CIRCLE | 비서가 실제 엔진으로 업무 수행 (1차 완료 · 2차 8.5.5: 학술 고문·법률고문·집사 · 3차 8.6.1: 저택 시설 슬롯) | MM-R27~30 |
 | V9.5 | THE POWER GAME | 순자산 1위 ≠ 모든 권력 1위 | MM-R31·32 |
 | V9.6 | GLOBAL EMPIRE | 국가별 조건 반영, 환율 연결회계 | MM-R34, 01-04 |
 | V9.7 | THE BANKER | 고객 자산 분리, 무제한 자금 생성 불가 | 01-08 |
