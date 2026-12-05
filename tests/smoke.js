@@ -24,16 +24,18 @@ const BROKEN = '{"app":"MARKET MASTERS","broken":';
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
   const closeModals = async () => { for (let i = 0; i < 12; i++) { if (!(await page.$('#modal.on'))) return; const b = await page.$('#modal.on .f button:last-child') || await page.$('#modal.on button'); if (!b) return; await b.click(); await page.waitForTimeout(150); } };
-  const inGame = () => page.evaluate(() => document.querySelector('[data-act="startGame"]') === null);
+  /* 첫 화면의 시작 버튼: 8.5.3 온보딩 뒤로는 onbStart(가이드와 함께 시작). 예전 startGame도 받아 준다 */
+  const START = '[data-act="onbStart"], [data-act="startGame"]';
+  const inGame = () => page.evaluate(sel => document.querySelector(sel) === null, START);
   const settle = async () => { await page.waitForTimeout(800); await closeModals(); };
 
   // 1. 첫 화면
-  await page.goto(BASE); await page.waitForSelector('[data-act="startGame"]', { timeout: 15000 });
+  await page.goto(BASE); await page.waitForSelector(START, { timeout: 15000 });
   ok(await page.evaluate(() => typeof LightweightCharts === 'object'), '차트 라이브러리가 로컬 사본에서 로드됨');
   ok(!!(await page.$('[data-act="import"]')), '첫 화면에 「저장 불러오기」 버튼이 있음');
 
   // 2. 게임 시작 → 1개월
-  await page.click('[data-act="startGame"]'); await settle();
+  await page.click(START); await settle();
   const month = await page.$('button:has-text("1개월")'); ok(!!month, '「1개월」 버튼이 있음');
   if (month) { await month.click(); await settle(); }
   const KEY = await page.evaluate(() => MM.UI.KEY), save1 = await page.evaluate(k => localStorage.getItem(k), KEY);
@@ -52,7 +54,7 @@ const BROKEN = '{"app":"MARKET MASTERS","broken":';
   // 4. 새로고침 → 이어하기, 자동 백업 생성
   await page.reload(); await settle();
   ok(await inGame(), '새로고침 후 게임 화면으로 이어짐');
-  ok(!!(await page.evaluate(k => localStorage.getItem(k + '-backup'), KEY)), '불러오기 성공 시 자동 백업(-backup)이 생김');
+  ok(!!(await page.evaluate(() => localStorage.getItem(MM.UI.BAK))), '불러오기 성공 시 자동 백업(UI.BAK)이 생김');   // 저장 키 이름은 게임 상수에서 읽는다 (예전 -backup → -bak)
 
   // 5. 옛 형식 저장(fmt 없음)
   const old = Object.assign({}, s1); delete old.fmt;
@@ -60,13 +62,14 @@ const BROKEN = '{"app":"MARKET MASTERS","broken":';
   await page.reload(); await settle();
   ok(await inGame(), '옛 형식 저장(fmt 없음)이 열림');
 
-  // 6. 깨진 저장 → 첫 화면, 원본은 -rescue로 보관, 불러오기 창의 자동 백업으로 복구
-  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, BROKEN]);
+  // 6. 깨진 저장 → 예비 저장(UI.BAK)에서 자동 복구, 원본은 UI.RESCUE에 그대로 보관 (8.5.3 이후 설계: 첫 화면으로 보내지 않고 복구한다)
+  //    새로고침할 때 pagehide가 현재 게임을 저장해 깨진 저장을 덮어쓰므로, 시험에서는 그 저장만 잠시 끈다
+  await page.evaluate(([k, v]) => { MM.UI.save = () => {}; localStorage.setItem(k, v); }, [KEY, BROKEN]);
   const errN = errors.length;
-  await page.reload(); await page.waitForTimeout(800);
-  ok(!(await inGame()), '깨진 저장이면 첫 화면으로 감');
-  ok((await page.evaluate(k => localStorage.getItem(k + '-rescue'), KEY)) === BROKEN, '깨진 원본이 -rescue에 그대로 보관됨');
-  await page.click('[data-act="import"]'); await page.waitForTimeout(300);
+  await page.reload(); await settle();
+  ok(await inGame(), '깨진 저장이면 예비 저장에서 복구해 게임으로 돌아옴');
+  ok((await page.evaluate(() => localStorage.getItem(MM.UI.RESCUE))) === BROKEN, '깨진 원본이 UI.RESCUE에 그대로 보관됨');
+  await page.evaluate(() => MM.UI.act.import()); await page.waitForTimeout(300);
   ok(!!(await page.$('[data-act="impBak"][data-v="bak"]')), '불러오기 창에 자동 백업 버튼이 보임');
   await page.click('[data-act="impBak"][data-v="bak"]'); await page.click('[data-act="doImport"]'); await settle();
   ok(await inGame(), '자동 백업으로 게임을 되살림');

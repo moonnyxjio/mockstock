@@ -51,20 +51,37 @@
     'exit.buyer_capacity': { pub: 1, dom: 'corp', major: 1, gap: 1, src: 'V7.9 블록딜이 인수 자금 한도에 걸려 일부만 팔림' },
     'property.tenant_exit': { pub: 0, dom: 'personal', major: 1, gap: 1, src: 'V8.0 단일 임차인 건물 퇴거 (P.re.props[].out)' },
     'property.vacancy_cluster': { pub: 0, dom: 'personal', gap: 126, src: 'V8.0 보유 임대 부동산 가중 공실률 20% 이상' },
-    'property.leverage_stress': { pub: 0, dom: 'personal', gap: 126, src: 'V8.0 부동산 월 정산 적자 (P.re.led)' }
+    'property.leverage_stress': { pub: 0, dom: 'personal', gap: 126, src: 'V8.0 부동산 월 정산 적자 (P.re.led)' },
+    /* CI 2차 (8.6.2) — PRIVATE OFFICE. 비서실 엔진(js/office.js)의 실제 상태 변화를 읽기만 한다. 화자는 그 일을 맡은 직원 본인(onlyKey) 또는 같은 비서실 동료 */
+    'office.first_hire': { pub: 0, dom: 'personal', ch: 'office', major: 1, gap: 1, src: '첫 비서실 직원 고용 (P.office.staff)' },
+    'office.onboarding': { pub: 0, dom: 'personal', ch: 'office', gap: 1, src: '두 번째 이후 직원 고용 — 그 직원의 첫날' },
+    'office.command_received': { pub: 0, dom: 'personal', ch: 'office', states: ['scout_command', 'duplicate_command'], gap: 5, src: '비서실 명령 접수 (P.office.cmds 새 항목) — 담당자 본인' },
+    'office.approval_pending': { pub: 0, dom: 'personal', ch: 'office', gap: 1, src: '명령이 회장 결재 대기로 넘어감 (office.js가 MM.ciOfficeLine(…, \'wait\')로 요청)' },
+    'office.task_completed': { pub: 0, dom: 'personal', ch: 'office', states: ['scout_task_complete', 'under_budget', 'early_completion'], gap: 3, src: '명령 완료 (st: done, 회장 반려 제외) — 담당자 본인' },
+    'office.task_failed': { pub: 0, dom: 'personal', ch: 'office', states: ['over_budget', 'deadline_missed'], gap: 3, src: '명령 실패 (st: fail) — 담당자 본인' },
+    'office.queue_overflow': { pub: 0, dom: 'personal', ch: 'office', states: ['scout_queue', 'household_queue'], gap: 63, src: '직원의 진행 업무가 처리 한도(OF_ROLES cap)를 넘음' },
+    'office.executive_brief': { pub: 0, dom: 'personal', ch: 'office', gap: 15, src: '월간 정기 보고 (office.js가 MM.ciOfficeLine(…, \'report\')로 요청) — 보고자 본인' },
+    'office.daily_brief': { pub: 0, dom: 'personal', ch: 'office', states: ['tasks_completed', 'no_pending_tasks', 'overbooked'], gap: 15, src: '월간 정기 보고 — 완료 업무·진행 업무 상태 확인' },
+    'office.salary_review': { pub: 0, dom: 'personal', ch: 'office', states: ['raise_approved'], major: 1, gap: 1, src: '회장이 연봉 인상 (staff.raise 증가) — 그 직원' },
+    'office.retention_review': { pub: 0, dom: 'personal', ch: 'office', major: 1, gap: 21, src: '사직서 제출 또는 외부 이직 제안 수신 — 그 직원' },
+    'office.staff_departure': { pub: 0, dom: 'personal', ch: 'office', states: ['own_external_offer', 'own_retirement_notice'], major: 1, gap: 1, src: '이직 제안 · 정년 은퇴 예고(본인) · 실제 퇴사(동료의 말)' },
+    'office.handover': { pub: 0, dom: 'personal', ch: 'office', gap: 1, src: '직원 퇴사 예정 — 남는 동료의 말 (인수인계 기능이 없어 인계 완료를 말하는 문장은 끔)' }
   };
   /* 줄 단위로 끈 대사와 이유 — 원고는 그대로 두고 지금 게임 상태로는 참이 될 수 없는 문장만 고르지 않는다 */
   const OFF = {
     'MM-KO-D0023': '「이 종목」이 가리킬 종목이 없음', 'MM-KO-D0059': '금리 결정이 예상과 같았는지 대사 쪽에서 확인 못 함', 'MM-KO-D0060': '법인 차입 일정 연결 전',
     'MM-KO-D0065': '피치덱 실사용 — 루머와 다름', 'MM-KO-D0070': '기사 인용 상황 아님', 'MM-KO-D0073': '세 줄 보고서가 실제로 없음',
     'MM-KO-D0508': '매수자 관점 문장 — 매도 체결 사건과 다름', 'MM-KO-D0517': '미체결 상황 아님 (시장가 매도는 체결됨)', 'MM-KO-D0525': '화자 자신의 주문 이야기',
-    'MM-KO-D0711': '종결 전 문장', 'MM-KO-D0713': '종결 전 문장', 'MM-KO-D0716': '종결 전 문장', 'MM-KO-D0717': '협상 중 문장', 'MM-KO-D0729': '미종결 문장 — 블록딜은 즉시 종결', 'MM-KO-D0736': '미종결 문장', 'MM-KO-D0242': '순위 변동 알림 — 추월 사건은 그 라이벌만 말하는 구조라 비서가 끼어들 자리가 아직 없음'
+    'MM-KO-D0711': '종결 전 문장', 'MM-KO-D0713': '종결 전 문장', 'MM-KO-D0716': '종결 전 문장', 'MM-KO-D0717': '협상 중 문장', 'MM-KO-D0729': '미종결 문장 — 블록딜은 즉시 종결', 'MM-KO-D0736': '미종결 문장', 'MM-KO-D0242': '순위 변동 알림 — 추월 사건은 그 라이벌만 말하는 구조라 비서가 끼어들 자리가 아직 없음',
+    'MM-KO-D0876': '첫 결재 요청이 실제로 없음', 'MM-KO-D0899': '세 부서 예산 상황이 확인되지 않음', 'MM-KO-D0903': '우선순위 설정 기능이 없음', 'MM-KO-D0938': '독립 의사 — 게임의 사직 사유(처우 불만·은퇴)와 다름',
+    'MM-KO-D0928': '연봉 인상 요청 단계가 없음 — 인상은 회장이 직접 함', 'MM-KO-D0929': '연봉 인상 요청 단계가 없음', 'MM-KO-D0931': '연봉 인상 요청 단계가 없음', 'MM-KO-D0932': '외부 제안 상황과 연봉 인상 시점이 다름', 'MM-KO-D0933': '직급 변경 기능이 없음',
+    'MM-KO-D2394': '계약 서명 단계가 없음', 'MM-KO-D2396': '객실 예약 명령이 없음', 'MM-KO-D2440': '인수인계 기능이 없음 — 담당 업무는 퇴사 때 취소됨', 'MM-KO-D2442': '인수인계 기능이 없음', 'MM-KO-D2443': '인수인계 기능이 없음', 'MM-KO-D2446': '인수인계 기능이 없음', 'MM-KO-D2293': '하루 두 번 보고하는 구조가 아님 — 정기 보고는 월 1회'
   };
   /* 문장 속 사실을 확인해야 쓰는 대사 → 사건에서 확인한 사실 키 */
   const NEED = {
     'MM-KO-D0006': 'oilDown', 'MM-KO-D0011': 'unrealLoss', 'MM-KO-D0017': 'growthBeat', 'MM-KO-D0021': 'copperUp', 'MM-KO-D0054': 'rateUp', 'MM-KO-D0056': 'rateUp',
     'MM-KO-D0038': 'playerTrade', 'MM-KO-D0068': 'rumorEarn', 'MM-KO-D0235': 'playerAboveSpk', 'MM-KO-D0237': 'playerAboveSpk', 'MM-KO-D0238': 'nwMilestone', 'MM-KO-D0242': 'rankEvent',
-    'MM-KO-D0138': 'directOwn', 'MM-KO-D0140': 'transfer', 'MM-KO-D0143': 'transfer', 'MM-KO-D0719': 'sold', 'MM-KO-D0571': 'singleStock', 'MM-KO-D0848': 'singleTenant'
+    'MM-KO-D0138': 'directOwn', 'MM-KO-D0140': 'transfer', 'MM-KO-D0143': 'transfer', 'MM-KO-D0719': 'sold', 'MM-KO-D0571': 'singleStock', 'MM-KO-D0848': 'singleTenant', 'MM-KO-D2395': 'profWait', 'MM-KO-D2424': 'orgLarge'
   };
   /* 화자 자신의 거래를 말하는 1인칭 대사 — 그 화자의 실제 거래에서만 */
   const OWN = new Set(['MM-KO-D0028', 'MM-KO-D0029', 'MM-KO-D0030', 'MM-KO-D0031', 'MM-KO-D0032', 'MM-KO-D0033', 'MM-KO-D0034', 'MM-KO-D0035', 'MM-KO-D0040', 'MM-KO-D0041', 'MM-KO-D0042', 'MM-KO-D0043', 'MM-KO-D0044', 'MM-KO-D0045', 'MM-KO-D0046', 'MM-KO-D0047']);
@@ -82,6 +99,7 @@
   MM.CI_ACTIVE = { TRIG, OFF, NEED, EVENTS, ARCS, GROUPS };
 
   /* ═════════ 3. 화자 ═════════ 원고의 화자 유형 → 지금 게임에 실제로 있는 사람 */
+  /* 라이벌 화자는 이름이 아니라 키로 찾는다. RISK = 'risk' — 게임 데이터의 이름은 「정다은」. 원고 VOL.01 보이스 바이블 표의 「정다운」은 원고 쪽 표기라 원문은 고치지 않고, 화면에는 게임 이름을 쓴다 */
   const RIV = { VALUE: 'value', GROWTH: 'growth', MOMENTUM: 'momo', DIVIDEND: 'income', MACRO: 'macro', COMMODITY: 'cmdty', RISK: 'risk', CONTRARIAN: 'contra' };
   const OFR = { SECRETARY: ['chief', 'sec'], BUTLER: ['butler'], LEGAL: ['legal'], SCOUT: ['scout'] };
   MM.CI_SPEAKERS = { RIV, OFR, CFO: '공개·개인 사건: 비서실 자산관리인(wm) · 회사 사건: 그 회사 CFO 자리에 앉은 인재', TURNAROUND: '내 회사 CEO·COO 자리의 부실기업 회생 전문가(고유 특성 turn)' };
@@ -91,7 +109,7 @@
     const out = [], T = TRIG[ctx.trig] || {}, pub = ctx.pub != null ? ctx.pub : T.pub, dom = ctx.dom || T.dom;
     if (RIV[arch]) { const r = M.rivals.find(x => x.k === RIV[arch]); if (r && (pub || ctx.only === r.k) && (!ctx.only || ctx.only === r.k)) out.push({ key: 'rv:' + r.k, name: r.ko, arch, rels: RIVREL, src: 'rival', rk: r.k }); return out; }
     if (ctx.only) return out;                                                    // 라이벌 본인 사건에는 그 라이벌만 말한다
-    const O = P.office, staff = O ? O.staff.filter(s => !s.leave) : [];
+    const O = P.office, staff = O ? O.staff.filter(s => (!s.leave || ctx.onlyKey === 'of:' + s.id) && (!ctx.onlyKey || ctx.onlyKey === 'of:' + s.id) && ctx.notKey !== 'of:' + s.id) : [];
     if (OFR[arch]) { for (const s of staff) if (OFR[arch].includes(s.role)) out.push({ key: 'of:' + s.id, name: s.name, arch, rels: STAFF, src: 'office', role: s.role }); return out; }
     if (arch === 'CFO') {
       if (dom === 'personal') { for (const s of staff) if (s.role === 'wm') out.push({ key: 'of:' + s.id, name: s.name, arch, rels: STAFF, src: 'office', role: 'wm' }); return out; }
@@ -105,12 +123,15 @@
 
   /* ═════════ 4. 상태 ═════════ */
   function st(P) {
-    if (!P.dlg) P.dlg = { v: 1, seq: 0, used: {}, recent: [], inbox: [], pend: [], done: {}, mem: [], arcs: {}, last: {}, seen: { rum: 0, tid: 0, ex: 0 }, re: {}, cfg: { freq: 'all' }, nwHi: 0, cnt: {}, lastR: null };
+    if (!P.dlg) P.dlg = { v: 1, seq: 0, used: {}, recent: [], inbox: [], pend: [], done: {}, mem: [], arcs: {}, last: {}, seen: { rum: 0, tid: 0, ex: 0 }, re: {}, cfg: { freq: 'all' }, nwHi: 0, cnt: {}, lastR: null, rd: {}, of: null, alumni: {} };
+    if (!P.dlg.rd) P.dlg.rd = {}; if (!P.dlg.alumni) P.dlg.alumni = {};
     return P.dlg;
   }
   MM.ciState = st;
   const remember = (D, d, type, x) => { D.mem.push(Object.assign({ d, type }, x)); if (D.mem.length > 200) D.mem.shift(); };
-  const box = (D, item) => { D.inbox.push(Object.assign({ n: ++D.seq }, item)); if (D.inbox.length > 160) D.inbox.shift(); };
+  /* 받은 대화함: 200개를 넘으면 중요하지 않은 오래된 것부터 지운다 — 사건 · 서사 · 단체 대화 · 중요 트리거는 남긴다 */
+  const box = (D, item) => { const it = Object.assign({ n: ++D.seq }, item); if (it.imp == null) it.imp = it.kind !== 'line' || !!(TRIG[it.trig] && TRIG[it.trig].major); D.inbox.push(it);
+    if (D.inbox.length > 200) { const i = D.inbox.findIndex(x => !x.imp); D.inbox.splice(i >= 0 ? i : 0, 1); } };
   const pushFeed = (P, f) => { if (!P.feed) P.feed = []; P.feed.push(f); if (P.feed.length > 80) P.feed = P.feed.slice(-80); };
 
   /* ═════════ 5. 대사 고르기 ═════════ */
@@ -143,10 +164,10 @@
     const D = st(P), T = TRIG[trig], d = M.day; if (!T) return null;
     const fq = D.cfg.freq; if (fq === 'off' || (fq === 'major' && !T.major && !ctx.force)) return null;
     if (!ctx.force && D.last[trig] != null && d - D.last[trig] < T.gap) return null;
-    const today = D.cnt.d === d ? D.cnt.n : 0; if (today >= DAY_CAP && !ctx.force && !T.major) return null;   // 하루 상한은 일상 대사만 — 중요한 사건은 막지 않는다
+    const chn = T.ch || 'world', today = D.cnt.d === d ? (D.cnt[chn] || 0) : 0; if (today >= DAY_CAP && !ctx.force && !T.major) return null;   // 하루 상한은 일상 대사만, 시장·라이벌과 비서실을 따로 센다 — 중요한 사건은 막지 않는다
     const pick = choose(P, M, eligible(P, M, trig, ctx), trig + ':' + (ctx.salt || '')); if (!pick) return null;
     const { l, s, text } = pick; (D.used[l.id] = D.used[l.id] || []).push([s.key, d]); if (D.used[l.id].length > 4) D.used[l.id].shift();
-    D.recent.push(l.id); if (D.recent.length > 20) D.recent.shift(); D.last[trig] = d; D.cnt = { d, n: today + 1 };
+    D.recent.push(l.id); if (D.recent.length > 20) D.recent.shift(); D.last[trig] = d; if (D.cnt.d !== d) D.cnt = { d }; D.cnt[chn] = today + 1;
     const item = { d, kind: 'line', id: l.id, trig, lab: ctx.lab || '', who: { key: s.key, name: s.name, arch: s.arch, src: s.src, role: s.role || null, co: s.co || null }, text };
     box(D, item); if (s.src === 'rival' && !ctx.noFeed) pushFeed(P, { d, k: s.rk, t: 'ci', id: l.id, lab: ctx.lab || '' });
     return item;
@@ -267,7 +288,54 @@
     if (last && last.k === 'value' && last.d === M.day) { if (last.res === 'l') arcStage(P, M, 'MM-KO-A06', 2, '분기 승부 패배'); else if (last.res === 'w') arcStage(P, M, 'MM-KO-A06', 3, '분기 승부 승리'); }
     const S2 = D.arcs['MM-KO-A06']; if (S2 && S2.stage === 4 && M.day - S2.d1 >= YEAR * 5) { const r = P.duels && P.duels.value; if (r && r.w + r.l + r.d >= 3) arcStage(P, M, 'MM-KO-A06', 5, '다섯 해 넘는 승부 관계'); }
   }
-  function daily(G) { const { P, M } = G, D = st(P); market(P, M, D); feed(P, M, D); mine(P, M, D); exits(P, M, D); lockups(P, M, D); estate(P, M, D); arcs(P, M, D); }
+  /* ═════════ 8-b. PRIVATE OFFICE (CI 2차) ═════════ js/office.js의 상태를 읽기만 한다 — 명령·직원·급여는 그 모듈이 처리한다.
+     퇴사한 직원은 비서실 명단에서 빠지지만, 대화 쪽에는 인물 ID와 기록(D.alumni)을 남긴다 */
+  const OF_ARCH = { chief: 'SECRETARY', sec: 'SECRETARY', butler: 'BUTLER', legal: 'LEGAL', scout: 'SCOUT', wm: 'CFO' };
+  const SCOUT_K = ['TALENT', 'PROF_SCOUT'];
+  const actv = c => !['done', 'fail', 'cancel'].includes(c.st);
+  function office(P, M, D) {
+    const O = P.office; if (!O) { if (!D.of) D.of = { init: 1, hired: 0, cmd: {}, staff: {} }; return; }   // 비서실이 생기기 전부터 지켜봤으면 첫 고용을 알 수 있다. 옛 저장에서 처음 보는 직원은 새 입사로 치지 않는다
+    const d = M.day, F = D.of || (D.of = { init: 0, hired: 0, cmd: {}, staff: {} });
+    const first = !F.init; F.init = 1;
+    for (const s of O.staff) { const k = 'of:' + s.id, S = F.staff[s.id];
+      if (!S) { F.staff[s.id] = { raise: s.raise || 0, leave: s.leave || 0, offer: s.offer ? 1 : 0, name: s.name, role: s.role, d0: s.d };
+        if (!first) { say(P, M, F.hired ? 'office.onboarding' : 'office.first_hire', { onlyKey: k, lab: `${s.name} 입사`, salt: 'h' + s.id }); remember(D, d, 'hire', { pid: s.id, name: s.name, role: s.role }); }
+        F.hired = 1; continue; }
+      if ((s.raise || 0) > S.raise) { say(P, M, 'office.salary_review', { onlyKey: k, states: ['raise_approved'], lab: `${s.name} 연봉 인상`, salt: 'r' + s.id + s.raise }); remember(D, d, 'raise', { pid: s.id }); }
+      if (s.offer && !S.offer) { say(P, M, 'office.staff_departure', { onlyKey: k, states: ['own_external_offer'], lab: `${s.name}에게 ${s.offer.who} 이직 제안`, salt: 'o' + s.id });
+        say(P, M, 'office.retention_review', { onlyKey: k, lab: `${s.name} 이직 제안`, salt: 'rt' + s.id, f: { orgLarge: O.staff.length >= 3 && O.staff.some(x => x.role === 'chief') } }); }
+      if (s.leave && !S.leave) { const ret = /은퇴/.test(s.why || '');
+        if (ret) say(P, M, 'office.staff_departure', { onlyKey: k, states: ['own_retirement_notice'], lab: `${s.name} 정년 은퇴 예정`, salt: 'rr' + s.id });
+        else say(P, M, 'office.retention_review', { onlyKey: k, lab: `${s.name} 사직서 제출`, salt: 'rq' + s.id, f: { orgLarge: O.staff.length >= 3 && O.staff.some(x => x.role === 'chief') } });
+        say(P, M, 'office.handover', { notKey: k, lab: `${s.name} 퇴사 예정`, salt: 'ho' + s.id }); }
+      S.raise = s.raise || 0; S.leave = s.leave || 0; S.offer = s.offer ? 1 : 0;
+      if (O.cmds.filter(c => actv(c) && c.by === s.id).length > (MM.OF_ROLES[s.role] || { cap: 1 }).cap + 1) say(P, M, 'office.queue_overflow', { onlyKey: k, states: s.role === 'scout' ? ['scout_queue'] : s.role === 'butler' ? ['household_queue'] : [], lab: `${s.name} 업무 과부하`, salt: 'q' + s.id }); }
+    for (const id in F.staff) if (!O.staff.some(s => s.id === id) && !D.alumni[id]) { const S = F.staff[id]; D.alumni[id] = { id, name: S.name, role: S.role, d0: S.d0, d1: d };   // 퇴사: 권한은 office.js가 이미 회수. 인물 기록은 여기 남긴다
+      say(P, M, 'office.staff_departure', { notKey: 'of:' + id, lab: `${S.name} 퇴사`, salt: 'x' + id }); remember(D, d, 'depart', { pid: id, name: S.name }); }
+    for (const c of O.cmds) { const k = 'of:' + c.by, was = F.cmd[c.id];
+      if (was === undefined) { F.cmd[c.id] = c.st; if (first) continue; const dup = O.cmds.some(x => x !== c && actv(x) && x.k === c.k);
+        say(P, M, 'office.command_received', { onlyKey: k, states: [SCOUT_K.includes(c.k) ? 'scout_command' : null, dup ? 'duplicate_command' : null].filter(Boolean), lab: `명령 접수 · ${(MM.OF_TXT && MM.OF_TXT.cmds[c.k] || {}).ko || c.k}`, salt: 'c' + c.id }); continue; }
+      if (was === c.st) continue; F.cmd[c.id] = c.st; const nm = (MM.OF_TXT && MM.OF_TXT.cmds[c.k] || {}).ko || c.k;
+      if (c.st === 'done' && !/반려/.test(c.res || '')) { const cost = c.plan && (c.plan.buy ? c.plan.buy.price : c.plan.price) || 0, st = [];
+        if (SCOUT_K.includes(c.k)) st.push('scout_task_complete'); if (cost > 0 && c.budget > 0 && cost < c.budget) st.push('under_budget'); if (c.end < c.due) st.push('early_completion');
+        say(P, M, 'office.task_completed', { onlyKey: k, states: st, lab: `${nm} 완료 — ${c.res || ''}`.slice(0, 90), salt: 'd' + c.id }); remember(D, d, 'task', { id: c.id, k: c.k, st: 'done' }); }
+      else if (c.st === 'fail') { const st = []; if (/예산/.test(c.res || '')) st.push('over_budget'); if (/한 달 넘게/.test(c.res || '')) st.push('deadline_missed');
+        say(P, M, 'office.task_failed', { onlyKey: k, states: st, lab: `${nm} 실패 — ${c.res || ''}`.slice(0, 90), salt: 'f' + c.id }); remember(D, d, 'task', { id: c.id, k: c.k, st: 'fail' }); } }
+  }
+  /* js/office.js가 직원의 한마디를 정할 때 부르는 연결점 (INNER CIRCLE 3차가 만든 자리). 원고 대사가 없으면 null — 그때는 office.js의 임시 대사를 쓴다 */
+  MM.ciOfficeLine = function (G, s, k) {
+    try { const { P, M } = G, D = st(P), O = P.office, key = 'of:' + s.id; if (!O || D.cfg.freq === 'off') return null;
+      if (k === 'wait') { const c = O.cmds.find(x => x.by === s.id && x.st === 'wait' && x.wait === M.day) || O.cmds.find(x => x.by === s.id && x.st === 'wait');
+        const it = say(P, M, 'office.approval_pending', { onlyKey: key, lab: c ? `결재 대기 · ${(MM.OF_TXT && MM.OF_TXT.cmds[c.k] || {}).ko || c.k}` : '결재 대기', salt: 'w' + (c ? c.id : M.day), f: { profWait: !!(c && c.k === 'PROF_SCOUT') }, force: 1 }); return it ? it.text : null; }
+      if (k === 'report') { const act = O.cmds.filter(c => actv(c)).length, done = O.cmds.filter(c => c.st === 'done' && c.end > M.day - 21).length, st2 = [];
+        if (done > 0) st2.push('tasks_completed'); if (!act) st2.push('no_pending_tasks'); if (O.cmds.filter(c => actv(c) && c.by === s.id).length > (MM.OF_ROLES[s.role] || { cap: 1 }).cap) st2.push('overbooked');
+        const it = say(P, M, 'office.executive_brief', { onlyKey: key, lab: '정기 보고', salt: 'eb' + M.day, force: 1 }) || say(P, M, 'office.daily_brief', { onlyKey: key, states: st2, lab: '정기 보고', salt: 'db' + M.day, force: 1 }); return it ? it.text : null; }
+      return null; } catch (e) { return null; } };
+  MM.ciMarkRead = function (G, thread) { const D = st(G.P), last = D.inbox.reduce((m, i) => (MM.ciThread(i) === thread ? Math.max(m, i.n) : m), 0); if (last) D.rd[thread] = last; return { ok: true }; };
+  MM.ciThread = i => i.kind === 'group' ? 'grp:' + i.id : i.kind === 'event' ? 'ev' : i.who ? i.who.key : 'etc';
+  MM.ciUnread = function (G) { const D = st(G.P), u = {}; for (const i of D.inbox) { const t = MM.ciThread(i); if (i.n > (D.rd[t] || 0)) u[t] = (u[t] || 0) + 1; } return u; };
+
+  function daily(G) { const { P, M } = G, D = st(P); market(P, M, D); feed(P, M, D); mine(P, M, D); exits(P, M, D); lockups(P, M, D); estate(P, M, D); arcs(P, M, D); office(P, M, D); }
   MM.ciDaily = daily;
 
   /* ═════════ 9. 엔진에 붙이기 ═════════ 하루 진행이 끝난 뒤 읽기만 한다. 대사 쪽 오류가 게임 진행을 막지 않게 한다 */

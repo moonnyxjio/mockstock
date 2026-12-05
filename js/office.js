@@ -29,6 +29,8 @@
     GOV_CHECK: { roles: ['legal', 'chief'], days: 8 }
   };
   const SUR = ['한', '서', '윤', '차', '백', '남궁', '하', '진', '모', '설', '우', '반', '연', '도', '석', '변'], GIV = ['지후', '세린', '도윤', '이안', '하람', '재희', '수현', '예준', '로아', '태오', '은채', '시온', '가람', '나은', '준혁', '단비', '무진', '여름'];
+  /* 8.6.2: 라이벌 이름(서지후 · 윤가람 · 백도윤 등)과 같은 후보 이름을 만들지 않는다. 난수를 더 쓰지 않고 이름(GIV)만 다음 것으로 바꾸므로 다른 후보는 그대로다 */
+  const uniqName = (G, si, gi) => { const taken = new Set((G.M.rivals || []).map(r => r.ko)); for (let k = 0; k < GIV.length; k++) { const n = SUR[si] + GIV[(gi + k) % GIV.length]; if (!taken.has(n)) return n; } return SUR[si] + GIV[gi]; };
   const gradeOf = sk => { const g = T().grades; let r = g[0]; for (const x of g) if (sk >= x[2]) r = x; return r; };
   const payOf = (role, sk) => rnd(MM.OF_ROLES[role].pay * (sk >= 88 ? 5 : sk >= 78 ? 3 : sk >= 67 ? 2 : sk >= 56 ? 1.4 : 1) * (0.9 + (sk % 7) / 30) / 1e5) * 1e5;
 
@@ -49,7 +51,7 @@
   function candidates(G) { const O = st(G), m = Math.floor((G.M.day - O.d0) / MON); if (O.cand && O.cand.m === m) return O.cand.list; const R = MM.rng(h32(G.M.seed, 'ofc', m)), list = [];
     for (const role of Object.keys(MM.OF_ROLES)) for (let i = 0; i < 2; i++) { const sk = rnd(clamp(42 + 22 * R.u() + (R.chance(0.25) ? 18 * R.u() : 0) + (R.chance(0.05) ? 14 : 0), 38, 96)), trs = Object.keys(T().traits).filter(k => T().traits[k].roles.includes(role));
       const tr = trs.length && R.chance(sk >= 78 ? 0.6 : sk >= 67 ? 0.3 : 0.1) ? trs[Math.floor(R.u() * trs.length)] : null;
-      list.push({ key: `${m}-${role}-${i}`, name: SUR[Math.floor(R.u() * SUR.length)] + GIV[Math.floor(R.u() * GIV.length)], role, age: 26 + Math.floor(R.u() * 30), sk, pot: Math.min(99, sk + rnd(R.u() * 15)), trait: tr, pay: payOf(role, sk), tone: Math.floor(R.u() * 3) }); }
+      list.push({ key: `${m}-${role}-${i}`, name: uniqName(G, Math.floor(R.u() * SUR.length), Math.floor(R.u() * GIV.length)), role, age: 26 + Math.floor(R.u() * 30), sk, pot: Math.min(99, sk + rnd(R.u() * 15)), trait: tr, pay: payOf(role, sk), tone: Math.floor(R.u() * 3) }); }
     O.cand = { m, list }; return list; }
   MM.ofCandidates = G => candidates(G).map(c => Object.assign({}, c, { grade: gradeOf(c.sk), taken: st(G).staff.some(s => s.key === c.key) }));
   MM.ofHire = function (G, key) { const O = st(G), c = candidates(G).find(x => x.key === key); if (!c) return no('이미 지난 후보입니다 — 후보는 달마다 바뀝니다.'); if (O.staff.some(s => s.key === key)) return no('이미 고용했습니다.');

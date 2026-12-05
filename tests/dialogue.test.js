@@ -6,7 +6,7 @@ const MM = loadEngine();
 const vols = fs.readdirSync(path.join(ROOT, 'docs/content')).filter(f => /^dialogue-vol(0[1-9]|[1-9]\d)\.md$/.test(f)).sort();
 
 test('원고 보존: 원고 파일마다 팩이 있고, 팩은 그 원고의 해시를 기록한다', () => {
-  assert.ok(vols.length >= 8);
+  assert.ok(vols.length >= 11);
   for (const f of vols) { const raw = fs.readFileSync(path.join(ROOT, 'docs/content', f)), sha = crypto.createHash('sha256').update(raw).digest('hex'), v = f.slice(12, 14);
     const pack = MM.CI_PACKS.find(p => p.vol === +v); assert.ok(pack, `VOL.${v} 팩 없음`); assert.strictEqual(pack.sha256, sha, `VOL.${v} 팩이 원고와 다름 — node tools/content/ci-parse.js 다시 실행`); }
 });
@@ -55,4 +55,21 @@ test('반복 방지: 다섯 해 동안 같은 화자가 같은 대사를 세 번
   const G = MM.newGame({ seed: 3, camp: 'free', diff: 'normal' }); for (let i = 0; i < 1260; i++) MM.advance(G);
   const by = {}; for (const i of G.P.dlg.inbox.filter(x => x.kind === 'line')) (by[i.id + '|' + i.who.key] = by[i.id + '|' + i.who.key] || []).push(i.d);
   for (const k in by) { assert.ok(by[k].length <= 2, k); if (by[k].length === 2) assert.ok(by[k][1] - by[k][0] >= 180, k); }
+});
+
+test('CI 2차: 비서실 상태 변화 → 맡은 직원 본인이 말하고, 퇴사자는 권한 없이 기록만 남는다', () => {
+  const G = MM.newGame({ seed: 5, camp: 'free', diff: 'normal' }), { P, M } = G; for (let i = 0; i < 25; i++) MM.advance(G); MM.ciState(P); MM.advance(G);
+  MM.flow(P, M, 5e12); const O = MM.ofState(G), m = Math.floor((M.day - O.d0) / 21); for (const r of ['sec', 'wm', 'scout', 'legal']) assert.ok(MM.ofHire(G, `${m}-${r}-0`).ok);
+  MM.advance(G); MM.ofOrder(G, 'TALENT', {}); for (let i = 0; i < 25; i++) MM.advance(G); const sec = O.staff.find(s => s.role === 'sec'); MM.ofRaise(G, sec.id); MM.advance(G);
+  const D = MM.ciState(P), L = D.inbox.filter(i => i.who && i.who.src === 'office');
+  assert.ok(L.some(i => i.trig === 'office.first_hire'), '첫 고용 대사'); assert.ok(L.some(i => i.trig === 'office.salary_review' && i.who.key === 'of:' + sec.id), '연봉 인상은 그 직원');
+  for (const i of L) { assert.strictEqual(i.text, MM.ciIndex().L[i.id].text); assert.ok(!MM.CI_ACTIVE.OFF[i.id]); assert.ok(O.staff.some(s => 'of:' + s.id === i.who.key)); }
+  const leg = O.staff.find(s => s.role === 'legal'); MM.ofFire(G, leg.id); MM.advance(G);
+  assert.ok(!O.staff.includes(leg), '권한 회수(명단에서 빠짐)'); assert.strictEqual(D.alumni[leg.id].name, leg.name, '인물 ID와 기록은 보존');
+});
+test('인물 식별은 이름이 아니라 키: 라이벌과 같은 이름의 비서 후보가 나오지 않고, 대화 스레드는 키로 나뉜다', () => {
+  let col = 0; for (let seed = 1; seed <= 20; seed++) { const G = MM.newGame({ seed, camp: 'free', diff: 'normal' }), R = new Set(G.M.rivals.map(r => r.ko)); for (let k = 0; k < 12; k++) { G.M.day += 21; for (const c of MM.ofCandidates(G)) if (R.has(c.name)) col++; } }
+  assert.strictEqual(col, 0);
+  assert.notStrictEqual(MM.ciThread({ kind: 'line', who: { key: 'rv:growth', name: '서지후' } }), MM.ciThread({ kind: 'line', who: { key: 'of:OF1', name: '서지후' } }));
+  assert.strictEqual(MM.ciSpeakers(MM.newGame({ seed: 1, camp: 'free', diff: 'normal' }), 'RISK', { trig: 'market.crash' })[0].rk, 'risk');
 });
