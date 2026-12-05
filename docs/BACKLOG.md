@@ -23,6 +23,21 @@
 | — | NPC 대사집 VOL.06 — THE MAD BILLIONAIRES | 원고 수령 대기. 받으면 `docs/content/`의 기존 5권 옆에 저장하고 통합 인덱스를 갱신한다 | `docs/content/` |
 | 7 | 기록 동기화 | 진행 | 빌드마다 CHANGELOG · ROADMAP · BUILDS · Airtable |
 
+## APPOINTMENTS & VIP ACCESS (2026-12-05 창립자 지시 · 전담 세션 `claude/appointments-vip`)
+
+명세: [specs/appointments-vip](specs/appointments-vip.md) · 구현 기록: [appointments-vip-1](appointments-vip-1.md). INNER CIRCLE 세션과 따로 진행한다.
+
+| 단계 | 상태 | 남은 것 · 시작 위치 |
+|---|---|---|
+| A1 일정 관리 기반 | **완료 (8.6.17)** | 달력에 넣을 날짜 있는 일이 새로 생기면 `js/appt.js` `sysEvents`에 한 줄 |
+| A2 비서실 조율 · 면담 요청 | **완료 (8.6.17)** | 비서실 명령 `APPT`(면담 · 교류 일정 관리)는 `MM.OF_CMDS`가 INNER CIRCLE 세션 파일이라 협의 뒤. 요청 빈도 · 문턱은 사람 플레이테스트로 조정 |
+| A3 VIP 접근 (라이벌 · 조사된 인재) | **완료 (8.6.17)** | 산업 영향력 · 평판은 대용치 — THE POWER GAME W1이 생기면 `basis()`의 `rep` · `ind`를 바꾼다 |
+| A4 메신저 · 다중 턴 대화 | 연결 지점만 | `P.icev`의 `ap.req` · `ap.counter`와 `MM.icAction` 응답은 준비됨. `js/talk.js` `icScan`의 `IC_TALK`에 `ap.*` 추가(화자 = `who.key`)는 NPC EXPERIENCE 세션, 대화 원고는 GPT |
+| A5 공통 인물 연동 | **대기 — HUMAN FACTOR H1** (2026-12-06 원격에 H1 브랜치 없음) | `js/appt.js` `person()` · `people()` · `typesFor()`와 `P.appt.rec` 키. 금융기관 경영진 · 상장사 경영진 · 대학 총장 · 정책 관계자 · 언론인 · 예술가 · 재단 관계자를 연다. 임시 인물 엔진은 만들지 않는다 |
+| A6 저택 초청 · 사교 행사 · 의전 | 일부 (가진 저택 시설을 면담 장소로) | 여러 손님 행사 · 초청장 · 연회장 수용 인원 · 숙박 — `attendEvent`에 유형 추가. 학술 행사는 ACADEMY III, 자선 행사는 THE LEGACY, 사교 모임은 SOCIAL & HOBBY, 기자 인터뷰는 THE POWER GAME, 프라이빗 경매 초청은 H1(경쟁 응찰자) 뒤 |
+| A7 실제 투자 · 사업 · 연구 연결 | 일부 (분기 승부 · 인재 조사 단계) | 인수 협상 → `js/deal.js` 협상력, 인재 면담 → 영입 제안 `neg`, 투자 제안 · 공동 사업 · 연구 지원 계약(엔진 없음). 면담만으로 돈 · 지분이 생기지 않는 원칙 유지 |
+| 미검증 | — | 사람 플레이테스트, 실제 휴대폰, 긴 자연 플레이에서 인재 요청 · 인수 협상 · 집 초청이 저절로 나오는지 |
+
 ## V8.6에서 남은 것 (2026-12-05, 8.6.0 뒤)
 
 | 항목 | 시작 위치 |

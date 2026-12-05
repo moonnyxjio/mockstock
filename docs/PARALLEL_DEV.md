@@ -24,6 +24,7 @@
 | 저장 구조 | `P.<모듈>` 새 키, `MM.serialize` / `MM.restore`, 저장 형식 표시 |
 | `js/office.js` 후보 이름 (`uniqName`) | 8.6.3 CI 세션이 라이벌 이름과 겹치는 후보 이름만 바꾸는 한 함수를 넣었다 — 난수 순서는 그대로. 비서실 대사는 `MM.ciOfficeLine`(js/dialogue.js)이 고른다 |
 | `js/talk.js` · `js/talk-temp.js` · `js/talk-vol01.js` · `js/talk-pilot.js` · `js/ui-q.js` (8.6.14) | 대화 그래프 엔진이 `MM.advance` · `MM.ciAnswer` · `MM.ciSetFreq` · `UI.render` · `UI.advance`를 감싼다(대사 엔진 다음 순서). `talk-temp.js`는 Claude 임시 대사 — GPT 공식 대화 원고는 별도 팩(`js/talk-volNN.js`, 생성 파일 — `tools/content/conv-compile-volNN.cjs`로 다시 만든다)으로 넣는다. 메신저 단추가 오른쪽 아래에 있어 `body.has-mg`일 때 `#toasts`를 왼쪽으로 80px 옮긴다 |
+| `js/appt.js` · `js/appt-text.js` · `js/ui-appt.js` (8.6.17, 일정 세션) | `MM.advance` · `MM.icAction`을 감싼다 — index.html에서 대화 엔진 뒤(맨 끝)에 둔다. `js/ui-office.js`의 탭 목록 한 줄(`appt` · `vip` → `UI.apptView` · `UI.vipView`)과 `tests/dialogue.test.js`의 불변 비교 한 줄(`P.appt` · `P.icev` 제외)을 이 세션이 고쳤다. 관계 수치는 `P.dlg.x.rel`을 같은 모양으로 읽고 더한다 — 그 구조를 바꾸면 `js/appt.js` `relBump`도 본다. 사건 종류 `ap.*`는 `MM.IC_EV_KINDS`에 실행 중에 덧붙인다 ([appointments-vip-1](appointments-vip-1.md)) |
 | `js/ci-volNN.js` · `docs/content/CI_INDEX.*` | 자동 생성 — 손으로 고치지 말고 `tools/content/ci-parse.js` · `ci-index.js`를 다시 돌린다. 원고 원문(`docs/content/dialogue-volNN.md`)은 고치지 않는다 |
 | `README.md` · `docs/BACKLOG.md` · `docs/ROADMAP.md` · `CHANGELOG.md` | 한 줄씩 덧붙이는 문서라 충돌이 잦다 — 양쪽 줄을 모두 살린다 |
 
@@ -72,4 +73,4 @@
 ## 8. 시험 파일 번호 (2026-12-05)
 
 새 시험 파일을 만들기 전에 모든 원격 브랜치의 `tools/qa`·`tests`를 확인한다: `for b in $(git branch -r | grep -v HEAD); do git ls-tree -r --name-only $b -- tools/qa tests; done | sort -u`.
-세션별로 쓰는 구간: **t170~t179 INNER CIRCLE**. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.
+세션별로 쓰는 구간: **t170~t179 INNER CIRCLE** · **`tools/qa/appt/t-appt-N.js` · `p-appt-N.js` 일정 세션(APPOINTMENTS & VIP ACCESS)**. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.

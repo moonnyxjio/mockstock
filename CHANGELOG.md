@@ -2,6 +2,17 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-06 — 8.6.17 APPOINTMENTS & VIP ACCESS (빌드 `8.6.17+20261206a`)
+
+- PRIVATE OFFICE에 「개발 예정」으로만 있던 **APPOINTMENTS** · **VIP ACCESS** 두 탭을 실제 콘텐츠로 만듦 (명세 [specs/appointments-vip](docs/specs/appointments-vip.md), 기록 [appointments-vip-1](docs/appointments-vip-1.md)). 새 파일 `js/appt.js` · `js/appt-text.js` · `js/ui-appt.js`.
+- A1 일정: 일간 · 주간 · 월간 달력. 내 면담 + 이미 있는 날짜 있는 일(분기 승부 마감 · 주주총회 · 경매 교체 · 비서실 기한 · 급여일 · 책임자 계약 · 시설 완공 · 졸업식 · 포럼).
+- A2 면담: NPC가 먼저 청함 / 내가 청함(비서실장 · 개인 비서가 조율) → 수락 · 거절 · 연기 · 대리 참석 · 일정 충돌 → 당일 참석(화법 · 할 일 · 후속 약속) → 완료 기록. 비서 능력에 따라 답 속도 · 의전 · 사전 조사 · 날짜 착오가 달라짐.
+- A3 VIP 접근: 라이벌 8명 + 조사된 인재. 순자산 · 기업 · 금융 · 산업 · 학술 · 평판 · 인맥 · 신뢰 · 이해관계 · 성격으로 상대가 판단 — 거절 · 날짜 변경 · 먼저 연락. 돈으로 사는 해금 없음(현금 1조로 8명에게 청해 성사 4 · 거절 3).
+- 실제 엔진만 부름: 내기 = 분기 승부, 인재 면담 = 조사 단계, 투자 설명회 = 실제 비상장 투자 건. 면담으로 돈 · 지분이 생기지 않음. 식사비는 개인 현금.
+- 사람을 새로 만들지 않음(공통 인물 ID 전). 관계 수치는 대화 엔진의 저장소 하나만 사용. 메신저 연결 지점: `P.icev`의 `ap.*` + `MM.icAction`.
+- 다른 세션 파일 두 곳을 한 줄씩 고침: `js/ui-office.js`(탭 넘기기), `tests/dialogue.test.js`(불변 비교에서 `P.appt` · `P.icev` 제외).
+- 시험: `tools/qa/appt/t-appt-1.js` 117건(경제 불변 · 요청/수락/거절/연기/충돌/대리/불참 · 저장 복원), `p-appt-1.js` 브라우저 36건(1280 · 390), `npm test` 45건, `t170~t177`. 저장 형식 그대로.
+
 ## 2026-12-05 — 상용화 문서 (코드 변경 없음, 빌드 번호 그대로 8.6.14)
 
 - 상용화 전담 세션 시작. [RELEASE_SCOPE](docs/RELEASE_SCOPE.md)(1차 범위 동결안 · 출시 후 업데이트 · 출시 차단 P0 21건 · 베타 계획), [MONETIZATION](docs/MONETIZATION.md)(수익화 7안 비교 · 공식 정책 근거), [MOBILE_APP](docs/MOBILE_APP.md)(Capacitor iOS 조사 · 심사·등급 위험). COMMERCIAL_RELEASE에 8.6.14 기준 장별 갱신.
