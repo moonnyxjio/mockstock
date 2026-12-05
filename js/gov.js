@@ -55,6 +55,7 @@
   const lend0 = MM.grpLend; if (lend0) MM.grpLend = function (G, fromId, toId, amt) { const a = coOf(G, fromId), z = coOf(G, toId); if ((a && a.ctr) || (z && z.ctr)) return no(OUT); const b = MM.govBoard(G, a, 'lend', +amt || 0); if (!b.ok) return no(b.why); return lend0.apply(this, arguments); };
   const es0 = MM.exSell; MM.exSell = function (G, id) { const c = coOf(G, id); if (c && c.ctr) return no(OUT); return es0.apply(this, arguments); };
 
+  if (MM.diag) { const d0 = MM.diag; MM.diag = function (G) { const r = d0.apply(this, arguments); if (r && typeof r === 'object') r.build = MM.BUILD ? MM.BUILD.id : ''; return r; }; }   /* 진단 보고에 빌드 식별자를 넣는다 */
   MM.govIncome = G => rnd(cos(G.P).reduce((s, c) => s + (c.ctr && !c.dead ? c.ctr.pay / 12 : 0), 0));
   if (MM.lxBudget) { const b0 = MM.lxBudget; MM.lxBudget = function (G) { const r = b0.apply(this, arguments); if (r) r.ctr = MM.govIncome(G); return r; }; }
   MM.govAudit = function (G) { const e = []; for (const c of cos(G.P)) { if (c.dead) continue; const n = c.inv.filter(x => x.kind === 'ctl').length; if (c.ctr && (c.owner !== 'me' || c.own !== 0 || n !== 1)) e.push(`${c.name}: 경영 계약 상태 불일치`); if (!c.ctr && n) e.push(`${c.name}: 계약 없이 대주주 지분 표시가 남음`); } return e; };

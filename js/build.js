@@ -1,0 +1,8 @@
+/* MARKET MASTERS — 빌드 식별자. 배포할 때마다 id를 바꾼다.
+   main · Pages · 아티팩트가 같은 빌드인지 이 값으로 확인한다 (화면 아래 푸터와 진단 보고에 나온다).
+   id = 버전 + 날짜 + 그날의 순번. has = 이 빌드에 들어 있는 기능 묶음 — 같은 id면 같은 기능이어야 한다. */
+(function (root) {
+  const MM = (root.MM = root.MM || {});
+  MM.BUILD = { ver: '8.5.1', id: '8.5.1+20261205a', name: 'INTEGRATION', date: '2026-12-05',
+    has: ['market', 'business', 'group', 'exit', 'gov', 'life', 'shop', 'estate', 'store', 'academy', 'office', 'savecodec'] };
+})(typeof window !== 'undefined' ? window : globalThis);
