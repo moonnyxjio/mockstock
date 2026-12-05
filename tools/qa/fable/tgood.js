@@ -1,4 +1,4 @@
-// 8.6.11 UI RELEASE 2 — 쇼핑 · 컬렉션 · 호가 경매 엔진 시험 (화면 시험은 따로). 고정 시드.
+// 8.6.13 UI RELEASE 2 — 쇼핑 · 컬렉션 · 호가 경매 엔진 시험 (화면 시험은 따로). 고정 시드.
 // 시나리오 2 일반 자산가 · 시나리오 3 초고액 자산가 · 시나리오 4 데이터 무결성(저장 · 이중 차감 · 중복)
 const p=require('path').join(__dirname,'../../../js')+'/';globalThis.window=globalThis;['build','data','engine','ledger','analytics','savecodec','game','drama','biz','world','talent','tech','deal','group','exit','life','estate','store','gov','academy','board','office-text','office','mansion','family','wealth'].forEach(f=>{ try{ require(p+f+'.js'); }catch(e){ if(!/Cannot find module/.test(e.message)) throw e; } });
 const MM=globalThis.MM, jo=v=>(Math.abs(v)>=1e8?(v/1e8).toFixed(2)+'억':Math.round(v/1e4)+'만'); let fail=0; const ok=(c,m)=>{ if(!c){fail++;console.log('  FAIL',m);} return c; };

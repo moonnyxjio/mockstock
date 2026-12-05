@@ -322,3 +322,4 @@ main > .vw { animation: vin .22s ease-out; } @keyframes vin { from { opacity: 0;
 .au-reveal { position: relative; } .au-spot { text-align: center; font: 600 11px var(--fd); letter-spacing: .3em; color: var(--gold); margin-bottom: 6px; animation: au-glow 1.6s ease-out; }
 .au-reveal .gx-tile { animation: au-in 1.2s ease-out; } @keyframes au-in { from { filter: brightness(0) blur(6px); transform: scale(.96); } to { filter: none; transform: none; } } @keyframes au-glow { from { opacity: 0; letter-spacing: .8em; } to { opacity: 1; } }
 @media (max-width: 760px) { .cl-top { grid-template-columns: 1fr 1fr; } .au-board { grid-template-columns: 1fr 1fr; } .au-board > div:first-child { grid-column: 1 / -1; } }
+.au-wr { margin-top: 10px; font-size: 12px; } .au-wr summary { cursor: pointer; color: var(--t2); }

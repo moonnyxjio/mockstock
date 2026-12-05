@@ -20,7 +20,7 @@
       <div class="rc-s"><span>합계 ${rows.length}점</span><b class="num gold">${pr(sum)}원</b></div><div class="rc-n">투자 계좌에서 나갔습니다. 남은 주문 가능 현금 ${pr(MM.availCash(P, M))}원 · 개인 만족도 ${L.sat}</div></div>
       <div class="f"><button class="btn" data-act="close">계속 둘러보기</button><button class="btn pri" data-act="rcAssets">MY ASSETS에서 보기</button></div>`); }
   const snap = L => ({ mark: L.hist[L.hist.length - 1] || null, sets: Object.assign({}, L.sets) });
-  UI.lxReceipt = receipt; UI.lxSnap = snap;   /* 경매 낙찰 영수증에도 같은 영수증을 쓴다 (8.6.11) */
+  UI.lxReceipt = receipt; UI.lxSnap = snap;   /* 경매 낙찰 영수증에도 같은 영수증을 쓴다 (8.6.13) */
   Object.assign(UI.act, {
     rcAssets: () => { UI.closeModal(); if (S.v.lx) S.v.lx.tab = 'assets'; UI.nav('life'); },
     lxBuy: e => { const G = S.G, L = S.P.lx, s = snap(L), r = MM.lxBuy(G, e.dataset.k); if (!r || r.ok === false) return done(r); UI.closeModal(); UI.save(); UI.render(); receipt(G, s.mark, s.sets); },

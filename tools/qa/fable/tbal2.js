@@ -1,4 +1,4 @@
-// 8.6.11 BAL 검증 2 (창업자 지시: 1→40명 확장 · 방치 vs 적극 경영 · 과잉 고용 · 40명 사업 회계 · 가격 · 단골 · 광고). 고정 시드, 엔진만.
+// 8.6.13 BAL 검증 2 (창업자 지시: 1→40명 확장 · 방치 vs 적극 경영 · 과잉 고용 · 40명 사업 회계 · 가격 · 단골 · 광고). 고정 시드, 엔진만.
 const p=require('path').join(__dirname,'../../../js')+'/';globalThis.window=globalThis;['build','data','engine','ledger','analytics','savecodec','game','drama','biz','world','talent','tech','deal','group','exit','life','estate','store','gov','academy','board','office-text','office','mansion'].forEach(f=>{ try{ require(p+f+'.js'); }catch(e){ if(!/Cannot find module/.test(e.message)) throw e; } });
 const MM=globalThis.MM, jo=v=>(Math.abs(v)>=1e8?(v/1e8).toFixed(2)+'억':Math.round(v/1e4)+'만'); let fail=0; const ok=(c,m)=>{ if(!c){fail++;console.log('  FAIL',m);} };
 const aud=G=>MM.audit(G.P,G.M).concat(MM.sbAudit(G)); const mon=G=>{ for(let i=0;i<21;i++){ if(G.P.pend) MM.decide(G,G.P.pend.def); MM.advance(G);} }; const ttm=b=>b.hist.slice(-12).reduce((s,h)=>s+(h.mine!=null?h.mine:h.net),0);
