@@ -1,4 +1,4 @@
-# 대화 엔진 연결 계약 — 다른 엔진(HUMAN FACTOR · 공통 인물 ID · 대학 · 가족 · 친목)이 NPC 대화를 받는 방법 (8.6.15)
+# 대화 엔진 연결 계약 — 다른 엔진(HUMAN FACTOR · 공통 인물 ID · 대학 · 가족 · 친목)이 NPC 대화를 받는 방법 (8.6.17)
 
 대화 엔진은 `js/talk.js` 하나다. 원고는 `docs/content/conv-volNN.md`로만 들어오고, `tools/content/conv-build.cjs`가 검증 · 생성 · 색인 · 시험을 자동으로 한다. **새 원고가 들어와도 엔진을 고치지 않는다.** 엔진이 아직 모르는 화자 · 발동을 쓰는 대화는 자동으로 비활성(사유: `MM.cxInactive()`, `docs/content/CONV_INDEX.md`)으로 남고, 아래처럼 다른 엔진이 등록하면 그 순간 켜진다.
 

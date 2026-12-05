@@ -51,7 +51,7 @@
   ],
   "unblocked": {
     "date": "2026-12-05",
-    "build": "8.6.15",
+    "build": "8.6.17",
     "by": "Claude (엔진 통합)",
     "ids": [
       "MM-KO-C0007",
