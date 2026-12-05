@@ -108,7 +108,7 @@
   function build(G, c, k, s, x) { const C = CARDS[k]; return { id: ++G.P.decSeq, k: 'b_' + k, bk: k, biz: c.id, d: G.M.day, def: typeof C.def === 'function' ? C.def(c, x, s, G) : C.def, urg: C.urg, due: 1e9, s, stg: x.stg.ko, title: C.title(c, x, s, G), body: C.body(c, x, s, G), opts: C.o.map(o => ({ ko: typeof o[0] === 'function' ? o[0](c, x, s, G) : o[0], d: o[1](c, x, s, G), dis: o[3] ? o[3](c, x, G) : '' })) }; }
   function trigger(G, evs) {
     const { M, P } = G; if (P.pend) return null;
-    for (const c of MM.ensureBiz(P).cos) { if (c.owner !== 'me' || c.dead || c.hold || c.m < 2 || (c.bLast != null && c.m - c.bLast < 2)) continue; c.bcd = c.bcd || {}; const x = ctx(G, c); x.R = MM.rng(h32(M.seed, c.id, c.m, 'board'));
+    for (const c of MM.ensureBiz(P).cos) { if (c.owner !== 'me' || c.dead || MM.coNoProd(c) || c.m < 2 || (c.bLast != null && c.m - c.bLast < 2)) continue; c.bcd = c.bcd || {}; const x = ctx(G, c); x.R = MM.rng(h32(M.seed, c.id, c.m, 'board'));
       for (const k of ORDER) { const C = CARDS[k]; if (c.bcd[k] != null && c.m - c.bcd[k] < C.cd / MM.bizRules(P).evt) continue; const s = C.on(G, c, x, evs); if (!s) continue; return build(G, c, k, s, x); } }
     return null;
   }
