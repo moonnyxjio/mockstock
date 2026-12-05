@@ -3,6 +3,33 @@
 담당: NPC 대화 엔진 · LIVE MESSENGER · 원고 자동 통합 · 대화 QA 세션. 규격: [CONV_GRAPH_SPEC](CONV_GRAPH_SPEC.md) · 다른 엔진 연결: [CX_INTEGRATION](../CX_INTEGRATION.md).
 엔진(`js/talk.js`)은 원고 때문에 고치지 않는다. 원고를 다시 쓰지 않는다.
 
+## 0. 현행 — GPT 콘텐츠 공장 (2026-12-06~, 창립자 승인)
+
+GPT 예약 작업이 매시간 `gpt/ci-content-factory`에 원고를 쓰고 `docs/content/factory/volNN.ready.json`(READY)을 발행한다. 운영 계약: 그 브랜치의 `docs/content/factory/README.md`.
+**원고 브랜치 전체를 main에 병합하지 않는다. 원고 브랜치에 쓰지 않는다. 원고를 고치지 않는다.**
+
+```
+node tools/content/factory-intake.cjs --list      # READY ↔ 영수증 대조
+node tools/content/factory-intake.cjs --dry       # 인수 · 시험 후 되돌림(쓰기 없음)
+node tools/content/factory-intake.cjs --deploy    # 인수 · 영수증 · 빌드 id · main/Pages 배포
+```
+
+| 단계 | 하는 일 |
+|---|---|
+| 대조 | READY마다 main의 `docs/content/factory/volNN.receipt.json`을 본다. 영수증의 `ready.blob`이 지금 READY 파일의 blob과 같으면 끝난 권 — 다시 하지 않는다. GPT가 READY를 다시 쓰면(blob 변경) 다시 인수 |
+| 원고 확인 | READY가 가리키는 `docs/content/conv-volNN(.md · .json · -manifest.json)`만, 그 권 번호만. 기록된 blob SHA = 원고 브랜치의 실제 blob이어야 함(READY 뒤 원고가 바뀌면 BLOCKED) |
+| 통합 | 최신 main에서 `claude/factory-intake-volNN…` 브랜치 → 원고 파일만 가져옴 → `conv-build.cjs` → 단위 시험 전체(경제 불변 · 저장 호환 · 모든 길 포함) → 규모 예산(2,500편 · 2년) |
+| 실패 | 원고 · 생성물을 되돌리고 BLOCKED 영수증(사유 · 오류 목록)만 main에 |
+| 배포(`--deploy`) | 빌드 id 날짜 · 순번 갱신(버전 숫자는 그대로, `has`에 `conv-volNN`) · BUILDS 행 → `tools/deploy.sh`(빨리감기 · 강제 없음 · 재조회). main이 앞서 있으면 한 번만 다시 쌓고 재시험, 충돌이면 배포하지 않고 FAILED |
+| 영수증 | `schema mm-conv-receipt-v1`: `status`(INTEGRATED/BLOCKED) · `reason` · `ready`(경로 · blob · 원고 브랜치 커밋 · GPT 신고 수량) · `sources`(경로 · 신고/실제 blob · 대체한 main blob) · `integration_commit` · `counts`(대화 · 활성 · 비활성 · 은퇴 · 시험한 길) · `inactive`(대화별 사유) · `tests`(conv_build 요약 · 경고 · 오류, unit pass/fail, scale_2500) · `build` · `deploy`(state DEPLOYED/FAILED/NOT_DEPLOYED, main · gh_pages SHA, Pages id 재조회 결과) |
+
+정기 실행
+- **Claude 정기 인수 작업**(예약 작업, 2시간마다): `factory-intake.cjs --deploy` → Pages build.js id 재조회 → 아티팩트에 바뀐 js만 게시 → Airtable 기록. 사람 확인이 필요한 일(충돌 · 같은 이유로 거듭 BLOCKED)은 멈추고 보고.
+- **GitHub Actions `conv-factory`**(매시 40분, main에서): `--list` · `--dry`만 — 쓰기 없음. READY가 BLOCKED 될 원고면 실행이 실패로 표시된다.
+- 모의 시험(로컬 원격): 정상 권 INTEGRATED → 재실행 시 건너뜀, blob 불일치 BLOCKED → READY 재발행 후 INTEGRATED, 깨진 원고 BLOCKED(원고 · 생성물 main에 안 들어감) 확인.
+
+아래 1~2절(`content/conv-volNN` 권별 브랜치 · `conv-intake.sh`)은 공장 이전 방식으로 남겨 둔다.
+
 ## 1. GPT → 원고 브랜치
 
 | 규칙 | 내용 |
@@ -33,7 +60,8 @@ tools/content/conv-intake.sh content/conv-vol02            # 브라우저 시험
 | `convs · active · inactive · retired` | 대화 수 |
 | `paths` | 실제 엔진에서 끝까지 시험한 길(대화당 최대 64) |
 | `integrated` | 생성 팩에 들어간 빌드 (main 배포 여부는 `docs/BUILDS.md`) |
-| `state` | 대화마다 `active` · `inactive`(사유는 `CONV_INDEX.md`) · `retired` |
+| `state` | 대화마다 `active` · `inactive` · `retired` |
+| `reasons` | 비활성 · 은퇴 사유(대화별) |
 
 제작 단계(GPT 쪽 집필 · 자체 검수)는 원고 브랜치 이전이라 여기에 없다 — 원고 브랜치에 올라온 순간부터 기록된다.
 
