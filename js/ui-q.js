@@ -42,6 +42,15 @@
     return `<div class="mg-what"><div class="mg-what-h"><span>무슨 일?</span><b>${esc(i.lab || '')}</b></div>${plain ? `<div class="mg-what-p">${esc(plain)}</div>` : ''}</div>`;
   };
 
+  /* INNER CIRCLE 결재(P.icev의 act 사건) — 화면 도움말 문장. 실행은 MM.icAction이 다시 검증한 뒤에만 */
+  const IC_T = { 'fo.priv.propose': '비상장 투자 결재', 'fo.re.propose': '부동산 결재', 'fo.trade.ask': '증권 매매 결재', 'fo.raise.ask': '연봉 인상 요청', 'fo.offer': '책임자 이직 제안', 'fo.strat.suggest': '전략 변경 제안' };
+  const IC_A = { approve: '승인', reject: '거절', accept: '받아들이기', decline: '거절', match: '조건 맞춰 붙잡기', letgo: '보내 주기' };
+  const icBig = v => { const a = Math.abs(v); return a >= 1e12 ? (v / 1e12).toFixed(1) + '조' : a >= 1e8 ? Math.round(v / 1e8).toLocaleString('ko-KR') + '억' : Math.round(v / 1e4).toLocaleString('ko-KR') + '만'; };
+  const icDesc = e => { const d = e.data || {}; return [d.name, d.sym, d.side === 'buy' ? '매수' : d.side === 'sell' ? '매도' : null, d.amt != null ? icBig(d.amt) + '원' : null, d.pay != null ? '연봉 ' + icBig(d.pay) + '원' : null, d.pct != null ? '+' + Math.round(d.pct * (d.pct < 1 ? 100 : 1)) + '%' : null, d.score != null ? '점수 ' + d.score : null, d.from && d.to ? `${d.from} → ${d.to}` : null, d.why].filter(Boolean).join(' · '); };
+  /* 대화(운용 책임자 연락)가 열려 있는 결재는 대화 안에서 답한다 — 카드는 대화가 없는 결재만(원고 없음 · 연락 꺼짐 · 지나간 대화) */
+  const icPending = () => { const inConv = new Set(MM.cxOpenList(S.G).map(c => c.vars && c.vars.ev).filter(v => v != null).map(Number)); return ((S.P.icev && S.P.icev.list) || []).filter(e => e.data && Array.isArray(e.data.act) && !e.done && S.M.day - e.d <= 42 && !inConv.has(e.id)); };
+  UI.mgIcPending = icPending;
+
   /* ═════════ 2. 모양 ═════════ */
   const css = `
 .mg-fab{position:fixed;right:16px;bottom:44px;z-index:74;width:52px;height:52px;border-radius:50%;border:1px solid var(--acc);background:var(--p2,#151c2b);color:var(--t1,#e8ecf4);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.55)}
@@ -77,7 +86,7 @@ body.has-mg #toasts{right:80px}
   /* 메신저가 「읽음」으로 친 한마디 위치 — 저장에 남긴다 */
   const lineItems = () => D().inbox.filter(i => i.kind === 'line' || i.kind === 'arc');
   const newLines = () => { const r = X().lineRd || 0; return lineItems().filter(i => i.n > r); };
-  const badge = () => MM.cxUnseen(S.G) + newLines().length + MM.ciPending(S.G).length;
+  const badge = () => MM.cxUnseen(S.G) + newLines().length + MM.ciPending(S.G).length + icPending().length;
   const lastNpc = c => { for (let k = c.log.length - 1; k >= 0; k--) if (!c.log[k].me && !c.log[k].sys) return c.log[k]; return c.log[c.log.length - 1] || { t: '' }; };
   const roleOf = w => (w && w.role && MM.OF_TXT && MM.OF_TXT.roles[w.role] ? MM.OF_TXT.roles[w.role].ko : w && w.src === 'fo' ? '패밀리오피스 운용 책임자' : w && w.src === 'rival' ? '라이벌' : w && w.src === 'group' ? '단체 대화' : '');
 
@@ -95,7 +104,8 @@ body.has-mg #toasts{right:80px}
     const rows = cv.map(c => `<button class="mg-row${c.seen ? '' : ' new'}" data-act="mgConv" data-iid="${c.iid}"><span class="mg-row-h"><b>${esc(c.name)}</b><small>${esc((MM.cxDefs().by[c.id] || {}).title || '')}</small>${c.seen ? '' : '<span class="chip gold">새 연락</span>'}${c.imp >= 2 ? '<span class="chip">중요</span>' : ''}</span><span class="mg-row-t">${esc(lastNpc(c).t)}</span></button>`).join('');
     const lines = nl.map(i => `<div class="mg-row" style="cursor:default"><span class="mg-row-h"><b>${esc(i.who ? i.who.name : '')}</b><small>${esc(roleOf(i.who))} · ${MM.dateOf(i.d)}</small></span>${UI.ciWhat(i)}<span class="mg-row-t" style="color:var(--t1);font-size:15px">${esc(i.text)}</span></div>`).join('');
     const ev = MM.ciPending(S.G).map(p => `<div class="mg-row new" style="cursor:default"><span class="mg-row-h"><span class="chip gold">사건</span><b>${esc(p.E.title)}</b></span>${UI.ciWhatEv(p)}<div class="mg-chat">${p.E.intro.map(l => `<div class="mg-nm">${esc(p.map[l.spk] ? p.map[l.spk].name : l.spk)}</div><div class="mg-b npc">${esc(l.text)}</div>`).join('')}</div><div style="display:flex;flex-direction:column;gap:5px">${p.E.choices.map(c => `<button class="btn" style="text-align:left;justify-content:flex-start;white-space:normal" data-act="mgAns" data-iid="${p.iid}" data-n="${c.n}">${esc(c.choice)}</button>`).join('')}</div></div>`).join('');
-    return ev + (rows ? `<div class="t3" style="font-size:12px">답장을 기다리는 대화</div>${rows}` : ev ? '' : '<div class="t3" style="font-size:13px;padding:4px">지금 답장을 기다리는 대화가 없습니다.</div>')
+    const ic = icPending().map(e => `<div class="mg-row new" style="cursor:default"><span class="mg-row-h"><span class="chip gold">결재</span><b>${esc(IC_T[e.kind] || e.kind)}</b><small>${esc(e.who ? e.who.name : '')} · ${MM.dateOf(e.d)}</small></span><span class="mg-row-t" style="color:var(--t1)">${esc(icDesc(e))}</span><div style="display:flex;gap:6px;flex-wrap:wrap">${e.data.act.map(a => `<button class="btn${a === 'approve' || a === 'accept' || a === 'match' ? ' gold-on' : ''}" data-act="mgIc" data-id="${e.id}" data-v="${a}">${esc(IC_A[a] || a)}</button>`).join('')}</div><small class="t3" style="font-size:11.5px">FAMILY OFFICE 화면의 결재와 같은 처리입니다. 기한이 지났거나 조건이 바뀌면 거절됩니다.</small></div>`).join('');
+    return ic + ev + (rows ? `<div class="t3" style="font-size:12px">답장을 기다리는 대화</div>${rows}` : ev || ic ? '' : '<div class="t3" style="font-size:13px;padding:4px">지금 답장을 기다리는 대화가 없습니다.</div>')
       + (lines ? `<div class="t3" style="font-size:12px;margin-top:6px">새로 온 한마디</div>${lines}<button class="btn sm" data-act="mgLinesRead">한마디 모두 읽음</button>` : '');
   }
   function peopleHtml() {
@@ -174,6 +184,7 @@ body.has-mg #toasts{right:80px}
     mgAns: e => { const r = MM.ciAnswer(S.G, e.dataset.iid, e.dataset.n); if (!r || r.ok === false) { UI.toast(r ? r.msg : '답장할 수 없습니다', 'bad'); return; }
       if (r.nav && UI.views[r.nav]) UI.toast('관련 화면은 왼쪽 메뉴에서 열 수 있습니다 — 지금 화면은 그대로 둡니다', '');
       const v = V(); if (r.cx) { v.iid = r.cx; v.keep = 0; } save(); if (S.view === 'talk') UI.render(); else draw(); },
+    mgIc: e => { if (!MM.icAction) return; let r; try { r = MM.icAction(S.G, +e.dataset.id, e.dataset.v, 'messenger') || { ok: false }; } catch (er) { r = { ok: false, msg: '지금은 처리할 수 없습니다' }; } UI.toast(r.msg || (r.ok ? '처리했습니다' : '처리하지 못했습니다'), r.ok ? 'ok' : 'bad'); save(); UI.render(); },
     mgLinesRead: () => { X().lineRd = D().seq; save(); draw(); }
   });
 })();

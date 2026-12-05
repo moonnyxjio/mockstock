@@ -120,26 +120,26 @@ test('공식 원고 사건 E041의 답장 뒤에 이어지는 대화', () => {
 
 /* ───────── 공식 VOL.01 (GPT, CONV_GRAPH_SPEC) 통합 ───────── */
 const OFF = require('../docs/content/conv-vol01-manifest.json');
-test('공식 VOL.01: 활성 64개만 등록, 비활성 14개는 등록 안 됨, 원문 해시 그대로', () => {
+test('공식 VOL.01: 78개 모두 활성 (보류 해제 14개는 기록에 남음), 원고 블록 78개', () => {
   const X = MM.cxDefs(), off = X.list.filter(d => d.src === 'official');
-  assert.strictEqual(off.length, 64); for (const id in OFF.blocked) assert.ok(!X.by[id], id + ' 비활성인데 등록됨');
+  assert.strictEqual(off.length, 78); assert.deepStrictEqual(OFF.blocked, {}); assert.strictEqual(OFF.unblocked.ids.length, 14); assert.strictEqual(Object.keys(MM.cxInactive()).length, 0);
   const src = fs.readFileSync(path.join(ROOT, 'docs/content/conv-vol01.md'), 'utf8'); assert.strictEqual((src.match(/```json/g) || []).length, 78);
 });
-test('공식 VOL.01: 64개 대화의 모든 길(분기 전부)을 실제 게임 엔진에서 끝까지 — 3번 답장 · 빈 값 없음 · 화자 실재', () => {
+test('공식 VOL.01: 78개 대화의 모든 길(분기 전부)을 실제 게임 엔진에서 끝까지 — 3번 답장 · 빈 값 없음 · 화자 실재', () => {
   const G = game(7); MM.flow(G.P, G.M, 8e12); const O = MM.ofState(G), m = Math.floor((G.M.day - O.d0) / 21); MM.ofHire(G, `${m}-chief-0`);
   const x = MM.cxState(G.P), V = { w: 2, l: 1, won: 1 }; let paths = 0, lines = 0;
   for (const d of MM.cxDefs().list.filter(z => z.src === 'official')) {
     const p = MM.cxPerson(G, d.who); assert.ok(p, d.id + ' 화자 없음 ' + d.who);
     const play = route => { x.cv = []; delete x.used[d.id];
       if (d.need && d.need.tag) { (x.tags[p.key] = x.tags[p.key] || {})[d.need.tag] = { d: G.M.day - (d.need.ago || 0) - 1, n: 1 }; }
-      const c = MM.cxOpen(G, d.id, V); assert.ok(c, d.id + ' 열리지 않음'); let k = 0;
+      const c = MM.cxOpen(G, d.id, V, 't', d.x_bind ? { bind: { key: p.key, name: p.name, src: p.src } } : null); assert.ok(c, d.id + ' 열리지 않음'); let k = 0;
       while (c.st === 'wait') { const o = MM.cxOptions(G, c.iid); const pick = o[(route >> k) & 1] || o[0]; assert.ok(MM.cxReply(G, c.iid, pick.i).ok); k++; assert.ok(k < 8); }
       assert.strictEqual(c.st, 'done'); assert.ok(k >= 3, `${d.id} 답장 ${k}번`);
       for (const l of c.log) { assert.ok(!/\{\w+\}/.test(l.t), `${d.id} 빈 값: ${l.t}`); if (!l.me && !l.sys) { assert.ok(l.nm, d.id + ' 이름 없음'); lines++; } }
       paths++; };
     for (let r = 0; r < 8; r++) play(r);
   }
-  assert.strictEqual(paths, 512); assert.ok(lines > 2000, '발화 ' + lines);
+  assert.strictEqual(paths, 624); assert.ok(lines > 2500, '발화 ' + lines);
 });
 test('우선순위: 같은 때 열 수 있으면 공식 > 프로토타입 > 임시, 공식 수동 주제가 있으면 임시 주제는 숨김', () => {
   const G = game(7); MM.cxSetLevel(G, 'vhigh'); const ids = [];
@@ -149,8 +149,7 @@ test('우선순위: 같은 때 열 수 있으면 공식 > 프로토타입 > 임�
   for (const code of ['momo', 'value', 'risk', 'contra']) assert.ok(MM.cxTopics(G, code).every(t => /^MM-KO-C/.test(t.id) || t.id === 'TMP-C-MOMO-06'), code + ' 임시 주제가 보임');
 });
 test('G05 프로토타입: 공식 G05가 나온 날 단체방이 열리고, 놀린 기억은 강태오에게 남아 30거래일 뒤 콜백', () => {
-  const G = game(7), D = MM.ciState(G.P); D.inbox.push({ n: ++D.seq, d: G.M.day, kind: 'group', id: 'MM-KO-G05', title: 't', lines: [] }); D.last['market.crash'] = G.M.day;
-  MM.cxDaily(G); const c = MM.cxState(G.P).cv.find(z => z.key === 'grp:rivals'); assert.ok(c && c.id === 'MM-KO-G05.v2', c && c.id);
+  const G = game(7); MM.cxEmit(G, 'group_g05', { code: 'grp', imp: 2 }); const c = MM.cxState(G.P).cv.find(z => z.key === 'grp:rivals'); assert.ok(c && c.id === 'MM-KO-G05.v2', c && c.id);
   assert.ok(new Set(c.log.map(l => l.who)).size >= 4); const o = MM.cxOptions(G, c.iid).find(z => /안 닫혀/.test(z.t)); MM.cxReply(G, c.iid, o.i);
   while (c.st === 'wait') MM.cxReply(G, c.iid, MM.cxOptions(G, c.iid)[0].i);
   assert.ok(MM.cxTags(G, 'rv:momo').g05_tease, '강태오 기억에 없음'); assert.ok(!MM.cxTags(G, 'grp:rivals').g05_tease);
@@ -162,4 +161,48 @@ test('예전 저장 호환: 임시 대사(TMP) 대화가 열린 저장을 불러
   const G = game(7), c = MM.cxOpen(G, 'TMP-C-MOMO-01', {}); MM.cxReply(G, c.iid, 0); const s = MM.serialize(G);
   const R = MM.restore(s), c2 = MM.cxState(R.P).cv.find(z => z.iid === c.iid); assert.ok(c2 && c2.id === 'TMP-C-MOMO-01');
   while (c2.st === 'wait') assert.ok(MM.cxReply(R, c2.iid, MM.cxOptions(R, c2.iid)[0].i).ok); assert.ok(MM.cxState(R.P).hist.some(z => z.id === 'TMP-C-MOMO-01'));
+});
+
+/* ───────── 8.6.15: 화자 고정 · 나머지 라이벌 · 급등 · INNER CIRCLE · 확장 등록부 · 인물 ID 이전 · 자동 통합 ───────── */
+test('화자 고정(x_bind): E051 답장 뒤 C0007은 사건에서 실제로 답한 사람이 말하고, 그 사람이 떠나면 열리지 않는다', () => {
+  const G = game(7), { P, M } = G; MM.flow(P, M, 8e12); const O = MM.ofState(G), m = Math.floor((M.day - O.d0) / 21); for (const r of ['wm', 'chief']) MM.ofHire(G, `${m}-${r}-0`);
+  const sym = M.stocks.filter(s => M.assets[s].active).sort((x, y) => M.assets[x].v.slice(-20).reduce((s, v) => s + v, 0) - M.assets[y].v.slice(-20).reduce((s, v) => s + v, 0))[0];
+  MM.placeOrder(P, M, { sym, side: 'buy', type: 'market', qty: Math.floor(2e11 / M.assets[sym].last) }); MM.advance(G);
+  const q = (P.pos[sym] || { qty: 0 }).qty; assert.ok(q > 0, '보유 없음'); MM.placeOrder(P, M, { sym, side: 'sell', type: 'market', qty: q });
+  const D = MM.ciState(P), ev = D.pend.find(z => z.id === 'MM-KO-E051'); assert.ok(ev, 'E051 없음'); const cfo = ev.map.CFO; assert.ok(cfo && cfo.key, 'CFO 화자 없음');
+  const r = MM.ciAnswer(G, ev.iid, 1); assert.ok(r.cx, '이어지는 대화 없음'); const c = MM.cxGet(G, r.cx);
+  assert.strictEqual(c.id, 'MM-KO-C0007'); assert.strictEqual(c.key, cfo.key); assert.ok(c.log.filter(l => !l.me && !l.sys).every(l => l.who === cfo.key && l.nm === cfo.name), '다른 사람이 말함');
+  replyAll(G, c); assert.ok(MM.cxRel(G, cfo.key).n >= 1);
+  const s = P.office.staff.find(z => 'of:' + z.id === cfo.key); s.leave = M.day; const x = MM.cxState(P); delete x.used['MM-KO-C0007'];
+  assert.strictEqual(MM.cxOpen(G, 'MM-KO-C0007', {}, 't', { bind: { key: cfo.key, name: cfo.name, src: 'office' } }), null, '떠난 사람에게 열림');
+  assert.strictEqual(MM.cxOpen(G, 'MM-KO-C0007', {}), null, '화자 고정 없이 열림');
+});
+test('나머지 라이벌 4명도 일상 연락(확률 절반) · 사람 탭 9명', () => {
+  const G = MM.newGame({ seed: 7, camp: 'free', diff: 'normal' }); MM.cxSetLevel(G, 'vhigh'); const who = new Set();
+  for (let i = 0; i < 756; i++) { MM.advance(G); for (const c of MM.cxState(G.P).cv.slice()) { who.add(c.key); const o = MM.cxOptions(G, c.iid).find(z => !z.act); if (o) MM.cxReply(G, c.iid, o.i); } }
+  const n2 = ['growth', 'income', 'macro', 'cmdty'].filter(k => who.has('rv:' + k)).length; assert.ok(n2 >= 3, '연락 온 라이벌(나머지 4명 중) ' + n2);
+  assert.strictEqual(MM.cxPeople(G).filter(p => p.src === 'rival').length, 8);
+});
+test('급등 감지: 종합지수 21거래일 +8% → 급등 단체방(C0075), 급락 단체방으로 나가지 않는다', () => {
+  const G = game(7), c = G.M.idx.ALL.c, base = c[c.length - 22]; c[c.length - 1] = base * 1.1; c[c.length - 2] = base * 1.09;
+  MM.cxDaily(G); const cv = MM.cxState(G.P).cv.find(z => z.key === 'grp:rivals'); assert.ok(cv && cv.id === 'MM-KO-C0075', cv && cv.id);
+  assert.ok(!MM.cxState(G.P).cv.some(z => /CRASH|C007[3-4]/.test(z.id)));
+});
+/* INNER CIRCLE 사건 → 운용 책임자 대화 · 결재는 INNER CIRCLE 세션의 tools/qa/fable/t176.js가 시험한다 */
+test('확장 등록부: 모르는 화자 · 발동은 자동 비활성 → 다른 엔진이 등록하면 켜지고, cxEmit으로 실제 인물에게 대화 · cxRekey로 기억 이전', () => {
+  MM.TALK_PACKS.push({ id: 'test-hf', src: 'official', convs: [{ id: 'MM-KO-C9002', who: 'scholar', title: '장학생 연락', on: 'scholar_win', imp: 2, cool: 1, start: 'a', src: 'official', n: { a: { s: ['선생님 저 이겼어요.'], q: [{ t: '축하해.', to: 'b', fx: { aff: 3 }, tag: 'ramen' }, { t: '누구?', to: 'b' }] }, b: { s: ['헤헤.'], end: 1 } } }] });
+  try {
+    assert.ok(/발동/.test(MM.cxInactive()['MM-KO-C9002'] || ''), '비활성 사유 없음');
+    MM.cxDeclare('scholar_win', { bound: 'event', desc: '시험' }); MM.cxKeyType('hf', { alive: (G, id) => id === 's1' });
+    assert.ok(!MM.cxInactive()['MM-KO-C9002'], '등록했는데 비활성');
+    const G = game(7); assert.ok(MM.cxEmit(G, 'scholar_win', { bind: { key: 'hf:s1', name: '백시우', src: 'hf' }, inst: 'a1' }).ok);
+    assert.strictEqual(MM.cxEmit(G, 'scholar_win', { bind: { key: 'hf:s1', name: '백시우', src: 'hf' }, inst: 'a1' }).ok, false, '같은 발동 두 번');
+    const c = MM.cxState(G.P).cv.find(z => z.id === 'MM-KO-C9002'); assert.ok(c && c.log[0].nm === '백시우'); MM.cxReply(G, c.iid, 0);
+    assert.strictEqual(MM.cxRel(G, 'hf:s1').aff, 3); const r = MM.cxRekey(G, 'hf:s1', 'person:42'); assert.ok(r.ok && r.n >= 1);
+    assert.strictEqual(MM.cxRel(G, 'person:42').aff, 3); assert.ok(MM.cxTags(G, 'person:42').ramen); assert.ok(!MM.cxState(G.P).rel['hf:s1']); assert.ok(MM.cxState(G.P).hist.some(z => z.key === 'person:42'));
+  } finally { MM.TALK_PACKS.pop(); }
+});
+test('원고 자동 통합: conv-build.cjs --check — 생성 팩 · 색인 · index.html이 원고와 같고 모든 길 통과', () => {
+  const r = require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools/content/conv-build.cjs'), '--check'], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr); assert.ok(/시험한 길 624/.test(r.stdout), r.stdout);
 });
