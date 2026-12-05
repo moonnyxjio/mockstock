@@ -25,7 +25,7 @@
   MM.BAL4 = {
     normal:  { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.9,  cons: 0 },
     casual:  { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.8,  cons: 0 },
-    hard:    { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 1.05, cons: 0.1 },
+    hard:    { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.9,  cons: 0 },
     tycoon:  { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.8,  cons: 0 },
     realism: { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 1.15, cons: 0.15 },
     genius:  { fm: 0.8, sec: 1, idio: 0.6, mood: 0.05, ev: 1.5, secEv: 0.4, rsig: 0.75, cons: 0 },
@@ -39,7 +39,7 @@
       eng: cfg.eng || 1, bal: (cfg.eng || 1) >= 4 ? Object.assign({}, MM.BAL[cfg.diff] || MM.BAL.normal, MM.BAL4[cfg.diff] || MM.BAL4.normal) : MM.BAL[cfg.diff] || MM.BAL.normal, ov: ov || null, fee: df.fee, crisis: free ? (cfg.diff === 'sandbox' && cfg.crisis ? cfg.crisis : df.crisis) : (camp.scen && camp.scen.crisis) || df.crisis, bankr: df.bankr || (cfg.diff === 'hard' ? 1.6 : 1), scen: free ? (cfg.diff === 'sandbox' && PRESET[cfg.cond]) || null : camp.scen || null };
   };
   MM.newGame = function (cfg) {
-    cfg = Object.assign({ eng: 4 }, cfg);                       // 새 게임은 엔진 3(엔진 2 + 엔진 3 밸런스: 평소 잡음 축소·사건일 반응 강화·회복장·난이도 곡선). 저장된 게임은 만든 엔진 그대로 복원
+    cfg = Object.assign({ eng: 4 }, cfg);                       // 새 게임은 엔진 4(엔진 3 + 업종 사건 축소·종목 잡음 축소·정보 경쟁, MM.BAL4). 저장된 게임은 만든 엔진 그대로 복원
     const opt = MM.buildOpt(cfg), M = MM.createMarket(cfg.seed, opt), camp = MM.CAMPAIGNS.find(c => c.k === cfg.camp) || MM.CAMPAIGNS[0], df = MM.DIFF[cfg.diff] || MM.DIFF.normal;
     const P = Object.assign(MM.newLedger(M, opt.cap), { tid: 0, cfg: Object.assign({ hint: df.hint > 0, pause: { brk: true, hold: true, report: true }, speed: 2 }, cfg), monthly: opt.monthly, feeMul: opt.fee, ban: camp.ban || null,
       xp: 0, lv: 1, sp: 0, sk: {}, ap: df.ap, reports: [], rid: 0, calls: {}, st: { rep: 0, hit: 0, miss: 0, rev: {}, autoM: 0 }, ach: {}, alerts: [], journal: [], result: null,
