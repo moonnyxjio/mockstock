@@ -23,6 +23,7 @@
 | 엔진 등록 | `MM.advance` · `MM.wealth` · `MM.lxBudget`을 감싸는 층 (불러오는 순서가 곧 실행 순서) |
 | 저장 구조 | `P.<모듈>` 새 키, `MM.serialize` / `MM.restore`, 저장 형식 표시 |
 | `js/office.js` 후보 이름 (`uniqName`) | 8.6.3 CI 세션이 라이벌 이름과 겹치는 후보 이름만 바꾸는 한 함수를 넣었다 — 난수 순서는 그대로. 비서실 대사는 `MM.ciOfficeLine`(js/dialogue.js)이 고른다 |
+| `js/talk.js` · `js/talk-temp.js` · `js/ui-q.js` (8.6.9) | 대화 그래프 엔진이 `MM.advance` · `MM.ciAnswer` · `MM.ciSetFreq` · `UI.render` · `UI.advance`를 감싼다(대사 엔진 다음 순서). `talk-temp.js`는 Claude 임시 대사 — GPT 공식 대화 원고는 별도 팩(`js/talk-volNN.js`)으로 넣는다. 메신저 단추가 오른쪽 아래에 있어 `body.has-mg`일 때 `#toasts`를 왼쪽으로 80px 옮긴다 |
 | `js/ci-volNN.js` · `docs/content/CI_INDEX.*` | 자동 생성 — 손으로 고치지 말고 `tools/content/ci-parse.js` · `ci-index.js`를 다시 돌린다. 원고 원문(`docs/content/dialogue-volNN.md`)은 고치지 않는다 |
 | `README.md` · `docs/BACKLOG.md` · `docs/ROADMAP.md` · `CHANGELOG.md` | 한 줄씩 덧붙이는 문서라 충돌이 잦다 — 양쪽 줄을 모두 살린다 |
 
