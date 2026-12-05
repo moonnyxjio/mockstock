@@ -108,7 +108,7 @@
   const multOf = (G, b) => { const t = T_(b.k), H = b.hist, n = Math.min(12, H.length), L = H.slice(-12), P = {};
     if (MM.SB_VAL.flat) return { m: MM.SB_VAL.flat, P: { ind: MM.SB_VAL.flat, grow: 1, stab: 1, brand: 1, scale: 1, fran: 1, know: 1 }, flat: 1 };   /* 시험 전용: 예전 일률 배수로 같은 판을 다시 재기 위한 스위치(tval). 게임 화면에서는 켜지 않는다 */
     P.ind = MM.SB_VAL.base * clamp(1.2 - 0.25 * t.cyc, 0.8, 1.15) * (1 - 0.08 * (t.key || 0)) * clamp(1.08 - 0.12 * t.tv, 0.85, 1.07);
-    /* 8.6.18: 큰 프랜차이즈가 규모와 성장만으로 비싸지지 않게 — 자기 잠식(sat), 가맹점 수익성(fh), 성장 둔화(g6), 가맹점 폐업률(cr)을 함께 본다 */
+    /* 8.6.22: 큰 프랜차이즈가 규모와 성장만으로 비싸지지 않게 — 자기 잠식(sat), 가맹점 수익성(fh), 성장 둔화(g6), 가맹점 폐업률(cr)을 함께 본다 */
     const K = MM.SB_VAL.k == null ? 1 : MM.SB_VAL.k, sat = K * selfSat(b), fu = b.fz && b.fr > 0 ? unit(G, b, true) : null, fh = fu ? 1 - K * (1 - clamp(fu.margin / 0.08, 0, 1)) : 1, cr = b.fz ? K * Math.min(1, 2 * b.fz.shut / Math.max(1, b.fz.opened)) : 0; let g6 = 0;
     if (H.length >= 24) { const sum = (x, y) => H.slice(x, y).reduce((s, h) => s + h.rev, 0), a = sum(-12), p0 = sum(-24, -12), r6 = sum(-6), p6 = sum(-12, -6); let g = p0 > 0 ? a / p0 - 1 : 0; g6 = p6 > 0 ? r6 / p6 - 1 : 0; if (g > 0) g = (g + K * (Math.max(0, Math.min(g, 2 * g6)) - g)) * (1 - sat);   /* 늘어난 매출이 최근 반년에도 이어지는지, 남은 자리가 있는지 */ P.grow = clamp(1 + 0.6 * g, 0.85, 1.4); } else P.grow = 1;
     if (n >= 6) { const mu = L.reduce((s, h) => s + h.net, 0) / n, sd = Math.sqrt(L.reduce((s, h) => s + (h.net - mu) * (h.net - mu), 0) / n), cv = mu > 0 ? Math.min(1.5, sd / mu) : 1.5; P.stab = clamp(1.12 - 0.5 * cv - 0.04 * L.filter(h => h.net < 0).length, 0.7, 1.12); } else P.stab = 1;
@@ -117,7 +117,7 @@
     P.know = (0.92 + 0.18 * b.q) * (t.tv >= 1.5 ? 1.08 : 1);
     return { m: clamp(P.ind * P.grow * P.stab * P.brand * P.scale * P.fran * P.know, MM.SB_VAL.lo, MM.SB_VAL.hi), P, x: { sat, fh, cr, g6, fm: fu ? fu.margin : null } }; };
   MM.sbMult = multOf;
-  /* 포화 · 가맹 진단(8.6.18, 창립자 지시 2026-12-05e §3). 엔진의 식(unit · satBy)으로만 계산한다 — 화면용 추정치를 따로 만들지 않는다.
+  /* 포화 · 가맹 진단(8.6.22, 창립자 지시 2026-12-05e §3). 엔진의 식(unit · satBy)으로만 계산한다 — 화면용 추정치를 따로 만들지 않는다.
      「한 곳 더」: 점포 수를 하나 늘린 상태로 unit()을 다시 불러, 새 점포가 버는 돈에서 기존 점포가 잃는 돈(잠식)을 뺀다 */
   MM.sbHealth = function (G, id) { const b = find(G, id); if (!b) return null; const S = st(G), u = unit(G, b, false), f = b.fz ? unit(G, b, true) : null, H = b.hist, L12 = H.slice(-12), L3 = H.slice(-3), sat = selfSat(b);
     const ownAvg = L3.length && b.own > 0 ? L3.reduce((s, h) => s + h.own / Math.max(1, h.n), 0) / L3.length : u.profit, hasCl = L12.some(h => h.cl != null), cl12 = L12.reduce((s, h) => s + (h.cl || 0), 0), base = (L12.length ? L12[0].fr : b.fr) + L12.reduce((s, h) => s + (h.nw || 0), 0);
@@ -259,7 +259,7 @@
       if (t.cp) { const m0 = unit(G, b, false).margin; b.cp = clamp((b.cp || 0) + (m0 > 0.12 ? 0.02 * Math.min(2, (m0 - 0.12) / 0.05) : m0 < 0.06 ? -0.03 : -0.01), 0, 0.35); }   /* 모방 경쟁 (8.6.14, 진입이 쉬운 저마진 업종): 내 점포가 업계보다 크게 남기면 근처에 비슷한 가게가 생겨 손님을 나눈다. 이익률이 12% 안팎으로 돌아오면 서서히 빠진다 */
       const u = unit(G, b, false), rev = u.rev * b.mat, own = rev * (1 - u.cg) - u.fixed * b.own; let hq = 0, frRev = 0, fee = 0, roy = 0, nwF = 0, clF = 0;
       if (b.fz) { const f = unit(G, b, true), pl = MM.SB_PLANS[b.fz.plan]; frRev = f.rev * b.fr; roy = f.roy * b.fr; hq = roy - SUPC[b.fz.sup] * S.cpi * b.fr;
-        /* 자동 모집 관리(8.6.18): 내가 정한 기준을 벗어나면 신규 가맹 모집을 잠시 멈추고, 기준 안으로 돌아오면 다시 연다. 기본은 꺼짐 — 직접 경영에서는 위험을 안고 계속 늘릴 수 있다 */
+        /* 자동 모집 관리(8.6.22): 내가 정한 기준을 벗어나면 신규 가맹 모집을 잠시 멈추고, 기준 안으로 돌아오면 다시 연다. 기본은 꺼짐 — 직접 경영에서는 위험을 안고 계속 늘릴 수 있다 */
         if (b.fz.auto && b.fz.auto.on && canRun(G, b)) { const A = b.fz.auto, sat = selfSat(b), bad = f.margin < A.fm || sat > A.sat || (A.own && u.profit < 0);
           if (bad && !b.fz.stop) { b.fz.stop = 1; b.fz.as = 1; say({ t: '', k: 'life', m: `${nm}: 자동 모집 관리 — ${f.margin < A.fm ? `가맹점 마진 ${(f.margin * 100).toFixed(1)}%가 기준 ${(A.fm * 100).toFixed(0)}% 아래` : sat > A.sat ? `자기 잠식 ${Math.round(sat * 100)}%가 기준 ${Math.round(A.sat * 100)}% 위` : '직영점 적자'}라 신규 가맹 모집을 멈췄습니다` }); }
           else if (!bad && b.fz.stop && b.fz.as && f.margin >= A.fm + 0.01 && sat <= A.sat - 0.03) { b.fz.stop = 0; b.fz.as = 0; say({ t: 'ok', k: 'life', m: `${nm}: 자동 모집 관리 — 기준 안으로 돌아와 가맹 모집을 다시 엽니다` }); } }

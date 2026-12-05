@@ -1,7 +1,7 @@
 // 가치평가 분해 시험 (창립자 지시 2026-12-05e §1): 같은 시장 엔진 · 같은 시드 · 같은 경영 정책(tools/qa/bot.js)으로
 // 예전 일률 2.5배(MM.SB_VAL.flat = 2.5)와 지금 식을 돌려, 순자산 차이를 「평가 공식이 만든 평가이익」과 「실제 경영 성과」로 나눈다.
 // 사용: node tools/qa/fable/tval.js [years=12] [seeds=1,2]      결과 JSON: $OUT/tval.json
-// 식: flat = 일률 2.5배(8.6.6까지) · v1 = 8.6.7 식(MM.SB_VAL.k = 0) · v2 = 지금 식(8.6.18, k = 1, 자기 잠식 · 가맹점 수익성 · 성장 둔화 · 폐업률 반영)
+// 식: flat = 일률 2.5배(8.6.6까지) · v1 = 8.6.7 식(MM.SB_VAL.k = 0) · v2 = 지금 식(8.6.22, k = 1, 자기 잠식 · 가맹점 수익성 · 성장 둔화 · 폐업률 반영)
 // 한 판 실행(안에서 씀): node tools/qa/fable/tval.js run <seed> <years> <flat|v1|v2> <outfile>
 const path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process'), ROOT = path.join(__dirname, '../../..'), BOT = path.join(ROOT, 'tools/qa/bot.js'), LOAD = path.join(ROOT, 'tools/qa/load.js');
 const FK = ['ind', 'grow', 'stab', 'brand', 'scale', 'fran', 'know'];
@@ -18,7 +18,7 @@ const store = S => { let liq = 0, e25 = 0, up = 0, cd = 0; const f = Object.from
     /* 배수 상승분을 요소별 로그 비중으로 나눈다. ind는 예전 2.5배 대비 업종 배수, clamp는 1.2~6배로 자른 효과, lev는 차입 할인 */
     const raw = FK.reduce((p, k) => p * r.P[k], 1), L = Object.fromEntries(FK.map(k => [k, Math.log(k === 'ind' ? r.P.ind / 2.5 : r.P[k])])); L.clamp = Math.log(r.m / raw); L.lev = Math.log(r.lev); const tot = Object.values(L).reduce((a, b) => a + b, 0); for (const k in L) f[k] += tot ? u * L[k] / tot : 0; }
   return { liq, e25, up, cd, f, own: S.rows.reduce((s, r) => s + (r.my > 0 ? r.own : 0), 0), fr: S.rows.reduce((s, r) => s + (r.my > 0 ? r.fr : 0), 0), earn: S.rows.reduce((s, r) => s + r.my * r.earn, 0), bb: S.rows.length ? S.rows.reduce((s, r) => s + r.bb, 0) / S.rows.length : 0, mw: (() => { const e = S.rows.reduce((s, r) => s + r.my * r.earn, 0); return e > 0 ? S.rows.reduce((s, r) => s + r.my * r.earn * r.m, 0) / e : 0; })() }; };
-const NAME = { v1: '8.6.7 식', v2: '지금 식(8.6.18)' }, FN = { ind: '업종 배수(2.5 대비)', grow: '매출 성장', stab: '수익 안정성', brand: '브랜드', scale: '규모 · 포화 · 자기 잠식', fran: '가맹 확장성', know: '운영 노하우', lev: '차입 할인', clamp: '1.2~6배 자르기' };
+const NAME = { v1: '8.6.7 식', v2: '지금 식(8.6.22)' }, FN = { ind: '업종 배수(2.5 대비)', grow: '매출 성장', stab: '수익 안정성', brand: '브랜드', scale: '규모 · 포화 · 자기 잠식', fran: '가맹 확장성', know: '운영 노하우', lev: '차입 할인', clamp: '1.2~6배 자르기' };
 for (const seed of seeds) { const run = mode => { const f = path.join(OUT, `tval_${seed}_${mode}.json`); const r = cp.spawnSync(process.execPath, [__filename, 'run', seed, years, mode, f], { encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.status !== 0) { console.log(r.stderr.slice(-600)); process.exit(1); } const bot = JSON.parse(r.stdout.trim().split('\n').pop()); /* 봇의 「부풀림 · 과다 웃돈」은 의심 표시(휴리스틱)라 따로 센다. 장부 · 감사 오류만 실패로 본다 */ const smp = bot.sample || []; return Object.assign(JSON.parse(fs.readFileSync(f, 'utf8')), { issues: smp.filter(x => !/부풀림|과다 웃돈/.test(x)).length, soft: smp.filter(x => /부풀림|과다 웃돈/.test(x)).length, stat: bot.stat }); };
   const A = run('flat'), WA = A.asRun.total, sA = store(A.asOld), pa = A.asOld.parts; console.log(`\n══ 시드 ${seed} · ${years}년 · 같은 봇 정책 — 일률 2.5배로 끝난 순자산 ${eok(WA)} (직영 ${sA.own} · 가맹 ${sA.fr} · 내 몫 연 이익 ${eok(sA.earn)}) ══`);
   console.log(`  [C] 기존 저장 재평가(이 판을 그대로 다른 식으로 열면): 8.6.7 식 ${pc((A.asV1.total - WA) / WA)} · 지금 식 ${pc((A.asNew.total - WA) / WA)}`);
