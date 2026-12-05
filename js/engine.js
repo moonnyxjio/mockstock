@@ -319,7 +319,7 @@
     const sT = clamp(0.3 * mc.y - 0.15 * (mc.pi - 2.5) + 0.35 * mc.liq + 3 * rec, -1, 1);
     mc.s = clamp(mc.s + (0.03 + 0.12 * rec) * (sT - mc.s) + 0.035 * Rm.n() - 0.12 * dGeo, -1, 1);
     /* 엔진 3(엔진 3 밸런스): 평소 잡음은 줄이고, 원인이 있는 날(경기 지표·물가·금리 결정·사건)의 반응은 키운다 */
-    const parts = V3 ? { noise: 0.7 * 0.0062 * Rk.n(), mood: 0.05 * (mc.s - sPrev), macro: (0.014 * eY) / 0.3 - 0.035 * cpiS, rate: -0.05 * rateS, event: 1.5 * F.m } : null;
+    const K4 = M.v4 ? M.opt.bal : null, parts = V3 ? { noise: (K4 ? K4.fm : 0.7) * 0.0062 * Rk.n(), mood: (K4 ? K4.mood : 0.05) * (mc.s - sPrev), macro: (0.014 * eY) / 0.3 - 0.035 * cpiS, rate: -0.05 * rateS, event: (K4 ? K4.ev : 1.5) * F.m } : null;
     let Fm = V3 ? parts.noise + parts.mood + parts.macro + parts.rate + parts.event : 0.0062 * Rk.n() + 0.08 * (mc.s - sPrev) + (0.01 * eY) / 0.3 - 0.02 * cpiS - 0.03 * rateS + F.m;
     const y10T = 0.45 * mc.r + 0.55 * (2.75 + 0.6 * (mc.pi - 2)) + 0.45 + 0.2 * mc.y, y10Prev = mc.y10;
     mc.y10 = Math.max(0.3, mc.y10 + 0.04 * (y10T - mc.y10) + (V3 ? 0.7 : 1) * 0.035 * Rm.n() + 0.25 * cpiS + 0.35 * rateS);
@@ -355,7 +355,7 @@
     const qtd = (M.qtd = { y: qa.y / qa.n, pi: qa.pi / qa.n, r: qa.r / qa.n, oil: qa.oil / qa.n, fx: qa.fx / qa.n, geo: qa.geo / qa.n, cmd: {} });
     for (const k in qa.cmd) qtd.cmd[k === 'COPR' ? 'COPPER' : k] = qa.cmd[k] / qa.n;
     // 업종 요인
-    const Fs = F.s; for (const s in MM.SECTORS) Fs[s] += 0.004 * Rk.n() + MM.SECTORS[s].cyc * 0.004 * ezn;
+    const Fs = F.s; for (const s in MM.SECTORS) Fs[s] = (K4 ? K4.secEv : 1) * Fs[s] + (K4 ? K4.sec : 1) * 0.004 * Rk.n() + MM.SECTORS[s].cyc * 0.004 * ezn;
     const due = {}; M.divQ = M.divQ.filter(q => { if (q.day === d) { due[q.sym] = q; return false; } return true; });
     // 주식
     const capPrev = { ALL: 0, T: 0, V: 0 }, capNow = { ALL: 0, T: 0, V: 0 }, secAgg = {}, tr = {}; let sumM = 0, nM = 0;
@@ -369,7 +369,7 @@
         const B = M.v3 && (M.opt.bal || { kap0: 0.002, kapBig: 0.005, attJump: 0.1 }), tgt = co.bias, dev = co.m - tgt;
         /* 엔진 3(효율적 시장): 아무도 안 보는 괴리는 천천히 닫힌다. 기사·급등락으로 주목받는 순간 괴리의 일부가 그날 한 번에 닫힌다 — 먼저 찾은 사람만 그 몫을 갖는다 */
         const jf = B ? Math.min(0.6, (co.attIn || 0) * B.attJump * 2) : 0, kap = B ? 1 - (1 - (Math.abs(dev) > 0.45 ? B.kapBig : B.kap0)) * (1 - jf) : Math.abs(dev) > 0.45 ? 0.012 : 0.004; if (B) co.attIn = 0;
-        co.m = tgt + dev * (1 - kap) + p.beta * Fm + Fs[co.sec] + p.oil * 0.5 * rOil + p.geo * 0.012 * dGeo + p.cu * rCu + p.exp * 0.15 * rFx + (V3 ? 0.8 : 1) * p.sig * R.n() + co.jump + (F.co[sym] || 0); co.jump = 0;
+        co.m = tgt + dev * (1 - kap) + p.beta * Fm + Fs[co.sec] + p.oil * 0.5 * rOil + p.geo * 0.012 * dGeo + p.cu * rCu + p.exp * 0.15 * rFx + (V3 ? (K4 ? K4.idio : 0.8) : 1) * p.sig * R.n() + co.jump + (F.co[sym] || 0); co.jump = 0;
         px = fair * Math.exp(co.m);
         if (px > prev * 1.3) { px = prev * 1.3; co.m = Math.log(px / fair); } else if (px < prev * 0.7) { px = prev * 0.7; co.m = Math.log(px / fair); }
       }
@@ -511,7 +511,7 @@
   MM.createMarket = function (seed, opt, toDay) {
     const R = MM.rng(seed), o = Object.assign({ start: H, cap: 1e7, monthly: 3e5, fee: 1, crisis: 1, neg: 1, evRate: 1, hype: 0.33, bankr: 1, scen: null, eng: 1, ov: null }, opt || {}), v2 = o.eng >= 2, RS = {}; STREAMS.forEach(k => (RS[k] = v2 ? MM.rng(hs(seed, 's', k)) : R));
     if (o.scen && o.scen.neg) o.neg = o.scen.neg;
-    const M = { seed, opt: o, start: o.start, day: -1, R, v2, v3: o.eng >= 3, RS, RC: {}, ovi: 0, assets: {}, order: [], stocks: [], cos: {}, news: [], nid: 0, eid: 0, evs: [], script: [], lastEv: {}, today: { divs: [], actions: [] }, divQ: [], ipo: [], qa: newQa(), avgM: 0, secM: {}, dealOpen: false, dealCount: 0, prevOil: 0,
+    const M = { seed, opt: o, start: o.start, day: -1, R, v2, v3: o.eng >= 3, v4: o.eng >= 4, RS, RC: {}, ovi: 0, assets: {}, order: [], stocks: [], cos: {}, news: [], nid: 0, eid: 0, evs: [], script: [], lastEv: {}, today: { divs: [], actions: [] }, divQ: [], ipo: [], qa: newQa(), avgM: 0, secM: {}, dealOpen: false, dealCount: 0, prevOil: 0,
       macro: { y: 0.3, pi: 2.6, r: R0, u: 3.9, gdp: 2.5, pmi: 51, cci: 101, m2: 6.7, liq: 0.1, s: 0.1, geo: 0, y10: Y10_0, y3: 3.1, y5: 3.25, ig: 0.75, hy: 3.4, rf: 3.25, fx: FX0, fxShift: 0, eur: 1.08, jpy: 150, cny: 7.2, infl: 1, heat: 0, hpi: 1, phase: 'expansion', phaseAge: 0, lastMove: 0 },
       mh: { d: [], gdp: [], cpi: [], rate: [], unemp: [], cci: [], pmi: [], y10: [], fx: [], gap: [], phase: [] },
       idx: { ALL: { ko: 'MM 종합', c: [], last: 1000 }, TEC: { ko: 'MM 테크', c: [], last: 1000 }, VAL: { ko: 'MM 밸류', c: [], last: 1000 } },

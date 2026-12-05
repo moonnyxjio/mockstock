@@ -229,12 +229,16 @@
     const T = x.tags[key] || {}, TAGS = MM.CX_TAG_TXT || {};
     for (const t in T) out.push({ d: T[t].d, t: (TAGS[t] || t) + ` (${agoTxt(M.day - T[t].d)})` });
     const conv = x.hist.filter(c => c.key === key); if (conv.length) out.push({ d: conv[conv.length - 1].d1, t: `대화 ${conv.length}번 · 마지막: ${defs().by[conv[conv.length - 1].id] ? defs().by[conv[conv.length - 1].id].title : ''}` });
+    if (key.startsWith('fo:') && P.fo && P.fo.mgr && key === 'fo:' + P.fo.mgr.key) {   /* 운용 책임자가 기억하는 일 (js/wealth.js m.mem) */
+      const big = v => v >= 1e8 ? (v / 1e8).toFixed(1) + '억원' : Math.round(v / 1e4) + '만원', S = k => (MM.FO_STRATS && MM.FO_STRATS[k] ? MM.FO_STRATS[k].ko : k);
+      const T = { raise: x => `연봉 ${x}% 인상을 받아 줌`, raiseNo: x => `연봉 ${x}% 인상 요청을 거절당함`, ignored: () => '연봉 협상에 답을 못 받음', matched: x => `${x}의 이직 제안을 같은 조건으로 붙잡아 줌`, bonus: x => `성과 보수 ${typeof x === 'number' ? big(x) : ''} 받음`, nobonus: () => '성과 보수 없음', stratYes: x => `전략 제안(${S(x)})이 받아들여짐`, stratNo: x => `전략 제안(${S(x)})이 거절됨` };
+      for (const e of (P.fo.mgr.mem || []).slice(-6)) if (T[e.k]) out.push({ d: e.d, t: T[e.k](e.x) + ` (${agoTxt(M.day - e.d)})` }); }
     const ign = D.mem.filter(m => m.who === key && m.type === 'conv_missed').length; if (ign) out.push({ d: 0, t: `답하지 않고 지나간 대화 ${ign}번` });
     return out.sort((a, b) => b.d - a.d);
   };
   MM.CX_TAG_TXT = Object.assign(MM.CX_TAG_TXT || {}, { ramen: '진 쪽이 컵라면 사기로 한 말 약속', nickname: '연락처에 「(일시적)」이라고 저장했다고 놀림', sleep: '새벽 「자냐」 연락', phone: '휴대폰 앱 쓰는 법 알려 주겠다고 함', wrongtext: '잘못 보낸 문자 사건', range: '손실 범위를 먼저 정하라는 조언을 받음', alarm: '알람을 세 개 맞춘다는 얘기', umbrella: '우산 컨센서스', blocked: '강태오에게 차단당한 얘기', philosopher: '점심 「아무거나」 철학자 사건', vow: '다음 승부는 이기겠다고 선언함', kimchi: '김치찌개 고집' });
   MM.cxPeople = function (G) {
-    const x = X(G.P); return MM.CX_REP.map(code => { const p = person(G, code); if (!p) return null; return Object.assign(p, { rel: Object.assign({}, relOf(x, p.key)), last: x.lastC[p.key] == null ? null : x.lastC[p.key], open: x.cv.some(c => c.key === p.key) }); }).filter(Boolean);
+    const x = X(G.P); return MM.CX_REP.concat(MM.CX_REP.includes('cio') ? [] : ['cio']).map(code =>   /* cio: 패밀리오피스 운용 책임자 — 있을 때만 */ { const p = person(G, code); if (!p) return null; return Object.assign(p, { rel: Object.assign({}, relOf(x, p.key)), last: x.lastC[p.key] == null ? null : x.lastC[p.key], open: x.cv.some(c => c.key === p.key) }); }).filter(Boolean);
   };
   /* 공통 인물 ID 이전: 같은 사람의 키가 바뀌면 관계 · 기억 태그 · 마지막 연락 · 대화 기록 · 대사 엔진 기억(D.mem) · 대화함까지 새 키로 */
   MM.cxRekey = function (G, from, to) {
@@ -296,8 +300,12 @@
       c.log.push({ d, sys: 1, t: e.done.by === 'screen' ? `FAMILY OFFICE 화면에서 처리됨 (${e.done.act === 'approve' || e.done.act === 'accept' || e.done.act === 'match' ? '승인' : '거절'})` : '기한이 지나 지나간 일' }); close(G, c, e.done.by === 'screen' ? 'done' : 'missed'); }
   }
   MM.cxIcVars = icVars;
+  /* 저장 호환: 원고 개정으로 대화나 노드가 없어졌으면(manifest retired) 열린 대화를 조용히 닫는다 — 기록 · 관계 · 기억은 남긴다 */
+  function sweep(G) { const x = X(G.P), d = G.M.day, X0 = defs(); for (const c of x.cv.slice()) { const df = X0.by[c.id]; if (df && df.n[c.node]) continue; c.log.push({ d, sys: 1, t: '원고가 바뀌어 닫힌 대화' }); close(G, c, 'retired'); }
+    if (d % 63 === 0) for (const k in x.mk) if (d - x.mk[k] > 504) delete x.mk[k]; }   // 같은 발동 막기 기록은 2년이 지나면 지운다(저장 용량)
+  MM.cxSweep = sweep;
   function daily(G) {
-    const { P, M } = G, x = X(P), L = lvl(P), d = M.day, D = MM.ciState(P);
+    const { P, M } = G, x = X(P), L = lvl(P), d = M.day, D = MM.ciState(P); sweep(G);
     /* 오래 답하지 않은 대화: 한 번 재촉, 그래도 없으면 지나간 대화로 */
     for (const c of x.cv.slice()) {
       if (d - c.last >= EXPIRE_AFTER) { c.log.push({ d, sys: 1, t: '답하지 않고 지나간 대화' }); bump(x, c.key, { grudge: 2, aff: -1 }); close(G, c, 'missed'); continue; }

@@ -1,0 +1,31 @@
+# GPT 대화 원고 브랜치(content/**) 자동 검사 — 원고 영역만 바꿨는지 · conv-build(검증 · 모든 길) · 대화 · 대사 · 저장 시험 · 규모 예산.
+# 배포는 하지 않는다. 통합은 tools/content/conv-intake.sh (docs/content/CONTENT_INTAKE.md)
+name: conv-content
+on:
+  push:
+    branches: ['content/**']
+  pull_request:
+    paths: ['docs/content/conv-vol*']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: 원고 영역만 바뀌었는지
+        run: |
+          git fetch -q origin main
+          BAD="$(git diff --name-only origin/main...HEAD | grep -vE '^docs/content/conv-vol[0-9]+(\.md|\.json|-manifest\.json)$' || true)"
+          if [ -n "$BAD" ]; then echo "원고 영역 밖의 파일: $BAD"; exit 1; fi
+      - name: conv-build (검증 · 생성 · 모든 길)
+        run: node tools/content/conv-build.cjs | tee build.log
+      - name: 대화 · 대사 · 저장 시험
+        run: node --test tests/talk.test.js tests/dialogue.test.js tests/save.test.js
+      - name: 규모 예산 (2,500편 · 2년)
+        run: node tools/qa/ci/conv-scale.cjs 2500 2
+      - name: 요약
+        if: always()
+        run: |
+          { echo '## 대화 원고 검사'; echo; tail -3 build.log 2>/dev/null; echo; sed -n '1,12p' docs/content/CONV_INDEX.md; } >> "$GITHUB_STEP_SUMMARY"
