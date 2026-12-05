@@ -3,7 +3,7 @@
 // 단계마다: 순자산이 한 장부에서만 세어지는지, 지분 합계, 재무상태표, 모든 감사.
 // 사용: node tools/qa/fable/t188.js [seed]
 const p = require('path').join(__dirname, '../../../js') + '/'; globalThis.window = globalThis;
-['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion'].forEach(f => require(p + f + '.js'));
+['build', 'data', 'engine', 'ledger', 'analytics', 'savecodec', 'game', 'drama', 'biz', 'world', 'talent', 'tech', 'deal', 'group', 'exit', 'life', 'estate', 'store', 'gov', 'academy', 'board', 'office-text', 'office', 'mansion', 'family', 'dialogue'].forEach(f => require(p + f + '.js'));
 const MM = globalThis.MM, SEED = +process.argv[2] || 31, jo = v => (Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(1) + '억' : Math.round(v / 1e4) + '만');
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('  FAIL', m); } return c; };
 const aud = G => [].concat(MM.audit(G.P, G.M), MM.sbAudit(G), MM.lxAudit(G), MM.bizAudit(G.P), MM.govAudit(G), MM.exAudit(G), MM.grpAudit(G), MM.maAudit(G), MM.talAudit(G), MM.techAudit(G), MM.worldAudit(G));

@@ -64,11 +64,11 @@
     const rev = t.rev * c * dem * (0.55 + 0.7 * q) * (0.65 + 0.7 * b.b) * b.tr * (1 - S.mk[b.k].crowd) * (X ? X.rm : 1 / (1 + n / t.cap)) * mk * (b.inc > 0 ? 0.7 : 1), cg = t.cogs * (1 + Math.max(0, M.macro.pi - 2) * 0.02 * t.mat);
     const fixed = (t.labor * (b.mgr && !fr ? 1.25 : 1) + t.rent * (X ? X.rent : 1)) * c + (fr ? 0 : OPSC[b.ops] * t.rev * c), roy = fr && b.fz ? MM.SB_PLANS[b.fz.plan].roy : 0; return { rev, cg, fixed, profit: rev * (1 - cg - roy) - fixed, margin: (rev * (1 - cg - roy) - fixed) / Math.max(1, rev), roy: rev * roy }; }
   const ttm = (b, k) => b.hist.slice(-12).reduce((s, h) => s + h[k], 0), liq = (G, b) => b.own * T_(b.k).capex * st(G).cpi * 0.3;
-  /* 가치평가 (8.6.3). 값 = 집기 처분가 + 최근 12개월 이익 × 배수. 배수는 일률 2.5배가 아니라 업종과 실제 성과에서 나온다.
+  /* 가치평가 (8.6.7). 값 = 집기 처분가 + 최근 12개월 이익 × 배수. 배수는 일률 2.5배가 아니라 업종과 실제 성과에서 나온다.
        업종 base · 경기 민감도(cyc) · 사람 의존(key) · 유행 변동(tv)  →  업종 배수
        × 매출 성장률(전년 대비) × 수익 안정성(월 이익의 들쭉날쭉 · 적자 달) × 브랜드 인지도 × 규모 · 업종 포화(점유율 대용)
        × 가맹 확장성(본부 수입 비중, 가맹점 적자면 감점) × 운영 노하우 · 지식재산(운영 수준, 흥행 업종의 판권)
-     상장 전후에 같은 식을 쓴다 — 상장했다는 이유로 배수가 오르지 않는다. 회사 차입의 위험은 MM.sbCoValue에서 뺀다. 설명: docs/valuation-v8.6.3.md */
+     상장 전후에 같은 식을 쓴다 — 상장했다는 이유로 배수가 오르지 않는다. 회사 차입의 위험은 MM.sbCoValue에서 뺀다. 설명: docs/valuation-v8.6.7.md */
   MM.SB_VAL = { base: 2.0, lo: 1.2, hi: 6 };
   const multOf = (G, b) => { const t = T_(b.k), H = b.hist, n = Math.min(12, H.length), L = H.slice(-12), P = {};
     P.ind = MM.SB_VAL.base * clamp(1.2 - 0.25 * t.cyc, 0.8, 1.15) * (1 - 0.08 * (t.key || 0)) * clamp(1.08 - 0.12 * t.tv, 0.85, 1.07);
@@ -96,6 +96,14 @@
   MM.sbLoans = G => (G.P.sb && G.P.sb.loans || []).map(l => ({ l, rate: rateOf(G.M, l), due: rnd(l.bal * rateOf(G.M, l) / 1200 + (l.m >= MM.SB_LOAN.grace ? Math.min(l.bal, l.amt / (MM.SB_LOAN.term - MM.SB_LOAN.grace)) : 0)), left: Math.max(0, MM.SB_LOAN.term - l.m) }));
   MM.sbLoanPay = function (G, id, amt) { const { M, P } = G, S = st(G), l = loansOf(S).find(x => x.id === +id); if (!l) return no('대출을 찾을 수 없습니다.'); amt = rnd(Math.min(+amt || l.bal, l.bal)); if (!(amt > 0)) return no('금액을 입력하세요.'); if (MM.availCash(P, M) < amt) return no('주문 가능 현금이 부족합니다.');
     pay(G, amt); l.bal -= amt; l.pri += amt; if (l.bal < 1) { l.bal = 0; S.loans = S.loans.filter(x => x !== l); return ok(`창업 대출 「${l.name}」을(를) 모두 갚았습니다 — 낸 이자 합계 ${big(l.int)}원`, { fx: 1 }); } return ok(`창업 대출 ${big(amt)}원을 미리 갚았습니다 — 남은 잔액 ${big(l.bal)}원 (중도상환 수수료 없음)`, { fx: 1 }); };
+  /* 개점 계획 (8.6.2): 개점 창에 보여 줄 추정치. 새 가게(운영 「기본」 · 품질 45 · 인지도 10 → 2년에 걸쳐 30, 시설이 낡는 업종은 품질이 3년에 걸쳐 35까지)가 달마다 자리를 잡아 가는 모양(mat이 남은 몫의 25%씩)으로 60개월을 굴린다.
+     실제 결과는 경기 · 유행 · 경쟁 · 사고로 달라진다 — 추정치이고 약속이 아니다. 월 적립금은 넣지 않는다 */
+  MM.sbPlan = function (G, k, reg, ln) { const S = st(G), t = T_(k), r = RG(reg), M = G.M, L = MM.SB_LOAN; if (!t) return null; const cost = rnd(t.capex * S.cpi * r.cx), Q = MM.sbLoanQuote(G, k, r.k); ln = rnd(clamp(+ln || 0, 0, Q.max));
+    const self = cost - ln, cash = MM.availCash(G.P, M), nb = { k, own: 1, fr: 0, q: 0.5, b: 0.3, tr: 1, ops: 1, mkt: 1, mgr: 0, inc: 0 }; if (r.k !== 'std') nb.reg = { [r.k]: 1 }; const u = unit(G, nb, false), rate = rateOf(M), n = L.term - L.grace;   /* u: 자리 잡은 평범한 가게(카드의 「평범한 가게의 월 손익」과 같은 기준) */
+    let mat = 0, cum = 0, low = 0, be = 0, back = 0, cumP = 0, ramp = 0, y3 = 0; const pay = m => { if (!ln) return 0; const bal = m <= L.grace ? ln : Math.max(0, ln - (ln / n) * (m - L.grace - 1)); return bal * rate / 1200 + (m > L.grace ? Math.min(bal, ln / n) : 0); };
+    for (let m = 1; m <= 60; m++) { mat += (1 - mat) * 0.25; nb.b = 0.1 + 0.2 * Math.min(1, m / 24); nb.q = 0.45 - (t.wear ? 0.1 * Math.min(1, m / 36) : 0); const um = unit(G, nb, false), p = um.rev * mat * (1 - um.cg) - um.fixed;   /* 새 브랜드는 인지도 10에서 시작해 2년쯤 걸려 30 안팎이 된다 */ if (p < 0) ramp -= p; if (m > 24 && m <= 36) y3 += p / 12; if (!be && p > 0) be = m; cum += p - pay(m); low = Math.min(low, cum); cumP += p; if (!back && cumP >= cost) back = m; }
+    const liqV = rnd(t.capex * S.cpi * 0.3), need = rnd(-low);
+    return { cost, ln, self, cash, after: rnd(cash - self), monthly: rnd(y3), ramp: rnd(ramp), be, back, need, short: rnd(Math.max(0, need - (cash - self))), payGrace: rnd(pay(1)), payAfter: rnd(pay(L.grace + 1)), rate, liq: liqV, dW: liqV - cost, grace: L.grace, term: L.term }; };
   MM.sbFound = function (G, k, name, reg, loan) { const { M, P } = G, S = st(G), t = T_(k); name = String(name || '').trim().slice(0, 14); if (!t) return no('업종을 고르세요.'); if (!name) return no('가게 이름을 입력하세요.'); if (S.brands.some(b => b.name === name)) return no('같은 이름의 브랜드가 이미 있습니다.'); if (S.brands.length >= 12) return no('브랜드는 12개까지 운영할 수 있습니다.');
     const r = RG(reg), cost = rnd(t.capex * S.cpi * r.cx), Q = loan ? MM.sbLoanQuote(G, k, r.k) : null, ln = Q ? rnd(clamp(loan === true ? Q.max : +loan || 0, 0, Q.max)) : 0; if (MM.availCash(P, M) < cost - ln) return no(ln ? `개점비 ${big(cost)}원 중 창업 대출 ${big(ln)}원을 빼고 ${big(cost - ln)}원이 필요합니다.` : `개점비 ${big(cost)}원이 필요합니다.${MM.sbLoanRoom(G) > 0 ? ' 창업 대출로 최대 70%를 빌릴 수 있습니다.' : ''}`); pay(G, cost - ln); const b = { id: ++S.seq, k, name, d: M.day, own: 1, fr: 0, mat: 0, q: 0.45, b: 0.1, ops: 1, mkt: 1, mgr: 0, tr: 1, inc: 0, fz: null, put: cost, got: 0, hist: [] }; if (r.k !== 'std') b.reg = { [r.k]: 1 }; S.brands.push(b); if (ln > 0) { S.lseq = (S.lseq || 0) + 1; loansOf(S).push({ id: S.lseq, bid: b.id, name, amt: ln, bal: ln, d: M.day, m: 0, int: 0, pri: 0, late: 0 }); }
     return ok(`${t.ko} 「${name}」 1호점을 ${r.ko}에 열었습니다 — 개점비 ${big(cost)}원${ln ? ` (창업 대출 ${big(ln)}원 · 내 돈 ${big(cost - ln)}원)` : ''}. 자리를 잡는 데 반년쯤 걸립니다`, { id: b.id, fx: 1 }); };

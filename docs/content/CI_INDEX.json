@@ -1,0 +1,1345 @@
+{
+ "generated": "2026-12-05",
+ "volumes": [
+  {
+   "vol": 1,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.01",
+   "file": "dialogue-vol01.md",
+   "sha256": "4bc278eefef99392d56d201c91ed51c2299c22938b15f6d330ab9db2d782aa23",
+   "bytes": 156166,
+   "stats": {
+    "lines": 507,
+    "triggers": 42,
+    "events": 50,
+    "intro": 148,
+    "responses": 150,
+    "arcs": 10,
+    "arcLines": 60,
+    "groups": 20,
+    "groupLines": 162,
+    "npcUtterances": 1027
+   },
+   "inventory": {
+    "독립 대사": 507,
+    "트리거 분류": 42,
+    "선택형 사건": 50,
+    "작성된 선택 및 개별 NPC 응답": 150,
+    "연속 서사": 10,
+    "연속 서사 단계 발화": 60,
+    "단체 대화": 20,
+    "단체 대화 발화": 162,
+    "선택형 장면 도입 발화": 148
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 507,
+     "got": 507,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 42,
+     "got": 42,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 50,
+     "got": 50,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 148,
+     "got": 148,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 150,
+     "got": 150,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 10,
+     "got": 10,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 60,
+     "got": 60,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 20,
+     "got": 20,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 162,
+     "got": 162,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D0001",
+     "MM-KO-D0507"
+    ],
+    "E": [
+     "MM-KO-E001",
+     "MM-KO-E050"
+    ],
+    "A": [
+     "MM-KO-A01",
+     "MM-KO-A10"
+    ],
+    "G": [
+     "MM-KO-G01",
+     "MM-KO-G20"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 2,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.02 — WALL STREET",
+   "file": "dialogue-vol02.md",
+   "sha256": "7e41d31a5dd027eb87e14b311249f267ccdf4248553bace7273c3632aef0bef7",
+   "bytes": 102400,
+   "stats": {
+    "lines": 360,
+    "triggers": 36,
+    "events": 30,
+    "intro": 90,
+    "responses": 90,
+    "arcs": 8,
+    "arcLines": 48,
+    "groups": 12,
+    "groupLines": 96,
+    "npcUtterances": 684
+   },
+   "inventory": {
+    "독립 대사": 360,
+    "트리거 분류": 36,
+    "선택형 사건": 30,
+    "선택지 및 개별 NPC 응답": 90,
+    "선택형 사건 도입 발화": 90,
+    "연속 서사": 8,
+    "연속 서사 단계 발화": 48,
+    "단체 대화": 12,
+    "단체 대화 발화": 96,
+    "총 NPC 발화": 684
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 360,
+     "got": 360,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 36,
+     "got": 36,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 30,
+     "got": 30,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 90,
+     "got": 90,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 90,
+     "got": 90,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 8,
+     "got": 8,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 48,
+     "got": 48,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 12,
+     "got": 12,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 96,
+     "got": 96,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 684,
+     "got": 684,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D0508",
+     "MM-KO-D0867"
+    ],
+    "E": [
+     "MM-KO-E051",
+     "MM-KO-E080"
+    ],
+    "A": [
+     "MM-KO-A11",
+     "MM-KO-A18"
+    ],
+    "G": [
+     "MM-KO-G21",
+     "MM-KO-G32"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 3,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.03 — PRIVATE LIFE",
+   "file": "dialogue-vol03.md",
+   "sha256": "9e6c849a68c83cddaa65ecec539460aef76c85ab568e6d587a07d0760b706113",
+   "bytes": 116700,
+   "stats": {
+    "lines": 380,
+    "triggers": 38,
+    "events": 31,
+    "intro": 93,
+    "responses": 93,
+    "arcs": 8,
+    "arcLines": 48,
+    "groups": 15,
+    "groupLines": 120,
+    "npcUtterances": 734
+   },
+   "inventory": {
+    "독립 대사": 380,
+    "트리거 분류": 38,
+    "선택형 사건": 31,
+    "선택지 및 개별 NPC 응답": 93,
+    "선택형 사건 도입 발화": 93,
+    "연속 서사": 8,
+    "연속 서사 단계 발화": 48,
+    "단체 대화": 15,
+    "단체 대화 발화": 120,
+    "총 NPC 발화": 734
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 380,
+     "got": 380,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 38,
+     "got": 38,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 31,
+     "got": 31,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 93,
+     "got": 93,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 93,
+     "got": 93,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 8,
+     "got": 8,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 48,
+     "got": 48,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 15,
+     "got": 15,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 120,
+     "got": 120,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 734,
+     "got": 734,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D0868",
+     "MM-KO-D1247"
+    ],
+    "E": [
+     "MM-KO-E081",
+     "MM-KO-E111"
+    ],
+    "A": [
+     "MM-KO-A19",
+     "MM-KO-A26"
+    ],
+    "G": [
+     "MM-KO-G33",
+     "MM-KO-G47"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 4,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.04 — THE ACADEMY",
+   "file": "dialogue-vol04.md",
+   "sha256": "c0c8194b9aaa93f7efd15ba7ca4833a4cfd6c1b62166c0d30228b99da4f0d93a",
+   "bytes": 104434,
+   "stats": {
+    "lines": 296,
+    "triggers": 37,
+    "events": 30,
+    "intro": 90,
+    "responses": 90,
+    "arcs": 8,
+    "arcLines": 48,
+    "groups": 14,
+    "groupLines": 112,
+    "npcUtterances": 636
+   },
+   "inventory": {
+    "독립 대사": 296,
+    "독립 대사 트리거 분류": 37,
+    "선택형 사건": 30,
+    "선택지 및 개별 NPC 응답": 90,
+    "선택형 사건 도입 발화": 90,
+    "연속 서사": 8,
+    "연속 서사 단계 발화": 48,
+    "단체 대화": 14,
+    "단체 대화 발화": 112,
+    "총 NPC 발화": 636
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 296,
+     "got": 296,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 37,
+     "got": 37,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 30,
+     "got": 30,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 90,
+     "got": 90,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 90,
+     "got": 90,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 8,
+     "got": 8,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 48,
+     "got": 48,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 14,
+     "got": 14,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 112,
+     "got": 112,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 636,
+     "got": 636,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D1248",
+     "MM-KO-D1543"
+    ],
+    "E": [
+     "MM-KO-E112",
+     "MM-KO-E141"
+    ],
+    "A": [
+     "MM-KO-A27",
+     "MM-KO-A34"
+    ],
+    "G": [
+     "MM-KO-G48",
+     "MM-KO-G61"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 5,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.05 — POWER & LEGACY",
+   "file": "dialogue-vol05.md",
+   "sha256": "9d69b64ebf0b54e0d1f82f965c8bef855d9e4cc518e53205eb0af244e8e8ee51",
+   "bytes": 98181,
+   "stats": {
+    "lines": 296,
+    "triggers": 37,
+    "events": 30,
+    "intro": 90,
+    "responses": 90,
+    "arcs": 8,
+    "arcLines": 48,
+    "groups": 12,
+    "groupLines": 96,
+    "npcUtterances": 620
+   },
+   "inventory": {
+    "독립 대사": 296,
+    "독립 대사 트리거 분류": 37,
+    "선택형 사건": 30,
+    "선택지 및 개별 NPC 응답": 90,
+    "선택형 사건 도입 발화": 90,
+    "연속 서사": 8,
+    "연속 서사 단계 발화": 48,
+    "단체 대화": 12,
+    "단체 대화 발화": 96,
+    "총 NPC 발화": 620
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 296,
+     "got": 296,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 37,
+     "got": 37,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 30,
+     "got": 30,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 90,
+     "got": 90,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 90,
+     "got": 90,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 8,
+     "got": 8,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 48,
+     "got": 48,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 12,
+     "got": 12,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 96,
+     "got": 96,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 620,
+     "got": 620,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D1544",
+     "MM-KO-D1839"
+    ],
+    "E": [
+     "MM-KO-E142",
+     "MM-KO-E171"
+    ],
+    "A": [
+     "MM-KO-A35",
+     "MM-KO-A42"
+    ],
+    "G": [
+     "MM-KO-G62",
+     "MM-KO-G73"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 6,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.06 — THE MAD BILLIONAIRES",
+   "file": "dialogue-vol06.md",
+   "sha256": "ec561950945548aae8496712f701b9504e44135244422a20d0faa174de5a14bd",
+   "bytes": 69955,
+   "stats": {
+    "lines": 200,
+    "triggers": 25,
+    "events": 23,
+    "intro": 69,
+    "responses": 69,
+    "arcs": 6,
+    "arcLines": 36,
+    "groups": 10,
+    "groupLines": 80,
+    "npcUtterances": 454
+   },
+   "inventory": {
+    "독립 대사": 200,
+    "독립 대사 트리거 분류": 25,
+    "선택형 사건": 23,
+    "선택지 및 NPC 응답": 69,
+    "사건 도입 발화": 69,
+    "장기 연속 서사": 6,
+    "연속 서사 단계 발화": 36,
+    "단체 대화": 10,
+    "단체 대화 발화": 80,
+    "총 NPC 발화": 454
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 200,
+     "got": 200,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 25,
+     "got": 25,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 23,
+     "got": 23,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 69,
+     "got": 69,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 69,
+     "got": 69,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 6,
+     "got": 6,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 36,
+     "got": 36,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 10,
+     "got": 10,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 80,
+     "got": 80,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 454,
+     "got": 454,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D1840",
+     "MM-KO-D2039"
+    ],
+    "E": [
+     "MM-KO-E172",
+     "MM-KO-E194"
+    ],
+    "A": [
+     "MM-KO-A43",
+     "MM-KO-A48"
+    ],
+    "G": [
+     "MM-KO-G74",
+     "MM-KO-G83"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 7,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.07 — LOVE & CAPITAL",
+   "file": "dialogue-vol07.md",
+   "sha256": "8db9b9a04eb8e953ce374371837ded4bec4a6715c3e973904ba290077d0284d7",
+   "bytes": 78598,
+   "stats": {
+    "lines": 216,
+    "triggers": 27,
+    "events": 24,
+    "intro": 72,
+    "responses": 72,
+    "arcs": 6,
+    "arcLines": 36,
+    "groups": 10,
+    "groupLines": 80,
+    "npcUtterances": 476
+   },
+   "inventory": {
+    "독립 대사": 216,
+    "독립 대사 트리거 분류": 27,
+    "선택형 사건": 24,
+    "선택지 및 개별 NPC 응답": 72,
+    "사건 도입 발화": 72,
+    "장기 연속 서사": 6,
+    "연속 서사 단계 발화": 36,
+    "단체 대화": 10,
+    "단체 대화 발화": 80,
+    "총 NPC 발화": 476
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 216,
+     "got": 216,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 27,
+     "got": 27,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 24,
+     "got": 24,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 6,
+     "got": 6,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 36,
+     "got": 36,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 10,
+     "got": 10,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 80,
+     "got": 80,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 476,
+     "got": 476,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D2040",
+     "MM-KO-D2255"
+    ],
+    "E": [
+     "MM-KO-E195",
+     "MM-KO-E218"
+    ],
+    "A": [
+     "MM-KO-A49",
+     "MM-KO-A54"
+    ],
+    "G": [
+     "MM-KO-G84",
+     "MM-KO-G93"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 8,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.08 — THE PERFECT SECRETARY",
+   "file": "dialogue-vol08.md",
+   "sha256": "34b2ca681c70949535ebf906a25c124ff3114fb915f887e80c663f081e45df09",
+   "bytes": 79264,
+   "stats": {
+    "lines": 208,
+    "triggers": 26,
+    "events": 24,
+    "intro": 72,
+    "responses": 72,
+    "arcs": 6,
+    "arcLines": 36,
+    "groups": 10,
+    "groupLines": 80,
+    "npcUtterances": 468
+   },
+   "inventory": {
+    "독립 대사": 208,
+    "독립 대사 트리거 분류": 26,
+    "선택형 사건": 24,
+    "선택지 및 개별 NPC 응답": 72,
+    "사건 도입 발화": 72,
+    "장기 연속 서사": 6,
+    "연속 서사 단계 발화": 36,
+    "단체 대화": 10,
+    "단체 대화 발화": 80,
+    "총 NPC 발화": 468
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 208,
+     "got": 208,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 26,
+     "got": 26,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 24,
+     "got": 24,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 6,
+     "got": 6,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 36,
+     "got": 36,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 10,
+     "got": 10,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 80,
+     "got": 80,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 468,
+     "got": 468,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D2256",
+     "MM-KO-D2463"
+    ],
+    "E": [
+     "MM-KO-E219",
+     "MM-KO-E242"
+    ],
+    "A": [
+     "MM-KO-A55",
+     "MM-KO-A60"
+    ],
+    "G": [
+     "MM-KO-G94",
+     "MM-KO-G103"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 9,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.09 — CORPORATE WARS",
+   "file": "dialogue-vol09.md",
+   "sha256": "12d631910cac171bed65e11c61460ecbd339463ce3c9e4325aa8b70e1f4418f5",
+   "bytes": 82607,
+   "stats": {
+    "lines": 208,
+    "triggers": 26,
+    "events": 24,
+    "intro": 72,
+    "responses": 72,
+    "arcs": 6,
+    "arcLines": 36,
+    "groups": 10,
+    "groupLines": 80,
+    "npcUtterances": 468
+   },
+   "inventory": {
+    "독립 대사": 208,
+    "독립 대사 트리거 분류": 26,
+    "선택형 사건": 24,
+    "선택지 및 개별 NPC 응답": 72,
+    "사건 도입 발화": 72,
+    "장기 연속 서사": 6,
+    "연속 서사 단계 발화": 36,
+    "단체 대화": 10,
+    "단체 대화 발화": 80,
+    "총 NPC 발화": 468
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 208,
+     "got": 208,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 26,
+     "got": 26,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 24,
+     "got": 24,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 6,
+     "got": 6,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 36,
+     "got": 36,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 10,
+     "got": 10,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 80,
+     "got": 80,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 468,
+     "got": 468,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D2464",
+     "MM-KO-D2671"
+    ],
+    "E": [
+     "MM-KO-E243",
+     "MM-KO-E266"
+    ],
+    "A": [
+     "MM-KO-A61",
+     "MM-KO-A66"
+    ],
+    "G": [
+     "MM-KO-G104",
+     "MM-KO-G113"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 10,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.10 — THE ECCENTRIC GENIUS",
+   "file": "dialogue-vol10.md",
+   "sha256": "f90c29bbaa2560495303a902f3e219f1eeb0357449542d0cb5ec97e82591df15",
+   "bytes": 74175,
+   "stats": {
+    "lines": 200,
+    "triggers": 25,
+    "events": 24,
+    "intro": 72,
+    "responses": 72,
+    "arcs": 6,
+    "arcLines": 36,
+    "groups": 10,
+    "groupLines": 80,
+    "npcUtterances": 460
+   },
+   "inventory": {
+    "독립 대사": 200,
+    "독립 대사 트리거 분류": 25,
+    "선택형 사건": 24,
+    "선택지 및 개별 NPC 응답": 72,
+    "사건 도입 발화": 72,
+    "장기 연속 서사": 6,
+    "연속 서사 단계 발화": 36,
+    "단체 대화": 10,
+    "단체 대화 발화": 80,
+    "총 NPC 발화": 460
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 200,
+     "got": 200,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 25,
+     "got": 25,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 24,
+     "got": 24,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 6,
+     "got": 6,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 36,
+     "got": 36,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 10,
+     "got": 10,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 80,
+     "got": 80,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 460,
+     "got": 460,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D2672",
+     "MM-KO-D2871"
+    ],
+    "E": [
+     "MM-KO-E267",
+     "MM-KO-E290"
+    ],
+    "A": [
+     "MM-KO-A67",
+     "MM-KO-A72"
+    ],
+    "G": [
+     "MM-KO-G114",
+     "MM-KO-G123"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 11,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.11 — THE NEXT GENERATION",
+   "file": "dialogue-vol11.md",
+   "sha256": "30d6566cec50cf57d3a10f038a857995beed6a7362550ef5b8b4473510132498",
+   "bytes": 79348,
+   "stats": {
+    "lines": 208,
+    "triggers": 26,
+    "events": 24,
+    "intro": 72,
+    "responses": 72,
+    "arcs": 6,
+    "arcLines": 36,
+    "groups": 10,
+    "groupLines": 80,
+    "npcUtterances": 468
+   },
+   "inventory": {
+    "독립 대사": 208,
+    "독립 대사 트리거 분류": 26,
+    "선택형 사건": 24,
+    "선택지 및 개별 NPC 응답": 72,
+    "사건 도입 발화": 72,
+    "장기 연속 서사": 6,
+    "연속 서사 단계 발화": 36,
+    "단체 대화": 10,
+    "단체 대화 발화": 80,
+    "총 NPC 발화": 468
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 208,
+     "got": 208,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 26,
+     "got": 26,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 24,
+     "got": 24,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 6,
+     "got": 6,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 36,
+     "got": 36,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 10,
+     "got": 10,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 80,
+     "got": 80,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 468,
+     "got": 468,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D2872",
+     "MM-KO-D3079"
+    ],
+    "E": [
+     "MM-KO-E291",
+     "MM-KO-E314"
+    ],
+    "A": [
+     "MM-KO-A73",
+     "MM-KO-A78"
+    ],
+    "G": [
+     "MM-KO-G124",
+     "MM-KO-G133"
+    ]
+   },
+   "warn": []
+  },
+  {
+   "vol": 12,
+   "title": "한국어 NPC 대사·이벤트 원고집 VOL.12 — ABSOLUTE NONSENSE",
+   "file": "dialogue-vol12.md",
+   "sha256": "bb5852689c715b62f0d8ade25da49cb5ba6414b66af15a1ec9d81316d532cc52",
+   "bytes": 73372,
+   "stats": {
+    "lines": 200,
+    "triggers": 25,
+    "events": 24,
+    "intro": 72,
+    "responses": 72,
+    "arcs": 6,
+    "arcLines": 36,
+    "groups": 10,
+    "groupLines": 80,
+    "npcUtterances": 460
+   },
+   "inventory": {
+    "독립 대사": 200,
+    "독립 대사 트리거 분류": 25,
+    "선택형 사건": 24,
+    "선택지 및 개별 NPC 응답": 72,
+    "사건 도입 발화": 72,
+    "장기 연속 서사": 6,
+    "연속 서사 단계 발화": 36,
+    "단체 대화": 10,
+    "단체 대화 발화": 80,
+    "총 NPC 발화": 460
+   },
+   "check": [
+    {
+     "key": "^독립 대사$",
+     "want": 200,
+     "got": 200,
+     "ok": true
+    },
+    {
+     "key": "트리거",
+     "want": 25,
+     "got": 25,
+     "ok": true
+    },
+    {
+     "key": "^선택형 사건$",
+     "want": 24,
+     "got": 24,
+     "ok": true
+    },
+    {
+     "key": "(선택형 사건|사건) 도입|장면 도입",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "응답",
+     "want": 72,
+     "got": 72,
+     "ok": true
+    },
+    {
+     "key": "^(장기 )?연속 서사$",
+     "want": 6,
+     "got": 6,
+     "ok": true
+    },
+    {
+     "key": "연속 서사 단계",
+     "want": 36,
+     "got": 36,
+     "ok": true
+    },
+    {
+     "key": "^단체 대화$",
+     "want": 10,
+     "got": 10,
+     "ok": true
+    },
+    {
+     "key": "단체 대화 발화",
+     "want": 80,
+     "got": 80,
+     "ok": true
+    },
+    {
+     "key": "총 NPC 발화",
+     "want": 460,
+     "got": 460,
+     "ok": true
+    }
+   ],
+   "idRange": {
+    "D": [
+     "MM-KO-D3080",
+     "MM-KO-D3279"
+    ],
+    "E": [
+     "MM-KO-E315",
+     "MM-KO-E338"
+    ],
+    "A": [
+     "MM-KO-A79",
+     "MM-KO-A84"
+    ],
+    "G": [
+     "MM-KO-G134",
+     "MM-KO-G143"
+    ]
+   },
+   "warn": []
+  }
+ ],
+ "duplicateIds": [],
+ "duplicateTexts": [],
+ "unknownSpeakers": []
+}

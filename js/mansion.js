@@ -16,7 +16,7 @@
      fx: 실제 효과 — ap(분석 포인트/월) · xp(경험치/월) · scout(인재 스카우트 1회 조사 인원 +) · staff(비서실 직원 만족 +, 이직 제안 확률 ×0.5, 수용 인원) */
   MM.FAC_TYPES = {
     library: { ko: '개인 도서관', cost: 8e8, up: 600e4, staff: 1, days: 42, sat: 2, cats: ['book'], cap: 20, fx: { ap: 1 }, d: '희귀 도서를 전시하고, 매달 분석 포인트를 준다' },
-    lab: { ko: '개인 연구실', cost: 25e8, up: 2500e4, staff: 2, days: 63, sat: 1, fx: { xp: 15 }, d: '혼자 공부하고 실험하는 방. 매달 경험치를 준다' },
+    lab: { ko: '개인 연구실', cost: 25e8, up: 2500e4, staff: 2, days: 63, sat: 1, fx: { xp: 6 }, d: '혼자 공부하고 실험하는 방. 매달 경험치를 준다 (레벨이 높을수록 적게)' },
     gallery: { ko: '미술관', cost: 40e8, up: 3000e4, staff: 3, days: 84, sat: 3, cats: ['art'], cap: 12, save: 0.5, d: '미술품을 전시한다. 전시한 작품의 보험·관리비가 절반' },
     vault: { ko: '보석·시계 보관실', cost: 6e8, up: 300e4, staff: 1, days: 21, sat: 1, cats: ['watch', 'jewel'], cap: 20, save: 0.5, d: '시계와 주얼리를 보관한다. 보관한 물건의 보험·관리비가 절반' },
     garage: { ko: '차량 컬렉션 시설', cost: 12e8, up: 800e4, staff: 1, days: 42, sat: 1, cats: ['car', 'super'], cap: 6, save: 0.4, d: '차를 모아 둔다. 넣어 둔 차의 관리비 40% 절감' },
@@ -75,6 +75,6 @@
       if (f.st === 'build' && M.day >= f.done) { if (f.to) { f.lv = f.to; delete f.to; } f.st = 'ok'; out.push({ t: 'ok', k: 'life', m: `${MM.FAC_TYPES[f.k].ko} ${f.lv > 1 ? f.lv + '단계 확장' : '완공'}` }); log(G, `${MM.FAC_TYPES[f.k].ko} ${f.lv}단계 완공`); } }
     const m = Math.floor((M.day - L.d0) / MON); if (m !== F.mon && (M.day - L.d0) % MON === 0) { F.mon = m; const cov = coverage(G);
       for (const f of F.slots) if (f.st === 'ok') f.cond = clamp(f.cond + (cov.has(f.id) ? 5 : -3), 40, 100);
-      const ap = MM.facFx(G, 'ap'); if (ap > 0) P.ap = Math.min(MM.apWeekly(P) * 3, P.ap + ap); const xp = MM.facFx(G, 'xp'); if (xp > 0 && MM.addXP) MM.addXP(G, xp, '개인 연구실', out); }
+      const ap = MM.facFx(G, 'ap'); if (ap > 0) P.ap = Math.min(MM.apWeekly(P) * 3, P.ap + ap); const xp = rnd(MM.facFx(G, 'xp') * Math.max(0.3, 1 - P.lv / 25)); if (xp > 0 && MM.addXP) MM.addXP(G, xp, '개인 연구실', out); }   /* 8.6.2 밸런스: 15 → 6/단계, 레벨이 오를수록 감소 — 10년 방치 플레이에서 레벨 6 → 12가 되던 것을 줄였다 (t173) */
     if (out.length) res.out.push(...out); return res; };
 })(typeof window !== 'undefined' ? window : globalThis);
