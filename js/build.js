@@ -3,6 +3,6 @@
    id = 버전 + 날짜 + 그날의 순번. has = 이 빌드에 들어 있는 기능 묶음 — 같은 id면 같은 기능이어야 한다. */
 (function (root) {
   const MM = (root.MM = root.MM || {});
-  MM.BUILD = { ver: '8.5.3', id: '8.5.3+20261205c', name: 'INTEGRATION II', date: '2026-12-05',
+  MM.BUILD = { ver: '8.5.4', id: '8.5.4+20261205d', name: 'STORE TO EMPIRE · 1', date: '2026-12-05',
     has: ['market', 'business', 'group', 'exit', 'gov', 'life', 'shop', 'estate', 'store', 'academy', 'academy2', 'office', 'savecodec', 'savefmt', 'offline', 'onboard', 'daily'] };
 })(typeof window !== 'undefined' ? window : globalThis);
