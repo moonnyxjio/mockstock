@@ -110,7 +110,7 @@
       ${row('필요한 운전자금', `${pr(P.need)}원`, P.short > 0 ? 'up' : '')}
       ${row('월 손익 흑자 전환', mo(P.be))}
       ${row('개점비 회수', mo(P.back))}
-      ${row('자리 잡은 뒤 월 손익', `${pr(P.monthly)}원`, F.cls(P.monthly))}
+      ${row('3년차 월 손익', `${pr(P.monthly)}원`, F.cls(P.monthly))}
       ${row('개점 직후 순자산', `${P.dW < 0 ? '−' : '+'}${pr(Math.abs(P.dW))}원`, P.dW < 0 ? 'up' : '')}
       <div class="t3" style="font-size:10.5px;line-height:1.55;margin-top:4px">순자산이 줄어드는 이유: 개점비 ${pr(P.cost)}원 가운데 되팔 수 있는 집기 값 ${pr(P.liq)}원만 자산으로 남고 나머지는 이미 쓴 돈입니다.${P.ln ? ' 대출은 현금과 빚이 같은 만큼 늘어 순자산을 바꾸지 않습니다.' : ''} 가게가 이익을 내기 시작하면 평가액이 다시 오릅니다.</div>
       ${P.short > 0 ? `<div class="sb-warn">운전자금이 약 ${pr(P.short)}원 모자랄 수 있습니다. 현금이 바닥나면 가게 적자와 대출 이자를 못 내 미납 · 연체가 생기고, 연체 석 달째부터 가산금리가 붙습니다. 그래도 열 수는 있습니다.</div>` : ''}`; };
