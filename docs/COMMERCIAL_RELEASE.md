@@ -13,7 +13,7 @@
 
 | 문서 | 내용 | 상태 |
 |---|---|---|
-| [RELEASE_SCOPE](RELEASE_SCOPE.md) | 1차 출시 필수 범위 동결안 · 출시 후 업데이트 · 출시 차단 P0 21건 · 베타 계획 | 초안 — 창립자 승인 대기 |
+| [RELEASE_SCOPE](RELEASE_SCOPE.md) | 1차 출시 필수 범위 동결안 · 출시 차단 P0 21건 · 베타 계획 | 초안 + **창립자 결정 반영(2026-12-05): 다 만든 뒤 출시·이후 버그만, 한국어판 먼저, 12+ 수용, EELab 바이럴 겸용, 저장 유실 최우선** |
 | [MONETIZATION](MONETIZATION.md) | 수익화 후보 7가지 비교, 공식 정책 근거, 추천 조합, 수익성 분석 틀 | 비교안 — 가격 미정 |
 | [MOBILE_APP](MOBILE_APP.md) | iOS(Capacitor) 전환 조사, TestFlight 절차, 심사·등급 위험 | 조사만 — 빌드 안 함 |
 

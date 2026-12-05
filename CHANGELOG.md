@@ -6,6 +6,7 @@
 
 - 상용화 전담 세션 시작. [RELEASE_SCOPE](docs/RELEASE_SCOPE.md)(1차 범위 동결안 · 출시 후 업데이트 · 출시 차단 P0 21건 · 베타 계획), [MONETIZATION](docs/MONETIZATION.md)(수익화 7안 비교 · 공식 정책 근거), [MOBILE_APP](docs/MOBILE_APP.md)(Capacitor iOS 조사 · 심사·등급 위험). COMMERCIAL_RELEASE에 8.6.14 기준 장별 갱신.
 - 모두 초안이다. 범위·수익화는 창립자 승인 전 확정 아님. 결제·광고·외부 가입·스토어 제출 없음.
+- 창립자 결정 반영: 기능 업데이트 없이 완성 후 출시(이후 버그 수정만), 한국어판 먼저·영어판 나중, 12+ 수용, EELab 바이럴 겸용, 저장 유실 최우선. 수익화는 미정(게임 안 로또 아이디어 — MONETIZATION 7장).
 
 ## 2026-12-05 — 8.6.14 NPC EXPERIENCE 2.0 (빌드 `8.6.14+20261205v`)
 
