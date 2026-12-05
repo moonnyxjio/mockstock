@@ -20,4 +20,4 @@
 | `8.6.5+20261205m` | `0fc782f` (+ 기록 커밋) | ○ | ○ 오프라인 배포본 (Pages 배포 작업 성공, gh-pages에 family.js 확인) | △ 미리보기(CDN 대체) · 6개 파일 갱신 | 8.6.4 + INNER CIRCLE 4차 FAMILY OFFICE, 연구실 경험치 조정 |
 | `8.6.6+20261205n` | 8.6.5 FAMILY OFFICE(`0fc782f`) 위 기록 커밋 | ○ | ○ 오프라인 배포본 (main = gh-pages 재조회 확인) | 아래 「아티팩트」 항목 참고 | 8.6.5 + CAPITALISM & IDIOTS VOL.12 원고 보존 · 정적 검증(SEASON 1 동결: 3,279 · 338 · 84 · 143 · 6,955), `nonsense.*` 비활성, 사업 밸런스 결정 BAL-1~3 기록(구현은 점포·대출 세션) |
 | `8.6.7+20261205o` | (이 커밋) | ○ | ○ 오프라인 배포본 | △ 미리보기(CDN 대체) · `build` `store` `ui-d` `ui-e` `ui-l` 5개 갱신 | 8.6.6 + 점포 · 점포 법인 가치평가(업종 · 성과 배수 1.2 ~ 6배, 차입 위험 할인). 저장 형식 그대로 |
-| `8.6.8+20261205p` | (배포 후 기록) | | | | 8.6.7 + ENGINE 3(PR #5) + INNER CIRCLE 5차 PRIVATE WEALTH |
+| `8.6.8+20261205p` | `a954253` (+ 기록 커밋) | ○ | ○ 오프라인 배포본 (Pages 배포 성공, gh-pages에 wealth.js 확인) | △ 미리보기(CDN 대체) · 10개 파일 갱신(ENGINE 3 포함) | 8.6.7 + ENGINE 3(PR #5) + INNER CIRCLE 5차 PRIVATE WEALTH |
