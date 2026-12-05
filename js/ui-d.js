@@ -25,13 +25,13 @@
     const G = S.G, St = MM.sbState(G), nB = St.brands.length, cpi = St.cpi || 1, avail = MM.availCash(P, M);
     const sbMin = Math.min(...MM.SB_TYPES.map(t => t.capex)) * cpi, live = MM.BIZ_MARKETS.filter(m => m.size), coMin = Math.min(...live.map(m => m.minCap)), coNeed = Math.min(...live.map(need));
     /* 창업 준비 기준은 법적 최소 출자금이 아니라 첫 제품을 내놓을 때까지 드는 돈 — 출자금만 맞추면 출시 전에 현금이 바닥난다 */
-    const T = nB ? MM.sbTotals(G) : null, canSb = avail >= sbMin, canCo = avail >= coNeed, recSb = !hasCo && (!nB || !canCo), bar = (a, b) => `<div class="bzp-bar"><i style="width:${Math.max(0, Math.min(100, a / b * 100)).toFixed(0)}%"></i></div>`;
+    const T = nB ? MM.sbTotals(G) : null, canSb = avail >= sbMin, sbSelf = MM.SB_LOAN && MM.sbLoanRoom(G) > 0 ? sbMin - Math.min(sbMin * MM.SB_LOAN.ltv, MM.sbLoanRoom(G)) : sbMin, canLoan = !canSb && avail >= sbSelf, canCo = avail >= coNeed, recSb = !hasCo && (!nB || !canCo), bar = (a, b) => `<div class="bzp-bar"><i style="width:${Math.max(0, Math.min(100, a / b * 100)).toFixed(0)}%"></i></div>`;
     const sg = x => `<span class="${F.cls(x)}">${x < 0 ? '-' : ''}${F.big(Math.abs(x))}원</span>`;
     return `<section class="pn c12 bzp"><div class="bzp-row">
       <div class="bzp-card ${recSb ? 'rec' : ''}"><div class="bzp-h"><span class="bzp-step">STEP 1</span>${recSb ? '<span class="chip gold">지금 추천</span>' : ''}</div>
         <b class="bzp-t">${ic('layers')} 점포 · 프랜차이즈</b>
         <div class="bzp-d">적은 돈으로 시작하는 장사. 개점비 약 <b>${F.big(sbMin)}원</b>부터.<br>1호점 → 직영 확장 → 가맹사업 → 법인 전환 · 투자 유치</div>
-        <div class="bzp-s">${nB ? `운영 중 ${nB}개 브랜드 · 직영 ${T.own} · 가맹 ${T.fr} · 최근 12개월 ${sg(T.net12)}` : canSb ? `아직 가게가 없습니다 · 주문 가능 ${F.big(avail)}원 — 지금 열 수 있습니다` : `첫 가게까지 ${F.big(sbMin - avail)}원 더 필요 · 투자로 불리는 중`}</div>${nB ? '' : bar(avail, sbMin)}
+        <div class="bzp-s">${nB ? `운영 중 ${nB}개 브랜드 · 직영 ${T.own} · 가맹 ${T.fr} · 최근 12개월 ${sg(T.net12)}` : canSb ? `아직 가게가 없습니다 · 주문 가능 ${F.big(avail)}원 — 지금 열 수 있습니다` : canLoan ? `창업 대출로 지금 열 수 있습니다 — 내 돈 ${F.big(sbSelf)}원부터 (개점비의 70%까지 대출)` : `창업 대출을 써도 ${F.big(sbSelf - avail)}원 더 필요`}</div>${nB ? '' : bar(avail, canLoan || canSb ? 1 : sbSelf)}
         <button class="btn ${recSb ? 'pri' : ''}" data-act="set" data-k="bz.sb" data-v="true">${nB ? '점포 관리' : '첫 가게 열기'} →</button></div>
       <div class="bzp-arrow">→</div>
       <div class="bzp-card ${!recSb ? 'rec' : ''}"><div class="bzp-h"><span class="bzp-step">STEP 2</span>${!recSb && !hasCo ? '<span class="chip gold">지금 추천</span>' : ''}</div>
