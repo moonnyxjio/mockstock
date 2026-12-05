@@ -19,7 +19,7 @@
 
 | 명세 | 상태 |
 |---|---|
-| [COMMERCIAL RELEASE](COMMERCIAL_RELEASE.md) · [MASTER PLAN 원문](specs/commercial-release-master-plan.md) · [ROADMAP](ROADMAP.md) | V2.0(00~20장)·V3.0 PART II(21~44장) 원문 보존, 장별 업무 대조 완료. 구현은 장별 상태 참고 |
+| [COMMERCIAL RELEASE](COMMERCIAL_RELEASE.md) · [MASTER PLAN 원문](specs/commercial-release-master-plan.md) · [ROADMAP](ROADMAP.md) | V2.0(00~20장)·V3.0 PART II(21~44장) 원문 보존, 장별 업무 대조 완료. 구현은 장별 상태 참고. 범위 동결안·수익화 비교·iOS 조사: [RELEASE_SCOPE](RELEASE_SCOPE.md) · [MONETIZATION](MONETIZATION.md) · [MOBILE_APP](MOBILE_APP.md) (초안) |
 | [LICENSE AUDIT](LICENSE_AUDIT.md) · [THIRD-PARTY NOTICES](../THIRD_PARTY_NOTICES.md) | 외부 리소스 전수 조사 1차 완료, 원문 보존, 게임 안 고지 화면 |
 
 ## 공통 원칙

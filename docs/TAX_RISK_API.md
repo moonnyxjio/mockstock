@@ -130,7 +130,7 @@ P.prev = { seq: 12, list: [
 
 | 곳 | 바뀐 것 |
 |---|---|
-| `index.html` | `js/wealth.js` 뒤에 `js/ptax.js` · `js/threat.js`, `js/ui-p.js` 뒤에 `js/ui-q.js` |
+| `index.html` | `js/wealth.js` 뒤에 `js/ptax.js` · `js/threat.js`, `js/ui-q.js`(LIVE MESSENGER) 뒤에 `js/ui-tax.js` |
 | `js/ui-core.js` | `NAV` 끝에 `['tax', 'landmark', 'Tax & Security', '세금·위험 관리']` 한 항목 |
 | 엔진 등록 | `MM.advance` · `MM.newGame` · `MM.wealth`(`taxDue` 필드만 추가 — 합계는 그대로)를 감싼다. 감싼 함수: `lxSell` · `lxSellHome` · `holdSell` · `acDonate` · `acFound` |
 | 저장 | 새 키 `P.tax` · `P.risk` · `P.prev`. 저장 형식 번호(`fmt`)는 그대로 — 키가 없으면 꺼진 게임으로 읽는다 |

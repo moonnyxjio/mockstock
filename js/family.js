@@ -71,15 +71,34 @@
 
   /* ═════════ 운용 책임자 (CIO) ═════════ 분기마다 후보 3명 */
   const SUR = ['권', '마', '탁', '선', '봉', '어', '편', '육', '용', '방'], GIV = ['서진', '태윤', '하율', '도경', '이준', '민서', '건우', '나연', '시후', '유나'];
-  function cands(G) { const F = st(G), q = Math.floor((G.M.day - F.d0) / 63); if (F.cand && F.cand.q === q) return F.cand.list; const R = MM.rng(h32(G.M.seed, 'foc', q)), ST = Object.keys(MM.FO_STYLES), TM = Object.keys(MM.FO_TEMPERS), TR = Object.keys(MM.FO_TRAITS), list = [];
-    for (let i = 0; i < 3; i++) { const sk = rnd(clamp(48 + 30 * R.u() + (R.chance(0.15) ? 15 : 0), 40, 97)); list.push({ key: `${q}-${i}`, name: SUR[Math.floor(R.u() * SUR.length)] + GIV[Math.floor(R.u() * GIV.length)], age: 34 + Math.floor(R.u() * 25), sk, style: ST[Math.floor(R.u() * ST.length)], temper: TM[Math.floor(R.u() * TM.length)], trait: R.chance(sk >= 80 ? 0.6 : 0.2) ? TR[Math.floor(R.u() * TR.length)] : null, pay: rnd((3e8 + sk * sk * 1.2e5) / 1e6) * 1e6 }); }
-    F.cand = { q, list }; return list; }
-  MM.foCands = G => cands(G).map(c => Object.assign({}, c, { taken: (st(G).mgr && st(G).mgr.key === c.key) || st(G).past.some(p => p.key === c.key) }));
-  MM.foHire = function (G, key) { const F = st(G); if (!F.on) return no('패밀리오피스를 먼저 설립하세요.'); const c = cands(G).find(x => x.key === key); if (!c) return no('지난 후보입니다.'); if (F.past.some(p => p.key === key)) return no('이미 함께 일했던 사람입니다.');
-    if (F.mgr) MM.foFire(G, '교체'); F.mgr = Object.assign({ d: G.M.day, nav0: MM.foNav(G), ix0: G.M.idx.ALL.last, flow0: F.inflow - F.outflow }, c); F.picked = -1; log(G, `운용 책임자 ${c.name} 선임 (${MM.FO_STYLES[c.style]} · ${MM.FO_TEMPERS[c.temper][0]}${c.trait ? ' · ' + MM.FO_TRAITS[c.trait].ko : ''}, 연봉 ${big(c.pay)}원)`); return ok(`${c.name}을(를) 운용 책임자로 선임했습니다`); };
+  /* ═════════ 6차: 등급별 연봉 · 최소 희망 연봉 · 계약 ═════════
+     등급은 능력 구간. 연봉은 등급 범위 안에서 능력 · 경력 · 평판(지난 운용 기록) · 희귀 특성으로 정하고, 맡길 자산 규모가 크면 더 부른다.
+     범위는 창립자 제안값(게임 밸런스용) — docs/inner-circle-6.md의 시뮬레이션으로 조정한다 */
+  MM.FO_GRADES = [['C', 40, 52, 0.6e8, 1e8, 30], ['B', 52, 62, 1e8, 2e8, 30], ['A', 62, 72, 2e8, 4e8, 22], ['S', 72, 82, 4e8, 8e8, 12], ['SS', 82, 90, 8e8, 15e8, 5, 3e10], ['SSS', 90, 99, 15e8, 40e8, 1, 1e11]];   /* [6] 최소 운용 규모: 최상위 운용역은 작은 돈을 맡지 않는다 (ENGINE 3 시뮬: 100억에 SSS 연봉은 운용액의 1/4) */
+  MM.FO_PERSONAS = { cautious: '신중한 관리자', aggressive: '공격적인 승부사', genius: '냉철한 천재', showoff: '허세 강한 전문가', awkward: '소통이 서툰 전문가' };
+  MM.foGrade = sk => MM.FO_GRADES.find(g => sk >= g[1] && sk < g[2]) || MM.FO_GRADES[sk >= 99 ? 5 : 0];
+  /* 위탁 규모 가산: 100억까지 0, 1조 +30%, 10조 +60%(상한) */
+  MM.foAumMul = aum => 1 + clamp(Math.log10(Math.max(1, aum) / 1e10) * 0.15, 0, 0.6);
+  MM.foAsk = function (G, c) { const nav = MM.foNav(G), aum = nav > 0 ? nav : Math.max(0, MM.foFree(G));   /* 아직 맡긴 게 없으면 맡길 수 있는 개인 현금을 규모로 본다 */ const ask = rnd(c.base * MM.foAumMul(aum) / 1e6) * 1e6; const g = MM.foGrade(c.sk), minAum = g[6] || 0; return { ask, floor: rnd(ask * 0.85 / 1e6) * 1e6, aum, ratio: aum > 0 ? ask / aum : null, minAum, small: aum < minAum }; };
+  function cands(G) { const F = st(G), q = Math.floor((G.M.day - F.d0) / 63); if (F.cand && F.cand.q === q && F.cand.v === 6) return F.cand.list; const R = MM.rng(h32(G.M.seed, 'foc6', q)), ST = Object.keys(MM.FO_STYLES), TM = Object.keys(MM.FO_TEMPERS), TR = Object.keys(MM.FO_TRAITS), PS = Object.keys(MM.FO_PERSONAS), list = [], W = MM.FO_GRADES.reduce((s, g) => s + g[5], 0);
+    for (let i = 0; i < 3; i++) { let u = R.u() * W, g = MM.FO_GRADES[0]; for (const x of MM.FO_GRADES) { u -= x[5]; if (u <= 0) { g = x; break; } }
+      const pos = R.u(), sk = rnd(g[1] + (g[2] - g[1] - 1) * pos), yrs = clamp(rnd(2 + (sk - 40) * 0.4 + 6 * R.u()), 1, 35), rep = +((sk - 60) / 400 + 0.04 * (2 * R.u() - 1)).toFixed(3);   // 평판: 지난 운용의 연평균 시장 대비 성과(주장된 기록, 앞으로를 보장하지 않음)
+      const trait = R.chance(sk >= 82 ? 0.7 : sk >= 72 ? 0.4 : 0.12) ? TR[Math.floor(R.u() * TR.length)] : null, temper = TM[Math.floor(R.u() * TM.length)];
+      const persona = temper === 'cautious' && R.chance(0.6) ? 'cautious' : temper === 'bold' && R.chance(0.5) ? 'aggressive' : sk >= 85 && R.chance(0.5) ? 'genius' : PS[Math.floor(R.u() * PS.length)];
+      const t = clamp(0.55 * pos + 0.2 * clamp((rep + 0.05) / 0.15, 0, 1) + 0.1 * clamp(yrs / 25, 0, 1) + (trait ? 0.15 : 0), 0, 1), base = rnd(g[3] * Math.pow(g[4] / g[3], t) / 1e6) * 1e6;   // 등급 범위 안에서 로그 보간
+      list.push({ key: `${q}-${i}`, name: SUR[Math.floor(R.u() * SUR.length)] + GIV[Math.floor(R.u() * GIV.length)], age: clamp(26 + yrs + Math.floor(R.u() * 6), 28, 64), sk, grade: g[0], yrs, rep, style: ST[Math.floor(R.u() * ST.length)], temper, persona, trait, base, term: sk >= 62 ? 3 : 2, sevM: sk >= 72 ? 6 : 3 }); }
+    F.cand = { q, v: 6, list }; return list; }
+  MM.foCands = G => cands(G).map(c => Object.assign({}, c, MM.foAsk(G, c), { taken: (st(G).mgr && st(G).mgr.key === c.key) || st(G).past.some(p => p.key === c.key) }));
+  /* 고용: 제시 연봉이 최소 희망 연봉보다 낮으면 거절. 희망보다 낮게 주면 만족도가 낮게 시작한다 */
+  MM.foHire = function (G, key, offer) { const F = st(G); if (!F.on) return no('패밀리오피스를 먼저 설립하세요.'); const c = cands(G).find(x => x.key === key); if (!c) return no('지난 후보입니다.'); if (F.past.some(p => p.key === key)) return no('이미 함께 일했던 사람입니다.');
+    const a = MM.foAsk(G, c), pay = offer == null ? a.ask : rnd(+offer); if (a.small) return no(`${c.name}: 운용 규모 ${big(a.minAum)}원 이상만 맡겠다고 합니다 (현재 ${big(a.aum)}원)`); if (!(pay >= a.floor)) { log(G, `${c.name} 영입 결렬 — 제시 ${big(pay || 0)}원 < 최소 희망 ${big(a.floor)}원`, 'warn'); return no(`${c.name}: 최소 ${big(a.floor)}원은 받아야 한다고 합니다 (희망 ${big(a.ask)}원)`); }
+    if (F.mgr) MM.foFire(G, '교체'); F.mgr = Object.assign({ d: G.M.day, nav0: MM.foNav(G), ix0: G.M.idx.ALL.last, flow0: F.inflow - F.outflow, sat: pay >= a.ask ? 70 : 50, trust: 50, bonus: 0, paid: 0, yr: [], mem: [] }, c, { pay, ask: a.ask, contract: { start: G.M.day, end: G.M.day + 252 * c.term, sevM: c.sevM } }); F.picked = -1;
+    log(G, `운용 책임자 ${c.name}(${c.grade}) 선임 — ${MM.FO_STYLES[c.style]} · ${MM.FO_TEMPERS[c.temper][0]} · ${MM.FO_PERSONAS[c.persona]}${c.trait ? ' · ' + MM.FO_TRAITS[c.trait].ko : ''}, 연봉 ${big(pay)}원, 계약 ${c.term}년`); return ok(`${c.name}을(를) 운용 책임자로 선임했습니다 — 연봉 ${big(pay)}원, 계약 ${c.term}년`); };
   MM.foEval = function (G, m) { m = m || st(G).mgr; if (!m) return null; const F = st(G), days = G.M.day - m.d, nav = m.end ? m.navEnd : MM.foNav(G), flows = (m.end ? m.flowEnd : F.inflow - F.outflow) - m.flow0, base = m.nav0 + flows, ret = base > 0 ? (nav - base) / base : 0, ix = (m.end ? m.ixEnd : G.M.idx.ALL.last) / m.ix0 - 1;
     return { days, ret, bench: ix, alpha: ret - ix, grade: days < 63 ? '평가 전' : ret - ix > 0.05 ? 'A' : ret - ix > 0 ? 'B' : ret - ix > -0.05 ? 'C' : 'D' }; };
-  MM.foFire = function (G, why) { const F = st(G), m = F.mgr; if (!m) return no('운용 책임자가 없습니다.'); const e = MM.foEval(G, m); Object.assign(m, { end: G.M.day, navEnd: MM.foNav(G), ixEnd: G.M.idx.ALL.last, flowEnd: F.inflow - F.outflow, why: why || '해임' }); F.past.push(Object.assign({ ev: e }, m)); if (F.past.length > 12) F.past.shift(); F.mgr = null; log(G, `운용 책임자 ${m.name} ${why || '해임'} — 재임 ${(e.days / 252).toFixed(1)}년 · 수익 ${(e.ret * 100).toFixed(1)}% · 시장 ${(e.bench * 100).toFixed(1)}%`, 'warn'); return ok(`${m.name}을(를) 내보냈습니다 — 책임자가 없으면 운용이 멈춥니다`); };
+  MM.foFire = function (G, why) { const F = st(G), m = F.mgr; if (!m) return no('운용 책임자가 없습니다.'); why = why || '해임';
+    if (m.contract && G.M.day < m.contract.end && /해임|교체/.test(why)) { const sev = rnd(m.pay / 12 * m.contract.sevM); if (F.cash >= sev) F.cash -= sev; MM.flow(G.P, G.M, -sev); F.sevT = (F.sevT || 0) + sev; F.sal += sev; m.sev = sev; log(G, `계약 기간 중 해임 — 위약금(${m.contract.sevM}개월분) ${big(sev)}원`, 'warn'); }   /* 6차: 계약 위약금 */
+    const e = MM.foEval(G, m); Object.assign(m, { end: G.M.day, navEnd: MM.foNav(G), ixEnd: G.M.idx.ALL.last, flowEnd: F.inflow - F.outflow, why: why || '해임' }); F.past.push(Object.assign({ ev: e }, m)); if (F.past.length > 12) F.past.shift(); F.mgr = null; log(G, `운용 책임자 ${m.name} ${why || '해임'} — 재임 ${(e.days / 252).toFixed(1)}년 · 수익 ${(e.ret * 100).toFixed(1)}% · 시장 ${(e.bench * 100).toFixed(1)}%`, 'warn'); return ok(`${m.name}을(를) 내보냈습니다 — 책임자가 없으면 운용이 멈춥니다`); };
 
   /* ═════════ 거래: 실제 주문 → 위탁 칸 갱신 ═════════ */
   function trade(G, sym, side, qty, why, out, force) { const { M, P } = G, F = st(G), a = A(G, sym); qty = MM.rq(a.cls, qty); if (!(qty > 0)) return null;
@@ -93,16 +112,19 @@
   function buyQty(G, s, amt) { const a = A(G, s), stp = MM.STEP[a.cls], fr = MM.FEES[a.cls][0] * G.P.feeMul + 0.0005; let q = Math.floor(amt / (px(G, s) * (1 + fr)) / stp) * stp; for (let i = 0; i < 6 && q > 0; i++) { const w = MM.walk(G.M, s, 'buy', q); if (w.avg * q * (1 + fr) <= amt) break; q = Math.floor(q * amt / (w.avg * q * (1 + fr)) * 0.995 / stp) * stp; } return MM.rq(a.cls, Math.max(0, q)); }
   /* 승인: 자동 승인 한도를 넘거나 직접 결재 자산군이면 대기 */
   const needAppr = (G, sym, amt) => { const m = st(G).man; return (m.autoLim > 0 && amt > m.autoLim) || m.appr.includes(A(G, sym).cls); };
-  MM.foApprove = function (G, id, yes) { const F = st(G), p = F.pend.find(x => x.id === +id); if (!p) return no('대기 중인 거래가 없습니다.'); F.pend = F.pend.filter(x => x !== p); if (!yes) { log(G, `반려: ${A(G, p.sym).ko} ${p.side === 'buy' ? '매수' : '매도'}`); return ok('반려했습니다'); }
+  MM.foApprove = function (G, id, yes) { const F = st(G), p = F.pend.find(x => x.id === +id); if (!p) return no('대기 중인 거래가 없습니다.'); F.pend = F.pend.filter(x => x !== p); if (yes && p.sym && !F.act) return no('위탁이 해제되어 실행하지 않았습니다.'); if (yes && p.sym) { const cl = A(G, p.sym).cls, al = F.man.allow; if (cl === 'stock' && !al.stock || cl === 'etf' && !al.etf || cl === 'bond' && !al.bond) { log(G, `결재 취소: ${A(G, p.sym).ko} — 위임 권한이 바뀌었습니다`, 'warn'); return no('위임 권한이 바뀌어 실행하지 않았습니다 (해당 자산군 위임 꺼짐).'); } }   /* 6차: 승인 시점 재검증 — 화면·메신저 공통 */ if (!yes) { log(G, `반려: ${A(G, p.sym).ko} ${p.side === 'buy' ? '매수' : '매도'}`); return ok('반려했습니다'); }
     if (p.side === 'buy') { const a = A(G, p.sym), q = buyQty(G, p.sym, Math.min(p.amt, F.cash - F.man.minCash)); if (!(q > 0)) return no('위탁 현금이 부족해 실행하지 못했습니다.'); const x = trade(G, p.sym, 'buy', q, '승인 거래'); return x ? ok(`승인 — ${a.ko} ${big(x.amt)}원 매수`) : no('체결되지 않았습니다.'); }
     const x = trade(G, p.sym, 'sell', p.qty, '승인 거래'); return x ? ok(`승인 — ${A(G, p.sym).ko} ${big(x.amt)}원 매도`) : no('체결되지 않았습니다.'); };
 
   /* 종목 선정: 운용역의 스타일 · 능력 · 특성. 판단 오차는 능력이 낮을수록 크다 */
-  function pickStocks(G, n) { const { M } = G, F = st(G), m = F.mgr, S = MM.FO_STRATS[F.man.strat], R = MM.rng(h32(M.seed, 'fop', F.seq++, M.day)), noise = (1 - m.sk / 100) * 0.9 * (m.trait === 'QUANT_EDGE' ? 0.5 : 1);
+  function pickStocks(G, n) { const { M } = G, F = st(G), m = F.mgr, S = MM.FO_STRATS[F.man.strat], R = MM.rng(h32(M.seed, 'fop', F.seq++, M.day)), noise = (1 - m.sk / 100) * 0.9 * (m.trait === 'QUANT_EDGE' ? 0.5 : 1), ins = clamp((m.sk - 55) / 40, 0, 1) * (m.trait === 'QUANT_EDGE' ? 1.25 : 1);
     const rows = Object.keys(M.assets).filter(s => A(G, s).cls === 'stock' && A(G, s).active && A(G, s).d0 <= M.day).map(s => ({ s, r: MM.ratios(M, s), c: A(G, s).c })).filter(o => o.r && o.r.per > 0 && isFinite(o.r.per)); if (!rows.length) return [];
     const med = rows.map(o => o.r.per).sort((a, b) => a - b)[rows.length >> 1], style = S.tilt || m.style;
     const sc = o => { const r = o.r, mo = o.c.length > 60 ? o.c[o.c.length - 1] / o.c[o.c.length - 61] - 1 : 0; let v = style === 'value' ? med / r.per + r.roe : style === 'growth' ? r.growth * 3 + r.roe : style === 'momentum' ? mo * 3 + r.growth : style === 'income' ? r.dy * 30 + (r.ni > 0 ? 0.3 : -1) : r.roe * 2 + (r.debtR < 0.6 ? 0.3 : 0) + (r.ni > 0 ? 0.2 : -1);
-      if (m.trait === 'DIVIDEND_HUNTER') v += r.dy * 20; return v + noise * (2 * R.u() - 1); };
+      if (m.trait === 'DIVIDEND_HUNTER') v += r.dy * 20;
+      /* 6차: 통찰 — 능력 55 이상부터 가격에 아직 반영되지 않은 실제 성장(g − gHat)과 적정가 대비 괴리(m − bias)를 읽는다. 엔진 상태에 근거한 정보 우위라 고급 운용역의 총수익이 실제로 높아진다 */
+      const co = M.cos && M.cos[o.s]; if (ins > 0 && co) v += ins * (-(co.m - co.bias) * 3 + (co.g - co.gHat) * 4);
+      return v + noise * (2 * R.u() - 1); };
     return rows.map(o => ({ s: o.s, v: sc(o) })).sort((a, b) => b.v - a.v).slice(0, n).map(o => o.s); }
 
   /* 목표 비중 → 종목별 목표 금액 */
@@ -121,7 +143,7 @@
 
   /* 월 운용: 급여 → 유동성 → 부채 → 리밸런싱 → 손실 감시 */
   function month(G, out) { const { M, P } = G, F = st(G), man = F.man, m = F.mgr, k = Math.floor((M.day - F.d0) / MON);
-    const pay = rnd(m.pay / 12); if (F.cash >= pay) { F.cash -= pay; MM.flow(P, M, -pay); } else MM.flow(P, M, -pay); F.sal += pay;
+    const pay = rnd(m.pay / 12); if (F.cash >= pay) { F.cash -= pay; MM.flow(P, M, -pay); } else MM.flow(P, M, -pay); F.sal += pay; F.salT = (F.salT || 0) + pay; m.paid = (m.paid || 0) + pay;
     /* 유동성: 위탁 밖 개인 현금이 (생활비 + 비서실 인건비) × 개월 수에 못 미치면 위탁에서 돌려준다 */
     if (man.liq) { const b = P.lx && MM.lxBudget ? MM.lxBudget(G) : null, need = ((b ? Math.max(0, b.net) : 0) + (P.office ? P.office.staff.reduce((s, x) => s + x.pay, 0) / 12 : 0) + pay) * man.months, free = MM.foFree(G);
       if (free < need) { let gap = need - free; if (F.cash < gap) for (const s of Object.keys(F.pos).sort((a, b) => (A(G, a).cls === 'bond' ? 0 : 1) - (A(G, b).cls === 'bond' ? 0 : 1))) { if (F.cash >= gap) break; const p = F.pos[s], q = Math.ceil((gap - F.cash) / px(G, s) * 1.01); trade(G, s, 'sell', Math.min(p.qty, q), '생활비·운영비 확보', out); }
@@ -140,8 +162,8 @@
     for (const [s, v] of sells) { const amt = v, q = T[s] ? Math.floor(amt / px(G, s)) : F.pos[s].qty; if (needAppr(G, s, amt)) { queue(G, s, 'sell', amt, q, out); continue; } trade(G, s, 'sell', q, '리밸런싱', out); }
     for (const [s, v] of buys.sort((a, b) => b[1] - a[1])) { const room = F.cash - man.minCash - pay; if (room <= 0) break; const amt = Math.min(v, room), q = buyQty(G, s, amt); if (!(q > 0)) continue; if (needAppr(G, s, amt)) { queue(G, s, 'buy', amt, q, out); continue; } trade(G, s, 'buy', q, '리밸런싱', out); } }
   function watch(G, out) { const F = st(G), man = F.man;
-    const nv = MM.foNav(G); F.hwm = Math.max(F.hwm, nv); F.dd = F.hwm > 0 ? 1 - nv / F.hwm : 0; if (F.dd > man.lossRep / 100 && !F.ddRep) { F.ddRep = 1; F.ddN = (F.ddN || 0) + 1; log(G, `손실 보고 기준 초과 — 고점 대비 −${(F.dd * 100).toFixed(1)}%`, 'bad'); out.push({ t: 'bad', k: 'fo', pause: 1, m: `패밀리오피스 · 위탁 자산이 고점 대비 ${(F.dd * 100).toFixed(1)}% 줄었습니다 (보고 기준 ${man.lossRep}%)` }); } if (F.dd < man.lossRep / 200) F.ddRep = 0; }
-  function queue(G, sym, side, amt, qty, out) { const F = st(G); if (F.pend.some(p => p.sym === sym && p.side === side)) return; F.pend.push({ id: ++F.seq, d: G.M.day, sym, side, amt: rnd(amt), qty }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${A(G, sym).ko} ${side === 'buy' ? '매수' : '매도'} ${big(amt)}원 결재가 필요합니다` }); }
+    const nv = MM.foNav(G); F.hwm = Math.max(F.hwm, nv); F.dd = F.hwm > 0 ? 1 - nv / F.hwm : 0; if (F.dd > man.lossRep / 100 && !F.ddRep) { F.ddRep = 1; F.ddN = (F.ddN || 0) + 1; if (MM.icEvent) MM.icEvent(G, 'fo.alert', MM.foWho ? MM.foWho(F) : null, { dd: F.dd, limit: man.lossRep / 100 }); log(G, `손실 보고 기준 초과 — 고점 대비 −${(F.dd * 100).toFixed(1)}%`, 'bad'); out.push({ t: 'bad', k: 'fo', pause: 1, m: `패밀리오피스 · 위탁 자산이 고점 대비 ${(F.dd * 100).toFixed(1)}% 줄었습니다 (보고 기준 ${man.lossRep}%)` }); } if (F.dd < man.lossRep / 200) F.ddRep = 0; }
+  function queue(G, sym, side, amt, qty, out) { const F = st(G); if (F.pend.some(p => p.sym === sym && p.side === side)) return; F.pend.push({ id: ++F.seq, d: G.M.day, sym, side, amt: rnd(amt), qty }); if (MM.icEvent) MM.icEvent(G, 'fo.trade.ask', MM.foWho ? MM.foWho(F) : null, { pid: F.seq, sym, side, amt: rnd(amt), act: ['approve', 'reject'] }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${A(G, sym).ko} ${side === 'buy' ? '매수' : '매도'} ${big(amt)}원 결재가 필요합니다` }); }
 
   /* ═════════ 보고서 ═════════ 월간 · 분기(3개월) · 연간(12개월) */
   function snap(G) { const { M, P } = G, F = st(G), nav = MM.foNav(G), cls = { cash: F.cash }; for (const s in F.pos) { const c = A(G, s).cls; cls[c] = (cls[c] || 0) + F.pos[s].qty * px(G, s); }
@@ -154,7 +176,8 @@
     const issues = dec.filter(x => x.t === 'bad' || x.t === 'warn').map(x => x.m).slice(-5), sug = [];
     if (ret - bench < -0.05) sug.push('시장보다 5%p 넘게 뒤졌습니다 — 전략이나 운용 책임자를 점검하세요'); if (b.free < 0) sug.push('개인 현금이 마이너스입니다 — 생활비 확보를 켜세요'); if (F.pend.length) sug.push(`결재 대기 ${F.pend.length}건 — 한 달이 지나면 취소됩니다`);
     if ((b.cls.cash || 0) / Math.max(1, b.nav) > 0.4 && F.man.strat !== 'preserve') sug.push('현금 비중이 40%를 넘습니다 — 최소 현금이나 자동 승인 한도를 확인하세요');
-    return { kind, from, to: b.d, nav: b.nav, flow, ret, bench, gain: b.nav - base, real: b.real - a.real, inc: b.inc - a.inc, fees: b.fees - a.fees, sal: b.sal - a.sal, cls: b.cls, free: b.free, debt: b.debt, dd: b.dd, mgr: m ? m.name : '없음', dec: dec.filter(x => !x.t).map(x => x.m).slice(-6), issues, sug }; }
+    const costD = (b.fees - a.fees) + (b.sal - a.sal), retG = base > 0 ? (b.nav - base + costD) / base : 0;   /* 6차: 총운용 비용(수수료 + 인건비·성과 보수·위약금) 차감 전 수익률 */
+    return { kind, from, to: b.d, nav: b.nav, flow, ret, retG, cost: costD, bench, gain: b.nav - base, real: b.real - a.real, inc: b.inc - a.inc, fees: b.fees - a.fees, sal: b.sal - a.sal, cls: b.cls, free: b.free, debt: b.debt, dd: b.dd, mgr: m ? m.name : '없음', dec: dec.filter(x => !x.t).map(x => x.m).slice(-6), issues, sug }; }
 
   /* 비상장 · 부동산: 조사 보고만 (투자는 직접) */
   MM.foPrivScan = function (G) { const F = st(G), m = F.mgr, P = G.P; if (!m) return []; const R = MM.rng(h32(G.M.seed, 'fopv', G.M.day >> 5)), noise = (1 - m.sk / 100) * 0.5; return (P.priv.deals || []).filter(d => d.exp > G.M.day).map(d => ({ d, est: clamp(d.q + noise * (2 * R.u() - 1), 0, 1) })).sort((a, b) => b.est - a.est); };

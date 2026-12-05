@@ -1,61 +1,179 @@
-/* MARKET MASTERS — 화면 Q: TAX & SECURITY (세금 · 위험 관리)
-   개인 세제(js/ptax.js)와 위험 · 사건(js/threat.js)의 기본 화면. 숫자는 모두 엔진 값(MM.taxView · MM.riskView)이고 여기서 계산하지 않는다.
-   세무 고문 · 경호 인력처럼 사람이 대신 해 주는 기능은 INNER CIRCLE 화면이 같은 엔진 함수로 만든다 — 이 화면은 직접 보고 직접 누르는 최소 기능이다. */
+/* MARKET MASTERS — LIVE MESSENGER (NPC EXPERIENCE 2.0의 화면 쪽)
+   어느 화면에서든: 오른쪽 아래 메시지 단추(읽지 않음 표시) · 새 연락 미리보기 · 작은 대화창(모바일은 아래에서 올라오는 판)에서 바로 답장.
+   시간 진행을 멈추지 않는다. MESSAGES 메뉴는 전체 기록을 보는 곳으로 남는다.
+   「무슨 일?」: NPC 한마디가 어떤 사건에 대한 말인지, 그 사건이 쉬운 말로 무슨 뜻인지 함께 보여 준다 (창립자 피드백 2026-12-05). */
 (function () {
-  const MM = window.MM, UI = MM.UI, S = UI.S, esc = UI.esc, ic = UI.ic, stat = UI.stat, KO = 'ko-KR';
-  const pr = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return a < 5e3 ? '0' : a >= 1e12 ? s + +(a / 1e12).toFixed(2) + '조' : a >= 1e8 ? s + (+(a / 1e8).toFixed(a >= 1e10 ? 0 : 1)).toLocaleString(KO) + '억' : s + Math.round(a / 1e4).toLocaleString(KO) + '만'; };
-  const done = r => { if (r && r.ok === false) { UI.toast(r.msg, 'bad'); return false; } if (r && r.msg) UI.toast(r.msg, 'ok'); UI.save(); UI.render(); return true; };
-  const V = () => S.v.tx || (S.v.tx = { tab: 'tax' }), pc = v => (v * 100).toFixed(1) + '%', day = d => MM.dateOf(d);
-  const pn = (title, body, cls, right) => `<section class="pn ${cls || 'c12'}"><div class="pn-h"><h3>${title}</h3>${right ? `<div class="r">${right}</div>` : ''}</div><div class="pn-b">${body}</div></section>`;
-  const tb = (head, rows, foot) => `<div class="scroll"><table class="tb" style="width:100%"><thead><tr>${head.map(h => `<th${h[1] ? ' class="n"' : ''}>${h[0]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ''}</table></div>`;
-  const won = v => `<span class="num">${pr(v)}원</span>`, sg = v => `<span class="num ${v < 0 ? 'dn' : ''}">${pr(v)}원</span>`;
+  const MM = window.MM, UI = MM.UI, S = UI.S, esc = UI.esc;
+  const V = () => S.v.mg || (S.v.mg = { open: false, tab: 'chat', iid: null, who: null, hist: null });
 
-  /* ═════════ 세금 ═════════ */
-  const STG = { harvest: ['손실 실현', x => `평가손이 난 종목을 팔면 올해 양도차익과 상계됩니다 — 평가손 합계 ${pr(x.amt)}원${x.list.length ? ` (${x.list.slice(0, 3).map(l => esc(l.ko)).join(' · ')})` : ''}`], capRoom: ['남은 양도 공제', x => `올해 ${pr(x.amt)}원까지는 차익을 실현해도 세금이 없습니다 (정산까지 ${x.left}거래일)`], donate: ['기부금 공제', x => `${pr(x.amt)}원까지 기부하면 종합소득에서 공제됩니다 (한계세율 ${pc(x.rate)})`], incorp: ['법인 전환 검토', x => `개인 사업 이익이 연 ${pr(x.amt)}원 수준입니다. 법인에 남기면 법인세 22%만 내고(${pr(x.defer)}원 뒤로 미룸), 전부 배당하면 ${x.save > 0 ? pr(x.save) + '원 덜 냅니다' : '개인 사업보다 유리하지 않습니다'}`], cfExpire: ['이월결손금 소멸 예정', x => `${x.basket === 'cap' ? '양도' : '종합소득'} 손실 ${pr(x.amt)}원이 올해가 지나면 사라집니다`], home: ['살고 있는 집', x => `지금 사는 집의 평가차익 ${pr(x.amt)}원은 팔아도 세금이 없습니다`] };
-  const CAL = { due: '납부 기한', late: '밀린 세금', month: '월간 예상 세액 갱신', settle: '연간 정산', cfExpire: '이월결손금 소멸' };
-  function taxOff(v) { return `<div class="grid">${pn('PERSONAL TAX', `<div class="gx-hero"><em>PERSONAL TAX</em><h2>개인 세제</h2><p>이 게임은 개인 세제가 생기기 전에 시작했습니다. 지금은 <b>세금이 적용되지 않습니다</b> — 원하면 오늘부터 적용할 수 있습니다.</p></div>
-    <div class="edu" style="margin:12px 0"><b>적용하면</b> 오늘 이후에 실현한 소득만 과세합니다. 지나간 거래에는 세금을 매기지 않고, 오늘까지 쌓인 평가이익은 「면제 한도」로 기록해 나중에 팔아도 그만큼은 세금이 없습니다. 적용한 뒤에도 다시 끌 수 있습니다.</div>
-    <div class="btns"><button class="btn pri" data-act="txOpt" data-v="1">${ic('landmark')} 오늘부터 개인 세제 적용</button></div>${rules(null)}`)}</div>`; }
-  function rules(v) { const X = MM.PTAX, c = v ? v.cpi : 1, k = v ? v.k : 1, br = (t, f) => t.map((b, i) => `${i ? '' : ''}${b[0] === Infinity ? '그 위' : pr(b[0] * c) + '원까지'} ${pc(b[1] * k)}`).join(' · ');
-    return `<div class="edu" style="margin-top:10px"><b>세제 요약</b> 미실현 평가이익에는 세금이 없습니다. <b>종합소득</b>(근로 · 개인 사업 · 임대 · 기타)은 한 해 ${pr(X.base * c)}원을 공제한 뒤 ${br(X.comp)}. <b>양도소득</b>(금융투자 · 지분 · 부동산 차익)은 손실과 상계하고 한 해 ${pr(X.capBase * c)}원을 공제한 뒤 ${br(X.cap)}. <b>배당 · 이자</b>는 받을 때 15.4%를 떼는 것으로 끝납니다. 회사가 번 돈은 회사가 법인세(22%)를 내고, 내게 넘어올 때(배당 · 지분 매각)만 개인세가 붙습니다. 손실은 5년 동안 이월됩니다. 금액 기준은 물가에 따라 오릅니다${k !== 1 ? ` · 이 난이도의 세율 배수 ${k}` : ''}.</div>`; }
-  function tax() { const G = S.G, v = MM.taxView(G); if (!v.has || !v.on) return taxOff(v) + (v.has && v.unpaid > 0 ? billsPn(v) : '');
-    const e = v.est, Y = v.y, f = MM.taxForecast(G), fd = MM.taxFunding(G), cal = MM.taxCalendar(G).slice(0, 6), stg = MM.taxStrategies(G), row = (a, b, sub) => `<tr><td>${a}${sub ? ` <small class="t3">${sub}</small>` : ''}</td><td class="n">${b}</td></tr>`;
-    const head = `<section class="pn c12"><div class="stats six">${stat('과세연도', `${v.year}년차`, `정산까지 ${v.left}거래일`)}${stat('올해 예상 세액', pr(Math.max(0, e.due)) + '원', `연말까지 같은 속도면 ${pr(Math.max(0, f.yearEnd.due))}원`)}${stat('고지된 세금', `<span class="${v.late ? 'warn' : ''}">${pr(v.unpaid)}원</span>`, v.late ? '기한을 넘겼습니다' : v.unpaid > 0 ? '납부 대기' : '없음')}${stat('낸 세금 누계', pr(v.paid - v.back) + '원', v.pen > 0 ? `가산금 ${pr(v.pen)}원 포함` : '')}${stat('면제 한도', pr(v.gf) + '원', '세제 적용 전의 평가이익')}${stat('이월결손금', pr(v.cf.comp + v.cf.cap) + '원', `종합 ${pr(v.cf.comp)} · 양도 ${pr(v.cf.cap)}`)}</div></section>`;
-    const comp = tb([['종합소득 (올해 누계)'], ['금액', 1]], [row('근로소득', sg(Y.wage), '경영 계약 보수'), row('사업소득', sg(Y.biz), '개인 점포 · 운용 보수'), row('임대소득', sg(Y.rent), '투자 부동산 순수입'), row('기타소득', sg(Y.other), '소장품 양도차익 중 1억 초과분'), row('이월결손금 사용', sg(-e.comp.cf)), row('기본공제', sg(-e.comp.base)), row('기부금 공제', sg(-e.comp.don), Y.don ? `기부 ${pr(Y.don)}원` : '')], `<tr><td>과세표준 ${won(e.comp.taxable)}</td><td class="n">세액 ${won(e.comp.tax)}</td></tr>`);
-    const cap = tb([['양도소득 (올해 누계)'], ['금액', 1]], [row('금융투자 차익', sg(Y.fin), '매도 손익 − 거래세 − 수수료'), row('지분 · 사업 양도차익', sg(Y.eq), v.defer > 0 ? `증권계좌로 옮긴 창업자 주식의 미뤄 둔 차익 ${pr(v.defer)}원` : '회사 · 점포 · 비상장'), row('부동산 양도차익', sg(Y.re)), row('면제 한도 사용', sg(-e.cap.gf)), row('이월결손금 사용', sg(-e.cap.cf)), row('기본공제', sg(-e.cap.base))], `<tr><td>과세표준 ${won(e.cap.taxable)}</td><td class="n">세액 ${won(e.cap.tax)}</td></tr>`);
-    const fin = `<div class="kv"><span>배당 · 이자 (원천징수로 종결)</span><span>${pr(Y.fg)}원 · 뗀 세금 ${pr(Y.fw)}원</span></div>${Y.fu ? `<div class="kv"><span>원천징수 없이 받은 배당</span><span>${pr(Y.fu)}원 → 정산 때 ${pr(e.fin.tax)}원</span></div>` : ''}${Y.wh ? `<div class="kv"><span>이미 낸 세금 (보수 원천징수)</span><span>${pr(Y.wh)}원</span></div>` : ''}${Y.ex ? `<div class="kv"><span>비과세로 처리한 차익</span><span>${pr(Y.ex)}원</span></div>` : ''}<div class="kv"><span><b>올해 세액 합계</b></span><span><b>${pr(e.total)}원</b></span></div>`;
-    const fund = `<div class="kv"><span>낼 돈 (고지 + 올해 예상)</span><span>${pr(fd.need)}원</span></div><div class="kv"><span>주문 가능 현금</span><span>${pr(fd.cash)}원</span></div><div class="kv"><span>바로 팔 수 있는 상장 자산</span><span>${pr(fd.liquid)}원</span></div><div class="kv"><span>모자라는 돈</span><span class="${fd.gapAll > 0 ? 'warn' : 'em'}">${fd.gapAll > 0 ? pr(fd.gapAll) + '원' : '없음'}</span></div>`;
-    const calH = cal.length ? cal.map(c => `<div class="kv"><span>${day(c.d)} <small class="t3">${c.in}거래일 뒤</small></span><span>${CAL[c.kind]}${c.plan ? ' (예정)' : ''}${c.amt ? ' · ' + pr(c.amt) + '원' : ''}</span></div>`).join('') : '<div class="empty">일정이 없습니다</div>';
-    const stH = stg.length ? stg.map(x => `<div class="of-n" style="margin-bottom:10px"><b>${STG[x.k][0]}</b>${x.save > 0 ? ` <span class="chip gold">약 ${pr(x.save)}원 절감</span>` : ''}<br>${STG[x.k][1](x)}<br><small class="t3">유의: ${esc(x.risk)}</small></div>`).join('') : '<div class="empty">지금 쓸 수 있는 공제 · 절세 방법이 없습니다</div>';
-    const hist = v.hist.length ? tb([['연차'], ['종합소득', 1], ['양도소득', 1], ['배당 · 이자', 1], ['세액', 1], ['원천징수 포함 실효세율', 1]], v.hist.slice().reverse().map(h => { const r = MM.taxReport(G, h.y); return `<tr><td>${h.y}년차 <small class="t3">${day(h.d)}</small></td><td class="n">${sg(h.r.comp.inc)}</td><td class="n">${sg(h.r.cap.inc)}</td><td class="n">${won(h.Y.fg)}</td><td class="n">${won(h.r.total)}</td><td class="n num">${pc(r.rate)}</td></tr>`; })) : '<div class="empty">아직 정산한 해가 없습니다</div>';
-    return `<div class="grid">${head}${v.unpaid > 0 ? billsPn(v) : ''}${pn('종합소득', comp, 'c6')}${pn('양도소득', cap, 'c6')}${pn('올해 세액', fin, 'c4')}${pn('납부 자금', fund, 'c4')}${pn('세금 일정', calH, 'c4')}${pn('공제 · 절세 검토', stH, 'c12')}${pn('지난 정산', hist, 'c12')}
-      ${pn('세제', rules(v) + `<div class="btns" style="margin-top:10px"><button class="btn sm" data-act="txAuto" data-v="${v.auto ? 0 : 1}">자동 납부 ${v.auto ? '끄기' : '켜기'}</button>${v.canOff ? `<button class="btn sm ghost" data-act="txOpt" data-v="0">개인 세제 끄기</button>` : ''}</div>`, 'c12')}</div>`; }
-  function billsPn(v) { return pn('고지서', tb([['연차'], ['세액', 1], ['가산금', 1], ['낸 돈', 1], ['남은 돈', 1], ['기한', 1]], v.bills.filter(b => b.owed > 0).map(b => `<tr><td>${b.y}년차</td><td class="n">${won(b.amt)}</td><td class="n">${b.pen ? `<span class="warn num">${pr(b.pen)}원</span>` : '—'}</td><td class="n">${won(b.paid)}</td><td class="n"><b>${won(b.owed)}</b></td><td class="n">${b.late ? '<span class="warn">기한 지남</span>' : `${day(b.due)} <small class="t3">${b.in}거래일</small>`}</td></tr>`)) + `<div class="btns" style="margin-top:8px"><button class="btn pri" data-act="txPay">${ic('banknote')} ${pr(v.unpaid)}원 납부</button><span class="t3" style="font-size:11px;margin-left:8px">주문 가능 현금 ${pr(MM.availCash(S.P, S.M))}원${v.auto ? ' · 자동 납부 켜짐 (현금이 충분해지면 바로 냅니다)' : ''}</span></div>`, 'c12'); }
+  /* ═════════ 1. 무슨 일? — 사건을 쉬운 말로 ═════════ 화면 도움말이다. NPC 대사(원고)는 고치지 않는다 */
+  const pctIn = s => { const m = /(-?\d+(?:\.\d+)?)%/.exec(s || ''); return m ? m[1] + '%' : null; };
+  const EXPLAIN = {
+    'trade.slippage': l => `한 번에 아주 많이 사서, 주문이 체결되는 동안 가격이 ${pctIn(l) || '크게'} 올라갔다는 뜻입니다. 뒤로 갈수록 더 비싸게 샀으니 평균 매수 단가가 그만큼 비싸졌어요. 여러 날로 나눠 사면 줄어듭니다.`,
+    'market.liquidity_shock': l => `한 번에 아주 많이 팔아서, 주문이 체결되는 동안 가격이 ${pctIn(l) || '크게'} 내려갔다는 뜻입니다. 뒤로 갈수록 더 싸게 팔렸으니 손에 쥔 돈이 그만큼 줄었어요. 나눠서 팔면 줄어듭니다.`,
+    'macro.rate_change': l => /→/.test(l || '') && (() => { const m = /([\d.]+)%\s*→\s*([\d.]+)%/.exec(l); return m && +m[2] < +m[1]; })()
+      ? '중앙은행이 정하는 기본 이자율(기준금리)이 내렸습니다. 돈 빌리기가 싸지면 주식·부동산으로 돈이 몰리기 쉽고, 예금·채권 이자는 줄어요. 환율과 원자재 값도 같이 흔들립니다.'
+      : '중앙은행이 정하는 기본 이자율(기준금리)이 올랐습니다. 돈 빌리기가 비싸지면 주식·부동산 가격에 부담이 되고, 예금·채권 이자는 늘어요. 환율과 원자재 값도 같이 흔들립니다.',
+    'market.crash': () => '시장 전체(종합지수)가 짧은 기간에 크게 떨어졌습니다. 내 종목이 멀쩡해도 같이 끌려 내려가기 쉬운 날이에요.',
+    'market.rally': () => '시장 전체(종합지수)가 한 달 사이에 크게 올랐습니다. 이런 때는 비싸게 사는 실수도 늘어요.',
+    'trade.loss': () => '주식을 팔아서 손실이 확정됐다는 뜻입니다. 들고 있을 때의 평가 손실과 달리 이제 되돌릴 수 없어요.',
+    'trade.profit': () => '주식을 팔아서 이익이 확정됐다는 뜻입니다.',
+    'information.due_diligence': () => '새 소문(제보)이 들어왔습니다. 공시로 확인되기 전 정보라 맞을 수도, 틀릴 수도 있어요. 소문만 믿고 사는 게 가장 흔한 실수입니다.',
+    'wealth.milestone': () => '순자산이 새 구간에 올라섰거나, 라이벌과 순위가 바뀌었습니다.',
+    'trade.concentration': () => '내 투자 계좌의 대부분(70% 이상)이 한 종목에 들어 있습니다. 그 종목 하나가 흔들리면 계좌 전체가 같이 흔들려요.',
+    'trade.cash_drag': () => '계좌의 절반 넘게가 반년 넘도록 현금으로 놀고 있습니다. 시장이 올라도 현금은 그대로라 수익이 뒤처져요.',
+    'business.exit': () => '회사 지분을 크게 팔아 정리(엑시트)했습니다.',
+    'exit.block_bid': () => '큰 지분을 시장이 아니라 기관에 한 덩어리로 넘겼습니다(블록딜). 한꺼번에 사 주는 대신 보통 시세보다 조금 싸게 팝니다.',
+    'exit.control_loss': () => '회사를 지배할 만큼의 지분을 팔아서 경영권이 다른 쪽으로 넘어갔습니다.',
+    'exit.buyer_capacity': () => '사려는 쪽이 돈이 모자라 팔려던 지분의 일부만 팔렸습니다.',
+    'property.tenant_exit': () => '건물을 통째로 쓰던 세입자가 나갔습니다. 새 세입자가 올 때까지 월세가 들어오지 않아요.',
+    'property.vacancy_cluster': () => '갖고 있는 임대 부동산 중 비어 있는 곳이 많습니다(공실률 20% 이상). 비어 있어도 관리비·이자는 나갑니다.',
+    'property.leverage_stress': () => '부동산에서 들어오는 월세보다 대출 이자·관리비가 더 많이 나가 매달 적자가 나고 있습니다.',
+    'office.approval_pending': () => '비서실이 일을 진행하려면 회장님 결재가 필요합니다. 비서실 화면의 결재함에서 승인하거나 반려할 수 있어요.',
+    'office.task_completed': () => '비서실에 맡긴 일이 끝났습니다.', 'office.task_failed': () => '비서실에 맡긴 일이 실패했습니다. 이유는 비서실 화면의 업무 기록에 있습니다.',
+    'office.queue_overflow': () => '한 직원에게 맡긴 일이 그 사람이 한 번에 처리할 수 있는 양보다 많습니다. 일이 늦어집니다.'
+  };
+  const EV_TRIG = { 'MM-KO-E041': 'trade.slippage', 'MM-KO-E051': 'market.liquidity_shock', 'MM-KO-E075': 'property.tenant_exit' };
+  UI.ciWhatEv = p => UI.ciWhat({ trig: EV_TRIG[p.id], lab: p.lab });
+  /* 대사 한 줄 앞에 붙는 「무슨 일?」 상자 — 근거 표시(lab)를 읽을 수 있는 크기로, 쉬운 설명과 함께 */
+  UI.ciWhat = function (i) {
+    if (!i || (!i.lab && !EXPLAIN[i.trig])) return '';
+    const f = EXPLAIN[i.trig], plain = f ? f(i.lab || '') : '';
+    return `<div class="mg-what"><div class="mg-what-h"><span>무슨 일?</span><b>${esc(i.lab || '')}</b></div>${plain ? `<div class="mg-what-p">${esc(plain)}</div>` : ''}</div>`;
+  };
 
-  /* ═════════ 위험 · 사건 ═════════ */
-  const GR = ['해당 없음', '낮음', '보통', '높음', '심각'], RES = { averted: '무산', resolved: '해결', rejected: '거절', expired: '답하지 않음', paid: '회수' };
-  const tgt = w => (w.k === 'scam' ? `${esc(w.tg.name)} — ${pr(w.tg.ask)}원, 약속 ${w.tg.mult}배${w.tg.known ? (w.tg.known === 'fraud' ? ' · <b class="warn">검증: 사기</b>' : ' · <b class="em">검증: 실체 있음(수익은 과장)</b>') : ''}` : w.tg && w.tg.name ? esc(w.tg.name) : '');
-  const opts = w => MM.riskOptions(S.G, w.id).map(o => `<button class="btn sm ${o.k === 'harden' || o.k === 'verify' ? 'pri' : ''}" data-act="rkDo" data-id="${w.id}" data-a="${o.k}" title="${esc(o.d)}">${esc(o.ko)}${o.cost ? ` · ${pr(o.cost)}원` : ''}</button>`).join('');
-  function riskOff() { return `<div class="grid">${pn('SECURITY', `<div class="gx-hero"><em>THREAT & INCIDENT</em><h2>개인 위험 · 사건</h2><p>이 게임은 위험 시스템이 생기기 전에 시작했습니다. 지금은 <b>사건이 일어나지 않습니다</b> — 원하면 켤 수 있습니다.</p></div>
-    <div class="edu" style="margin:12px 0"><b>켜면</b> 내 자산 · 집 · 회사 · 직원 상태에 따라 도난 · 사기 제안 · 분쟁 같은 사건이 생길 수 있습니다. 모든 사건은 <b>징후가 먼저</b> 나타나고, 그 기간에 대비하면 막을 수 있습니다. 순자산 5억 원 아래에서는 일어나지 않습니다. 켠 뒤에도 다시 끌 수 있습니다.</div>
-    <div class="btns"><button class="btn pri" data-act="rkOpt" data-v="1">${ic('shield')} 위험 · 사건 켜기</button></div>`)}</div>`; }
-  function risk() { const G = S.G, v = MM.riskView(G); if (!v.has || !v.on) return riskOff();
-    const head = `<section class="pn c12"><div class="stats six">${stat('개인 위험 수준', `<span class="${v.level.grade >= 3 ? 'warn' : ''}">${GR[v.level.grade]}</span>`, `1년 안에 사건이 날 가능성 ${pc(v.level.p12)}`)}${stat('자산 보안 수준', v.assetSec + ' / 100', '도난 · 침입 · 시설 사고 예방')}${stat('시설 보안 요구도', `${v.facNeed.need}단계`, `지금 ${v.facNeed.have}단계${v.facNeed.have < v.facNeed.need ? ' — 부족' : ''}`)}${stat('평판', v.rep + ' / 100', v.leak ? `개인정보 유출 영향 ${v.leak}거래일 남음` : '')}${stat('월 예방 비용', pr(v.cost.month) + '원', `연 ${pr(v.cost.year)}원`)}${stat('누적 피해 · 회수', `${pr((v.tot.loss || 0) + (v.tot.coLoss || 0))}원`, `회수 · 보상 ${pr((v.tot.rec || 0) + (v.tot.ins || 0) + (v.tot.coRec || 0))}원`)}</div></section>`;
-    const card = (w, cls) => `<div class="of-n ${cls}" style="margin-bottom:12px"><b>${esc(w.ko)}</b> ${tgt(w) ? `<span class="t3">· ${tgt(w)}</span>` : ''}<br>${w.st === 'sign' && w.k !== 'scam' ? `${esc(w.sign)}<br><small class="t3">원인: ${w.why.map(x => `${esc(x[0])} ${esc(String(x[1]))}`).join(' · ') || '—'} · ${w.in}거래일 뒤에 판가름${w.hard ? ' · 선제 대응함' : ''}</small>` : w.st === 'sign' ? `<small class="t3">${w.inv ? `돈을 넣었습니다 — 결과를 기다리는 중` : `${w.in}거래일 안에 답하지 않으면 사라집니다`}</small>` : `${w.loss ? `피해 ${pr(w.loss)}원` : ''}${w.ins ? ` · 보험 보상 ${pr(w.ins)}원` : ''}${w.claim ? `요구액 ${pr(w.claim)}원` : ''}<br><small class="t3">${w.resp ? `대응 중 — 결과까지 ${Math.max(0, w.in)}거래일` : `대응 기한 ${w.in}거래일`}</small>`}<div class="btns" style="margin-top:6px">${opts(w)}</div></div>`;
-    const warn = v.warn.length ? v.warn.map(w => card(w, 'warn')).join('') : '<div class="empty">지금 나타난 징후가 없습니다</div>', open = v.open.length ? v.open.map(w => card(w, 'warn')).join('') : '<div class="empty">진행 중인 사건이 없습니다</div>';
-    const hz = tb([['사건'], ['노출도', 1], ['원인'], ['예방 효과', 1], ['한 달 가능성', 1]], v.hazards.map(h => `<tr><td>${esc(h.ko)}</td><td class="n num">${Math.round(h.x * 100)}</td><td class="t3" style="white-space:normal">${h.why.map(x => `${esc(x[0])} ${esc(String(x[1]))}`).join(' · ') || '—'}</td><td class="n num">${Math.round(h.pv * 100)}%</td><td class="n num">${h.busy ? '<span class="t3">진행 · 휴지</span>' : pc(h.p)}</td></tr>`));
-    const prot = tb([['예방 수단'], ['단계'], ['지금 월 비용', 1], ['한 단계 올리면', 1]], v.prot.map(p => `<tr><td style="white-space:normal"><b>${esc(p.ko)}</b> <small class="t3">${esc(p.d)}</small></td><td><div class="seg">${[0, 1, 2, 3].map(l => `<button class="${p.lv === l ? 'on' : ''}" data-act="rkProt" data-k="${p.k}" data-v="${l}">${l}</button>`).join('')}</div></td><td class="n">${won(p.cost)}</td><td class="n">${p.up != null ? won(p.up) : '—'}</td></tr>`)) + `<div class="btns" style="margin-top:8px"><button class="btn sm" data-act="rkCheck">${ic('search')} 보안 점검 · ${pr(v.cost.check)}원</button><span class="t3" style="font-size:11px;margin-left:8px;white-space:normal">${v.check ? `점검 효과 ${v.check}거래일 남음` : '1년 동안 예방 효과가 조금 오릅니다'} · 경호 인력과 경호 시설은 PRIVATE OFFICE에서 준비 중입니다</span></div>`;
-    const done_ = v.done.length ? tb([['끝난 사건'], ['결과'], ['피해', 1], ['회수 · 보상', 1], ['대응 비용', 1]], v.done.map(w => `<tr><td>${esc(w.ko)} <small class="t3">${day(w.end)}</small></td><td>${RES[w.res] || ''}</td><td class="n">${w.loss || w.paid ? won(w.loss + w.paid) : '—'}</td><td class="n">${w.rec || w.ins ? won(w.rec + w.ins) : '—'}</td><td class="n">${w.cost ? won(w.cost) : '—'}</td></tr>`)) : '<div class="empty">아직 끝난 사건이 없습니다</div>';
-    return `<div class="grid">${head}${pn('징후 · 제안', warn, 'c6')}${pn('진행 중인 사건', open, 'c6')}${pn('사건별 가능성', hz, 'c12')}${pn('예방 수단', prot, 'c12')}${pn('기록', done_, 'c12')}
-      ${pn('안내', `<div class="edu"><b>사건은 이유 없이 일어나지 않습니다</b> 노출도는 내 자산 · 집 · 회사 · 직원 · 평판 같은 실제 상태에서 계산합니다. 징후가 나타난 뒤 기한까지 예방 수단을 올리거나 선제 대응을 하면 막을 가능성이 커집니다. 순자산 5억 원 아래에서는 사건이 없습니다.</div>${v.canOff ? `<div class="btns" style="margin-top:10px"><button class="btn sm ghost" data-act="rkOpt" data-v="0">위험 · 사건 끄기</button></div>` : ''}`, 'c12')}</div>`; }
+  /* ═════════ 2. 모양 ═════════ */
+  const css = `
+.mg-fab{position:fixed;right:16px;bottom:44px;z-index:74;width:52px;height:52px;border-radius:50%;border:1px solid var(--acc);background:var(--p2,#151c2b);color:var(--t1,#e8ecf4);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.mg-fab svg{width:22px;height:22px}.mg-fab .mg-n{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--gold,#f2b84b);color:#111;font:700 11.5px/20px var(--fm,monospace);text-align:center}
+body.has-mg #toasts{right:80px}
+.mg-peek{position:fixed;right:16px;bottom:106px;z-index:74;width:330px;max-width:calc(100vw - 32px);background:var(--p2,#151c2b);border:1px solid var(--acc);border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.6);padding:12px 13px;display:flex;flex-direction:column;gap:7px;animation:mgIn .22s ease-out}
+@keyframes mgIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.mg-peek-h{display:flex;gap:8px;align-items:baseline}.mg-peek-h b{font-size:15px}.mg-peek-h small{color:var(--t3);font-size:12px}.mg-peek-t{font-size:15px;line-height:1.5}
+.mg-peek-a{display:flex;gap:6px}.mg-peek-a .btn{flex:1}
+.mg-pn{position:fixed;right:16px;bottom:106px;z-index:75;width:400px;height:min(640px,calc(100vh - 140px));background:var(--p1,#0f1420);border:1px solid var(--line2,#2a3346);border-radius:8px;box-shadow:0 18px 48px rgba(0,0,0,.7);display:flex;flex-direction:column;overflow:hidden}
+.mg-top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}.mg-top b{font-size:15px;flex:1}
+.mg-tabs{display:flex;border-bottom:1px solid var(--line)}.mg-tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--t2);padding:9px 4px;font-size:13.5px;cursor:pointer}.mg-tabs button.on{color:var(--t1);border-bottom-color:var(--acc)}
+.mg-body{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.mg-row{display:flex;flex-direction:column;gap:3px;padding:10px;border:1px solid var(--line);border-radius:6px;background:none;color:inherit;text-align:left;cursor:pointer;width:100%}
+.mg-row.new{border-color:var(--gold,#f2b84b)}.mg-row-h{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}.mg-row-h b{font-size:14.5px}.mg-row-h small{color:var(--t3);font-size:12px}.mg-row-t{font-size:14px;color:var(--t2);line-height:1.45}
+.mg-chat{display:flex;flex-direction:column;gap:6px}.mg-b{max-width:86%;padding:8px 11px;border-radius:12px;font-size:15px;line-height:1.5;word-break:keep-all}
+.mg-b.npc{align-self:flex-start;background:var(--p3,#1d2536);border-top-left-radius:3px}.mg-b.me{align-self:flex-end;background:rgba(106,140,255,.22);border:1px solid rgba(106,140,255,.45);border-top-right-radius:3px}
+.mg-b.sys{align-self:center;background:none;color:var(--t3);font-size:12.5px;padding:2px}.mg-nm{font-size:12px;color:var(--t3);margin:4px 0 -2px 3px}
+.mg-opts{border-top:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--p2,#151c2b)}
+.mg-opts .btn{text-align:left;justify-content:flex-start;white-space:normal;line-height:1.4;padding:9px 11px;font-size:14px}.mg-opts .mg-later{opacity:.75;font-size:12.5px}
+.mg-lv{display:flex;flex-wrap:wrap;gap:4px}.mg-lv button{background:none;border:1px solid var(--line);color:var(--t2);border-radius:12px;padding:3px 9px;font-size:12px;cursor:pointer}.mg-lv button.on{border-color:var(--acc);color:var(--t1)}
+.mg-rel{display:grid;grid-template-columns:52px 1fr 30px;gap:3px 8px;align-items:center;font-size:12px}.mg-bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.mg-bar i{display:block;height:100%;background:var(--acc)}.mg-bar.neg i{background:var(--dn,#e5605f)}
+.mg-what{border:1px solid var(--line2,#2a3346);background:rgba(106,140,255,.06);border-radius:5px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.mg-what-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.mg-what-h span{font-size:11.5px;color:var(--acc);font-weight:700}.mg-what-h b{font-size:14px;font-weight:600}.mg-what-p{font-size:13.5px;line-height:1.55;color:var(--t2)}
+.mg-tmp{font-size:11px;color:var(--t3)}
+@media(max-width:760px){.mg-fab{right:12px;bottom:72px}.mg-pn{left:0;right:0;bottom:0;width:auto;height:82vh;border-radius:12px 12px 0 0}.mg-peek{left:12px;right:12px;width:auto;bottom:132px}}`;
+  if (!document.getElementById('mg-css')) { const e = document.createElement('style'); e.id = 'mg-css'; e.textContent = css; document.head.appendChild(e); }
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
 
-  UI.views.tax = { render() { const v = V(), G = S.G, t = MM.taxView(G), r = MM.riskView(G), n = (r.has && r.on ? r.warn.length + r.open.filter(w => !w.resp).length : 0);
-    return `<div class="seg" style="margin-bottom:8px">${[['tax', '세금' + (t.has && t.unpaid > 0 ? ' · 고지 있음' : '')], ['risk', '위험 · 보안' + (n ? ` · ${n}건` : '')]].map(([k, ko]) => `<button class="${v.tab === k ? 'on' : ''}" data-act="set" data-k="tx.tab" data-v="${k}">${ko}</button>`).join('')}</div>${v.tab === 'risk' ? risk() : tax()}`; } };
+  /* ═════════ 3. 상태 읽기 ═════════ */
+  const D = () => MM.ciState(S.P), X = () => MM.cxState(S.P);
+  const live = () => S.G && S.view !== 'start';
+  /* 메신저가 「읽음」으로 친 한마디 위치 — 저장에 남긴다 */
+  const lineItems = () => D().inbox.filter(i => i.kind === 'line' || i.kind === 'arc');
+  const newLines = () => { const r = X().lineRd || 0; return lineItems().filter(i => i.n > r); };
+  const badge = () => MM.cxUnseen(S.G) + newLines().length + MM.ciPending(S.G).length;
+  const lastNpc = c => { for (let k = c.log.length - 1; k >= 0; k--) if (!c.log[k].me && !c.log[k].sys) return c.log[k]; return c.log[c.log.length - 1] || { t: '' }; };
+  const roleOf = w => (w && w.role && MM.OF_TXT && MM.OF_TXT.roles[w.role] ? MM.OF_TXT.roles[w.role].ko : w && w.src === 'rival' ? '라이벌' : w && w.src === 'group' ? '단체 대화' : '');
+
+  /* ═════════ 4. 그리기 ═════════ */
+  function chatHtml(c, ro) {
+    const opts = ro ? [] : MM.cxOptions(S.G, c.iid); let prev = null;
+    const body = c.log.map(l => { if (l.sys) { prev = null; return `<div class="mg-b sys">${esc(l.t)}</div>`; } if (l.me) { prev = 'me'; return `<div class="mg-b me">${esc(l.t)}</div>`; }
+      const nm = prev !== l.who ? `<div class="mg-nm">${esc(l.nm)}</div>` : ''; prev = l.who; return `${nm}<div class="mg-b npc">${esc(l.t)}</div>`; }).join('');
+    const tmp = (MM.cxDefs().by[c.id] || {}).src === 'temp' ? '<div class="mg-tmp">임시 대사(공식 원고 교체 예정)</div>' : '';
+    const foot = !ro && c.st === 'wait' && opts.length ? `<div class="mg-opts">${opts.map(o => `<button class="btn" data-act="mgReply" data-iid="${c.iid}" data-i="${o.i}">${esc(o.t)}${o.act === 'duel' ? ' <small class="gold">· 분기 승부 신청</small>' : ''}</button>`).join('')}<button class="btn mg-later" data-act="mgLater" data-iid="${c.iid}">나중에 답장</button></div>` : '';
+    return { body: `<div class="mg-chat">${body}</div>${tmp}`, foot };
+  }
+  function listHtml() {
+    const cv = MM.cxOpenList(S.G), nl = newLines().slice(-8).reverse();
+    const rows = cv.map(c => `<button class="mg-row${c.seen ? '' : ' new'}" data-act="mgConv" data-iid="${c.iid}"><span class="mg-row-h"><b>${esc(c.name)}</b><small>${esc((MM.cxDefs().by[c.id] || {}).title || '')}</small>${c.seen ? '' : '<span class="chip gold">새 연락</span>'}${c.imp >= 2 ? '<span class="chip">중요</span>' : ''}</span><span class="mg-row-t">${esc(lastNpc(c).t)}</span></button>`).join('');
+    const lines = nl.map(i => `<div class="mg-row" style="cursor:default"><span class="mg-row-h"><b>${esc(i.who ? i.who.name : '')}</b><small>${esc(roleOf(i.who))} · ${MM.dateOf(i.d)}</small></span>${UI.ciWhat(i)}<span class="mg-row-t" style="color:var(--t1);font-size:15px">${esc(i.text)}</span></div>`).join('');
+    const ev = MM.ciPending(S.G).map(p => `<div class="mg-row new" style="cursor:default"><span class="mg-row-h"><span class="chip gold">사건</span><b>${esc(p.E.title)}</b></span>${UI.ciWhatEv(p)}<div class="mg-chat">${p.E.intro.map(l => `<div class="mg-nm">${esc(p.map[l.spk] ? p.map[l.spk].name : l.spk)}</div><div class="mg-b npc">${esc(l.text)}</div>`).join('')}</div><div style="display:flex;flex-direction:column;gap:5px">${p.E.choices.map(c => `<button class="btn" style="text-align:left;justify-content:flex-start;white-space:normal" data-act="mgAns" data-iid="${p.iid}" data-n="${c.n}">${esc(c.choice)}</button>`).join('')}</div></div>`).join('');
+    return ev + (rows ? `<div class="t3" style="font-size:12px">답장을 기다리는 대화</div>${rows}` : ev ? '' : '<div class="t3" style="font-size:13px;padding:4px">지금 답장을 기다리는 대화가 없습니다.</div>')
+      + (lines ? `<div class="t3" style="font-size:12px;margin-top:6px">새로 온 한마디</div>${lines}<button class="btn sm" data-act="mgLinesRead">한마디 모두 읽음</button>` : '');
+  }
+  function peopleHtml() {
+    const v = V(), ppl = MM.cxPeople(S.G);
+    if (!ppl.length) return '<div class="t3">아직 연락하는 사람이 없습니다.</div>';
+    return ppl.map(p => {
+      const r = p.rel, bars = Object.keys(MM.CX_DIMS).map(k => { const val = r[k] || 0; return `<span class="t3">${MM.CX_DIMS[k]}</span><span class="mg-bar${val < 0 ? ' neg' : ''}"><i style="width:${Math.min(100, Math.abs(val) * 4)}%"></i></span><span class="num t2">${val}</span>`; }).join('');
+      const mem = MM.cxRecall(S.G, p.key).slice(0, 4), tp = MM.cxTopics(S.G, p.code);
+      const opn = v.who === p.code;
+      return `<div class="mg-row" style="cursor:default"><span class="mg-row-h"><b>${esc(p.name)}</b><small>${esc(roleOf(p))}</small>${p.open ? '<span class="chip gold">대화 중</span>' : ''}</span>
+        <button class="btn sm" data-act="mgWho" data-v="${opn ? '' : p.code}" style="align-self:flex-start">${opn ? '접기' : '관계 · 기억 보기'}</button>
+        ${opn ? `<div class="mg-rel">${bars}</div>${mem.length ? `<div class="t2" style="font-size:13px;line-height:1.6">${mem.map(m => '· ' + esc(m.t)).join('<br>')}</div>` : '<div class="t3" style="font-size:12.5px">아직 함께 남긴 기억이 없습니다.</div>'}` : ''}
+        ${tp.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${tp.map(t => `<button class="btn sm" data-act="mgTalk" data-id="${t.id}" ${t.ok ? '' : 'disabled'}>💬 ${esc(t.label)}</button>`).join('')}</div>` : ''}</div>`;
+    }).join('');
+  }
+  function histHtml() {
+    const v = V(), H = X().hist.slice(-25).reverse();
+    if (v.hist) { const c = MM.cxGet(S.G, v.hist); if (c) return `<button class="btn sm" data-act="mgHist" data-v="">← 지난 대화</button><div class="t3" style="font-size:12px">${esc(c.name)} · ${MM.dateOf(c.d0)}${c.st === 'missed' ? ' · 답하지 않고 지나감' : ''}</div>${chatHtml(c, 1).body}`; }
+    return H.length ? H.map(c => `<button class="mg-row" data-act="mgHist" data-v="${c.iid}"><span class="mg-row-h"><b>${esc(c.name)}</b><small>${esc((MM.cxDefs().by[c.id] || {}).title || '')} · ${MM.dateOf(c.d0)}</small>${c.st === 'missed' ? '<span class="chip">지나감</span>' : ''}</span><span class="mg-row-t">${esc(lastNpc(c).t)}</span></button>`).join('') : '<div class="t3">아직 끝난 대화가 없습니다.</div>';
+  }
+  function panelHtml() {
+    const v = V(), cur = v.iid && MM.cxGet(S.G, v.iid);
+    if (cur) { const live = cur.st === 'wait'; if (live) MM.cxSeen(S.G, cur.iid); const h = chatHtml(cur, !live);
+      const foot = live ? h.foot : `<div class="mg-opts"><div class="t3" style="font-size:12.5px;text-align:center">${cur.st === 'missed' ? '답하지 않고 지나간 대화입니다' : '대화가 끝났습니다 — 이 대화는 기억에 남습니다'}</div><button class="btn" data-act="mgBack">목록으로</button></div>`;
+      return `<div class="mg-top"><button class="btn sm" data-act="mgBack">←</button><b>${esc(cur.name)} <small class="t3" style="font-weight:400">${esc(roleOf(cur))}</small></b><button class="btn sm" data-act="mgClose">✕</button></div><div class="mg-body" id="mg-scroll">${h.body}</div>${foot}`; }
+    v.iid = null; const nOpen = MM.cxOpenList(S.G).length;
+    const lv = MM.cxLevel(S.G), lvs = `<div class="mg-lv">${MM.CX_LEVELS.map(([k, l]) => `<button class="${lv === k ? 'on' : ''}" data-act="mgLv" data-v="${k}">${l}</button>`).join('')}</div>`;
+    const tabs = [['chat', `대화${nOpen ? ' ' + nOpen : ''}`], ['people', '사람'], ['hist', '지난 대화']];
+    const body = v.tab === 'people' ? peopleHtml() : v.tab === 'hist' ? histHtml() : listHtml();
+    return `<div class="mg-top"><b>메시지</b><button class="btn sm" data-act="nav" data-v="talk" title="전체 기록">전체 기록</button><button class="btn sm" data-act="mgClose">✕</button></div>
+      <div style="padding:8px 12px;border-bottom:1px solid var(--line)"><div class="t3" style="font-size:11.5px;margin-bottom:4px">연락 빈도 — 일상 연락은 시간을 멈추지 않습니다</div>${lvs}</div>
+      <div class="mg-tabs">${tabs.map(([k, l]) => `<button class="${v.tab === k ? 'on' : ''}" data-act="mgTab" data-v="${k}">${l}</button>`).join('')}</div><div class="mg-body">${body}</div>`;
+  }
+  let peekIid = null, peekLine = null, peekT = null;
+  function draw() {
+    let root = document.getElementById('mg-root'); if (!root) { root = document.createElement('div'); root.id = 'mg-root'; document.body.appendChild(root); }
+    if (!live()) { root.innerHTML = ''; document.body.classList.remove('has-mg'); return; }
+    document.body.classList.add('has-mg'); if (X().lineRd == null) X().lineRd = D().seq;   // 처음 켤 때: 예전 한마디를 한꺼번에 「새 것」으로 세지 않는다
+    const v = V(), n = badge(), sc = document.getElementById('mg-scroll'), keep = sc ? sc.scrollTop : null;
+    let peek = '';
+    if (!v.open && peekIid) { const c = X().cv.find(z => z.iid === peekIid); if (c) { const l = c.log.find(z => !z.me && !z.sys) || { t: '' };
+      peek = `<div class="mg-peek" role="status"><div class="mg-peek-h"><b>${esc(c.name)}</b><small>${esc(roleOf(c))}</small></div><div class="mg-peek-t">${esc(l.t)}</div><div class="mg-peek-a"><button class="btn gold-on" data-act="mgConv" data-iid="${c.iid}">답장</button><button class="btn" data-act="mgPeekX">닫기</button></div></div>`; } }
+    else if (!v.open && peekLine) { const i = D().inbox.find(z => z.n === peekLine); if (i) peek = `<div class="mg-peek" role="status"><div class="mg-peek-h"><b>${esc(i.who ? i.who.name : '')}</b><small>${esc(roleOf(i.who))}</small></div>${UI.ciWhat(i)}<div class="mg-peek-t">${esc(i.text)}</div><div class="mg-peek-a"><button class="btn" data-act="mgOpen">메시지 열기</button><button class="btn" data-act="mgPeekX">닫기</button></div></div>`; }
+    root.innerHTML = `${v.open ? `<div class="mg-pn" role="dialog" aria-label="메시지">${panelHtml()}</div>` : ''}${peek}<button class="mg-fab" data-act="${v.open ? 'mgClose' : 'mgOpen'}" aria-label="메시지${n ? ' ' + n + '건' : ''}">${ICON}${n ? `<span class="mg-n">${n > 99 ? '99+' : n}</span>` : ''}</button>`;
+    const sc2 = document.getElementById('mg-scroll'); if (sc2) sc2.scrollTop = keep != null && V().keep ? keep : sc2.scrollHeight;
+  }
+  UI.mgDraw = draw;
+  const peekOff = () => { peekIid = null; peekLine = null; clearTimeout(peekT); };
+  const peekOn = () => { clearTimeout(peekT); peekT = setTimeout(() => { peekIid = null; peekLine = null; draw(); }, 9000); };
+
+  /* ═════════ 5. 기존 화면에 붙이기 ═════════ */
+  const r0 = UI.render; UI.render = function () { r0.apply(this, arguments); try { draw(); } catch (e) { } };
+  const a0 = UI.advance; UI.advance = function (n) {
+    const live0 = S.G ? { s: X().seq, n: D().seq } : null; a0.apply(this, arguments);
+    try { if (!live0 || V().open) return draw();
+      const x = X(), fresh = x.cv.filter(c => c.iid > live0.s && !c.seen).sort((a, b) => b.imp - a.imp)[0];
+      if (fresh) { peekIid = fresh.iid; peekLine = null; peekOn(); }
+      else { const ln = D().inbox.filter(i => i.n > live0.n && (i.kind === 'line') && i.imp).pop(); if (ln) { peekLine = ln.n; peekIid = null; peekOn(); } }
+      draw(); } catch (e) { }
+  };
+  const save = () => { try { UI.save(); } catch (e) { } };
   Object.assign(UI.act, {
-    txPay: () => done(MM.taxPay(S.G)), txAuto: e => done(MM.taxAuto(S.G, e.dataset.v === '1')),
-    txOpt: e => { const on = e.dataset.v === '1'; UI.confirm(on ? '개인 세제 적용' : '개인 세제 끄기', `<div style="line-height:1.65">${on ? '오늘부터 실현하는 소득에 개인 세금이 붙습니다. 지나간 거래에는 세금이 없고, 오늘까지의 평가이익은 면제 한도로 남습니다.' : '앞으로 생기는 소득에 세금을 매기지 않습니다. 이미 고지된 세금은 내야 합니다.'}</div>`, on ? '적용한다' : '끈다', () => done(MM.taxEnable(S.G, on))); },
-    rkOpt: e => { const on = e.dataset.v === '1'; UI.confirm(on ? '위험 · 사건 켜기' : '위험 · 사건 끄기', `<div style="line-height:1.65">${on ? '자산 규모와 상태에 따라 사건이 생길 수 있습니다. 모든 사건은 징후가 먼저 나타납니다.' : '사건이 더 생기지 않고 예방 계약 비용도 나가지 않습니다.'}</div>`, on ? '켠다' : '끈다', () => done(MM.riskEnable(S.G, on))); },
-    rkProt: e => done(MM.riskProt(S.G, e.dataset.k, +e.dataset.v)), rkCheck: () => done(MM.riskCheck(S.G)),
-    rkDo: e => { const id = +e.dataset.id, a = e.dataset.a, o = MM.riskOptions(S.G, id).find(x => x.k === a); if (!o) return; const go = () => done(MM.riskRespond(S.G, id, a)); if (o.cost >= 1e8 || a === 'invest' || a === 'none') UI.confirm(o.ko, `<div style="line-height:1.65">${esc(o.d)}${o.cost ? `<br>비용 <b>${pr(o.cost)}원</b>` : ''}</div>`, '진행한다', go); else go(); }
+    mgOpen: () => { const v = V(); v.open = true; v.tab = v.tab || 'chat'; peekOff(); draw(); },
+    mgClose: () => { const v = V(); v.open = false; v.iid = null; draw(); },
+    mgTab: e => { V().tab = e.dataset.v; V().hist = null; draw(); },
+    mgBack: () => { V().iid = null; draw(); },
+    mgPeekX: () => { if (peekIid) MM.cxSeen(S.G, peekIid); peekOff(); draw(); },
+    mgConv: e => { const v = V(); v.open = true; v.iid = +e.dataset.iid; v.keep = 0; peekOff(); draw(); save(); },
+    mgReply: e => { const r = MM.cxReply(S.G, e.dataset.iid, e.dataset.i); if (!r.ok) { UI.toast(r.msg, 'bad'); return; }
+      V().keep = 0; if (r.act) { UI.toast(r.act.msg, r.act.ok ? 'gold' : 'bad'); save(); UI.render(); return; } save(); draw(); if (r.done) setTimeout(() => { const v = V(); if (v.iid === +e.dataset.iid) draw(); }, 0); },
+    mgLater: e => { MM.cxLater(S.G, e.dataset.iid); V().iid = null; save(); draw(); },
+    mgLv: e => { const r = MM.cxSetLevel(S.G, e.dataset.v); if (r.ok) UI.toast(r.msg, 'ok'); save(); if (S.view === 'talk') UI.render(); else draw(); },
+    mgWho: e => { V().who = e.dataset.v || null; draw(); },
+    mgTalk: e => { const r = MM.cxTalk(S.G, e.dataset.id); if (!r.ok) { UI.toast(r.msg, 'bad'); return; } const v = V(); v.iid = r.iid; v.tab = 'chat'; save(); draw(); },
+    mgHist: e => { V().hist = e.dataset.v ? +e.dataset.v : null; draw(); },
+    mgAns: e => { const r = MM.ciAnswer(S.G, e.dataset.iid, e.dataset.n); if (!r || r.ok === false) { UI.toast(r ? r.msg : '답장할 수 없습니다', 'bad'); return; }
+      if (r.nav && UI.views[r.nav]) UI.toast('관련 화면은 왼쪽 메뉴에서 열 수 있습니다 — 지금 화면은 그대로 둡니다', '');
+      const v = V(); if (r.cx) { v.iid = r.cx; v.keep = 0; } save(); if (S.view === 'talk') UI.render(); else draw(); },
+    mgLinesRead: () => { X().lineRd = D().seq; save(); draw(); }
   });
 })();

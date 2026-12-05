@@ -14,10 +14,11 @@
   const h32 = (...xs) => { let h = 2166136261; for (const x of xs) { const s = String(x); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ 0x9e3779b9, 2246822519); } return h >>> 0; };
 
   /* ═════════ 사건 기록 (메신저·대사 엔진이 읽는 곳) ═════════ */
-  MM.IC_EV_KINDS = ['of.cmd.done', 'of.cmd.fail', 'of.cmd.wait', 'of.offer', 'of.depart', 'of.report', 'fo.priv.propose', 'fo.priv.invest', 'fo.priv.follow', 'fo.priv.exit', 'fo.priv.fail', 'fo.re.propose', 'fo.re.buy', 'fo.re.sell', 'fo.report', 'fo.bonus', 'fo.raise.ask', 'fo.offer', 'fo.quit', 'fo.retire', 'fo.alert'];
+  MM.IC_EV_KINDS = ['of.cmd.done', 'of.cmd.fail', 'of.cmd.wait', 'of.offer', 'of.depart', 'of.report', 'fo.priv.propose', 'fo.priv.invest', 'fo.priv.follow', 'fo.priv.exit', 'fo.priv.fail', 'fo.re.propose', 'fo.re.buy', 'fo.re.sell', 'fo.report', 'fo.bonus', 'fo.raise.ask', 'fo.offer', 'fo.quit', 'fo.retire', 'fo.alert', 'fo.trade.ask', 'fo.perf', 'fo.quit.intent', 'fo.strat.suggest', 'fo.contract'];
   MM.icEvent = function (G, kind, who, data) { const P = G.P; P.icev = P.icev || { seq: 0, list: [] }; const e = { id: ++P.icev.seq, d: G.M.day, kind, who: who || null, data: data || {} }; P.icev.list.push(e); if (P.icev.list.length > 300) P.icev.list.shift(); return e; };
   MM.icEvents = (G, since) => ((G.P.icev && G.P.icev.list) || []).filter(e => e.id > (since || 0));
-  const mgrWho = F => F.mgr ? { src: 'fo', key: F.mgr.key, name: F.mgr.name, role: 'cio' } : null;
+  const mgrWho = F => F.mgr ? { src: 'fo', key: F.mgr.key, name: F.mgr.name, role: 'cio', persona: F.mgr.persona || null, style: F.mgr.style, temper: F.mgr.temper, grade: F.mgr.grade || null } : null;
+  MM.foWho = mgrWho;
 
   /* 업종 묶음 (비상장 투자 산업 제한) */
   MM.PW_FIELDS = { ai: 'AI·소프트웨어', bio: '바이오·헬스케어', energy: '에너지·소재', fin: '핀테크', mobility: '로봇·모빌리티', edu: '교육', food: '식품·농수산' };
@@ -61,7 +62,7 @@
       const post = d.val * 1.25, room = Math.max(0, nav * b.maxPct / 100 - privTot(G)), amt = Math.floor(Math.min(b.maxDeal, post * b.maxStake / 100, room, F.cash - F.man.minCash) / 1e6) * 1e6;
       if (amt < d.min) { plog(G, `${d.name}: 투자 한도·위탁 현금이 최소 투자금(${big(d.min)}원)에 못 미침`); (F.pvSkip = F.pvSkip || []).push(d.id); continue; }
       const prop = { id: ++F.seq, type: 'priv', id2: d.id, d: G.M.day, sym: null, side: 'buy', amt, name: d.name, terms: { val: d.val, post, stake: amt / post, pref: d.pref }, risk: { score: x.score, fail: x.fail, mult: x.mult, note: x.note } };
-      if (b.auto > 0 && amt <= b.auto) { execPriv(G, prop, out); continue; } F.pend.push(prop); MM.icEvent(G, 'fo.priv.propose', mgrWho(F), { deal: d.id, name: d.name, amt, score: x.score });
+      if (b.auto > 0 && amt <= b.auto) { execPriv(G, prop, out); continue; } F.pend.push(prop); MM.icEvent(G, 'fo.priv.propose', mgrWho(F), { pid: prop.id, deal: d.id, name: d.name, amt, score: x.score, act: ['approve', 'reject'] });
       out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · 비상장 투자 제안 — ${d.name} ${big(amt)}원 (평가 ${x.score}점, 결재 필요)` }); } }
   function execPriv(G, p, out) { const F = st(G); if (F.cash < p.amt) return no('위탁 현금이 부족합니다.'); const r = MM.privInvest(G, p.id2, p.amt); if (!r.ok) { plog(G, `${p.name} 투자 실패 — ${r.msg}`, 'bad'); return r; }
     F.cash -= p.amt; const iv = ivOf(G, p.id2); iv.foBy = 1; F.pv.push({ id: iv.id, name: iv.name, cost: p.amt, frac: 1, lastStake: iv.stake, lastCost: iv.cost, d: G.M.day, score: p.risk.score }); plog(G, `비상장 투자: ${iv.name} ${big(p.amt)}원 — 지분 ${(iv.stake * 100).toFixed(2)}%`);
@@ -72,7 +73,7 @@
       if (est2 < b.minScore / 100) { plog(G, `${iv.name} 후속 투자 건너뜀 (재평가 ${rnd(est2 * 100)}점)`); continue; }
       const amt = Math.floor(Math.min(iv.fo.max, b.maxDeal, Math.max(0, nav * b.maxPct / 100 - privTot(G)), F.cash - F.man.minCash) / 1e6) * 1e6; if (amt < 1e6) continue;
       const p = { id: ++F.seq, type: 'follow', id2: iv.id, d: G.M.day, side: 'buy', amt, name: iv.name, risk: { score: rnd(est2 * 100) } };
-      if (b.auto > 0 && amt <= b.auto) { execFollow(G, p, out); continue; } F.pend.push(p); MM.icEvent(G, 'fo.priv.propose', mgrWho(F), { inv: iv.id, name: iv.name, amt, follow: 1 }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${iv.name} 후속 투자 제안 ${big(amt)}원 (결재 필요, ${MM.dateOf(iv.fo.until)}까지)` }); } }
+      if (b.auto > 0 && amt <= b.auto) { execFollow(G, p, out); continue; } F.pend.push(p); MM.icEvent(G, 'fo.priv.propose', mgrWho(F), { pid: p.id, inv: iv.id, name: iv.name, amt, follow: 1, act: ['approve', 'reject'] }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${iv.name} 후속 투자 제안 ${big(amt)}원 (결재 필요, ${MM.dateOf(iv.fo.until)}까지)` }); } }
   function execFollow(G, p, out) { const F = st(G), e = F.pv.find(x => x.id === p.id2), iv = ivOf(G, p.id2); if (!e || !iv) return no('투자 기록이 없습니다.'); if (F.cash < p.amt) return no('위탁 현금이 부족합니다.');
     const s0 = iv.stake, r = MM.privFollow(G, iv.id, p.amt); if (!r.ok) { plog(G, `${iv.name} 후속 투자 실패 — ${r.msg}`, 'bad'); return r; } F.cash -= p.amt; e.frac = (e.frac * s0 + (iv.stake - s0)) / iv.stake; e.cost += p.amt; e.lastStake = iv.stake; e.lastCost = iv.cost;
     plog(G, `후속 투자: ${iv.name} ${big(p.amt)}원`); MM.icEvent(G, 'fo.priv.follow', mgrWho(F), { inv: iv.id, name: iv.name, amt: p.amt }); if (out) out.push({ t: 'ok', k: 'fo', m: `패밀리오피스 · ${iv.name} 후속 투자 ${big(p.amt)}원` }); return ok(`${iv.name} 후속 투자 ${big(p.amt)}원`); }
@@ -95,10 +96,10 @@
     if (!F.pend.some(p => p.type === 'reBuy')) for (const x of MM.pwReScan(G)) { const L = x.r; if ((F.reSkip || []).includes(L.l.ask + ':' + L.i)) continue; if (x.yEst * 100 < b.minYld) break;
       const need = L.l.ask * (1 - b.ltv) + L.fee, room = nav * b.maxPct / 100 - reTot(G); if (L.l.ask > b.maxProp || need > room || need > F.cash - F.man.minCash) continue;
       const p = { id: ++F.seq, type: 'reBuy', i: L.i, ask: L.l.ask, d: G.M.day, side: 'buy', amt: rnd(need), name: `${L.rg.ko} ${L.t.ko}`, terms: { ltv: b.ltv, fee: L.fee }, risk: { yld: x.yEst, vac: x.vacRisk, opx: x.keep, int: x.ltvCost } };
-      if (b.auto > 0 && need <= b.auto) { execReBuy(G, p, out); } else { F.pend.push(p); MM.icEvent(G, 'fo.re.propose', mgrWho(F), { name: p.name, amt: p.amt, side: 'buy' }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · 부동산 매입 제안 — ${p.name} ${big(need)}원 (예상 수익률 ${(x.yEst * 100).toFixed(1)}%, 결재 필요)` }); } break; }
+      if (b.auto > 0 && need <= b.auto) { execReBuy(G, p, out); } else { F.pend.push(p); MM.icEvent(G, 'fo.re.propose', mgrWho(F), { pid: p.id, name: p.name, amt: p.amt, side: 'buy', act: ['approve', 'reject'] }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · 부동산 매입 제안 — ${p.name} ${big(need)}원 (예상 수익률 ${(x.yEst * 100).toFixed(1)}%, 결재 필요)` }); } break; }
     /* 보유 관리: 수익률이 기준보다 크게 낮거나 공실이 길면 매각 제안 */
     if (b.sell && MM.reView) for (const v of MM.reView(G)) { const e = F.re.find(x => x.id === v.p.id); if (!e || F.pend.some(p => p.type === 'reSell' && p.id2 === e.id)) continue; if (!(v.yld * 100 < b.minYld * 0.6 || v.p.vac > 0.6)) continue;
-      const p = { id: ++F.seq, type: 'reSell', id2: e.id, d: G.M.day, side: 'sell', amt: rnd(v.value * 0.97 - v.p.debt), name: `${v.rg.ko} ${v.t.ko}`, risk: { yld: v.yld, vac: v.p.vac } }; F.pend.push(p); MM.icEvent(G, 'fo.re.propose', mgrWho(F), { name: p.name, amt: p.amt, side: 'sell' }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · 부동산 매각 제안 — ${p.name} (수익률 ${(v.yld * 100).toFixed(1)}% · 공실 ${(v.p.vac * 100).toFixed(0)}%)` }); } }
+      const p = { id: ++F.seq, type: 'reSell', id2: e.id, d: G.M.day, side: 'sell', amt: rnd(v.value * 0.97 - v.p.debt), name: `${v.rg.ko} ${v.t.ko}`, risk: { yld: v.yld, vac: v.p.vac } }; F.pend.push(p); MM.icEvent(G, 'fo.re.propose', mgrWho(F), { pid: p.id, name: p.name, amt: p.amt, side: 'sell', act: ['approve', 'reject'] }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · 부동산 매각 제안 — ${p.name} (수익률 ${(v.yld * 100).toFixed(1)}% · 공실 ${(v.p.vac * 100).toFixed(0)}%)` }); } }
   function execReBuy(G, p, out) { const F = st(G), { M, P } = G; if (F.cash < p.amt) return no('위탁 현금이 부족합니다.'); const c0 = P.cash, r = MM.reBuy(G, p.i, p.terms.ltv); if (!r.ok) { plog(G, `${p.name} 매입 실패 — ${r.msg}`, 'bad'); return r; }
     const spent = c0 - P.cash; F.cash -= spent; const pr = propOf(G, r.id); F.re.push({ id: r.id, name: p.name, cost: spent, d: M.day, lastDebt: pr.debt, lastFix: pr.fix }); plog(G, `부동산 매입: ${p.name} ${big(spent)}원 (대출 ${big(pr.debt)}원)`); MM.icEvent(G, 'fo.re.buy', mgrWho(F), { name: p.name, amt: spent }); if (out) out.push({ t: 'ok', k: 'fo', m: `패밀리오피스 · ${p.name} 매입` }); return ok(`${p.name}을(를) 매입했습니다`); }
   function execReSell(G, p, out) { const F = st(G), { P } = G, e = F.re.find(x => x.id === p.id2); if (!e) return no('위탁 건물이 아닙니다.'); const c0 = P.cash, r = MM.reSell(G, e.id); if (!r.ok) { plog(G, `${e.name} 매각 실패 — ${r.msg}`, 'bad'); return r; }
@@ -109,10 +110,27 @@
       if (monthDay) { const v = MM.reView(G).find(x => x.p.id === p.id), fix = p.fix !== e.lastFix ? rnd(MM.reValue(G, p) * 0.025) : 0, net = rnd(v.noi / 12 - v.int / 12 - fix); F.cash += net; if (net > 0) F.inc += net; e.inc = (e.inc || 0) + net; e.lastFix = p.fix; }
       if (p.debt !== e.lastDebt) e.lastDebt = p.debt; } if (F.cash < 0) { F.inflow += -F.cash; F.cash = 0; } }   /* 적자는 개인 현금이 메운 것 → 위탁으로 들어온 돈 */
 
+  /* ═════════ 메신저 연결점 (6차) ═════════
+     메신저(NPC EXPERIENCE 2.0)는 사건(P.icev)의 act 중 하나를 골라 MM.icAction을 부른다. 대사 출력만으로는 아무 거래도 일어나지 않는다.
+     매번 다시 검증한다: 이미 처리됨 · 만료 · 대기 목록에 없음(화면에서 먼저 처리) · 위임이 꺼짐 · 잔액 부족(실행 함수가 거절). 처리 결과는 사건에 done으로 남는다 */
+  const evById = (G, id) => ((G.P.icev && G.P.icev.list) || []).find(e => e.id === +id);
+  const markDone = (G, pred, act, by) => { for (const e of ((G.P.icev && G.P.icev.list) || [])) if (!e.done && pred(e)) e.done = { d: G.M.day, act, by }; };
+  MM.icAction = function (G, evId, act, by) { const e = evById(G, evId), F = G.P.fo; by = by || 'messenger'; if (!e) return no('사건을 찾을 수 없습니다.'); if (e.done) return no(`이미 처리된 일입니다 (${e.done.act}, ${MM.dateOf(e.done.d)})`); if (!(e.data.act || []).includes(act)) return no('이 사건에 할 수 없는 응답입니다.');
+    let r; const k = e.kind;
+    if (k === 'fo.priv.propose' || k === 'fo.re.propose' || k === 'fo.trade.ask') { const p = F && F.pend.find(x => x.id === e.data.pid); if (!p) { e.done = { d: G.M.day, act: 'expired', by }; return no('이미 처리되었거나 기한(한 달)이 지난 결재입니다.'); }
+      const pw = F.man.pw; if (act === 'approve' && ((p.type === 'priv' || p.type === 'follow') && !pw.priv.on || (p.type === 'reBuy' || p.type === 'reSell') && !pw.re.on)) { return no('위임 조건이 바뀌어(위임 꺼짐) 승인할 수 없습니다 — FAMILY OFFICE에서 확인하세요'); }
+      r = MM.foApprove(G, p.id, act === 'approve'); }
+    else if (k === 'fo.raise.ask') { if (!F.ask || F.ask.ev !== e.id) { e.done = { d: G.M.day, act: 'expired', by }; return no('지난 연봉 협상입니다.'); } r = MM.pwRaise(G, act === 'accept'); }
+    else if (k === 'fo.offer') { if (!F.mgr || !F.mgr.offer || F.mgr.offer.ev !== e.id) { e.done = { d: G.M.day, act: 'expired', by }; return no('지난 이직 제안입니다.'); } r = MM.pwOffer(G, act === 'match'); }
+    else if (k === 'fo.strat.suggest') { if (!F.sugg || F.sugg.ev !== e.id) { e.done = { d: G.M.day, act: 'expired', by }; return no('지난 전략 제안입니다.'); } r = MM.pwStrat(G, act === 'accept'); }
+    else return no('응답이 필요 없는 사건입니다.');
+    if (r && r.ok) e.done = { d: G.M.day, act, by }; return r; };
+
   /* ═════════ 결재 확장 ═════════ */
-  const appr0 = MM.foApprove; MM.foApprove = function (G, id, yes) { const F = st(G), p = F.pend.find(x => x.id === +id); if (!p || !p.type) return appr0(G, id, yes); F.pend = F.pend.filter(x => x !== p);
+  const appr00 = MM.foApprove; MM.foApprove = function (G, id, yes) { const r = appr1(G, id, yes); if (r && r.ok) markDone(G, e => e.data && e.data.pid === +id && (e.kind === 'fo.priv.propose' || e.kind === 'fo.re.propose' || e.kind === 'fo.trade.ask'), yes ? 'approve' : 'reject', 'screen'); return r; };
+  const appr0 = appr00; function appr1(G, id, yes) { const F = st(G), p = F.pend.find(x => x.id === +id); if (!p || !p.type) return appr0(G, id, yes); F.pend = F.pend.filter(x => x !== p);
     if (!yes) { plog(G, `반려: ${p.name} ${{ priv: '비상장 투자', follow: '후속 투자', reBuy: '부동산 매입', reSell: '부동산 매각' }[p.type]}`); if (p.type === 'priv') (F.pvSkip = F.pvSkip || []).push(p.id2); if (p.type === 'reSell') { const e = F.re.find(x => x.id === p.id2); if (e) e.keep = G.M.day; } return ok('반려했습니다'); }
-    return p.type === 'priv' ? execPriv(G, p) : p.type === 'follow' ? execFollow(G, p) : p.type === 'reBuy' ? execReBuy(G, p) : execReSell(G, p); };
+    return p.type === 'priv' ? execPriv(G, p) : p.type === 'follow' ? execFollow(G, p) : p.type === 'reBuy' ? execReBuy(G, p) : execReSell(G, p); }
 
   /* 위임 해제: 비상장 지분 · 건물은 팔 수 없으면 직접 보유로 넘긴다 (비상장 조기 매각은 엔진에 없음) */
   const rev0 = MM.foRevoke; MM.foRevoke = function (G, mode) { const F = st(G); if (!F.act) return rev0(G, mode); const out = [], nP = F.pv.length;
@@ -127,33 +145,50 @@
   MM.pwBonusCalc = function (G, y) { const F = st(G), m = F.mgr; if (!m || !y) return null; const ddPen = Math.max(0, y.mdd - 0.15) * 0.5, cost = y.nav > 0 ? (y.fees + y.sal) / y.nav : 0, score = y.ret - y.bench - ddPen - cost, amt = rnd(clamp(score, 0, 1) * Math.max(0, y.nav) * 0.1); return { score, ddPen, cost, amt: Math.min(amt, m.pay) }; };   /* 상한: 연봉 1배 (ENGINE 3 이후 시장 수익이 낮아져 2배 상한은 비용이 과했다 — t173) */
   function yearEnd(G, out) { const F = st(G), m = mgrInit(F.mgr), Y = F.reps.y[F.reps.y.length - 1]; if (!Y || Y.to !== G.M.day || m.lastYr === Y.to) return; m.lastYr = Y.to;
     const mdd = F.yMdd || 0, b = MM.pwBonusCalc(G, Object.assign({ mdd }, Y)); F.yMdd = 0; m.yr.push({ d: G.M.day, ret: Y.ret, bench: Y.bench, mdd, bonus: b.amt, score: b.score }); if (m.yr.length > 10) m.yr.shift();
-    if (b.amt > 0) { const pay = Math.min(b.amt, F.cash); F.cash -= pay; MM.flow(G.P, G.M, -b.amt); F.sal += b.amt; m.bonus += b.amt; m.sat = clamp(m.sat + 12, 0, 100); plog(G, `성과 보수 ${big(b.amt)}원 — 시장 대비 ${(100 * (Y.ret - Y.bench)).toFixed(1)}%p, 낙폭 벌점 ${(b.ddPen * 100).toFixed(1)}%p, 비용 ${(b.cost * 100).toFixed(2)}%`); MM.icEvent(G, 'fo.bonus', mgrWho(F), { amt: b.amt, alpha: Y.ret - Y.bench }); remember(m, G.M.day, 'bonus', b.amt); }
+    if (b.amt > 0) { const pay = Math.min(b.amt, F.cash); F.cash -= pay; MM.flow(G.P, G.M, -b.amt); F.sal += b.amt; F.bonusT = (F.bonusT || 0) + b.amt; m.bonus += b.amt; m.sat = clamp(m.sat + 12, 0, 100); plog(G, `성과 보수 ${big(b.amt)}원 — 시장 대비 ${(100 * (Y.ret - Y.bench)).toFixed(1)}%p, 낙폭 벌점 ${(b.ddPen * 100).toFixed(1)}%p, 비용 ${(b.cost * 100).toFixed(2)}%`); MM.icEvent(G, 'fo.bonus', mgrWho(F), { amt: b.amt, alpha: Y.ret - Y.bench }); remember(m, G.M.day, 'bonus', b.amt); }
     else { m.sat = clamp(m.sat - 6, 0, 100); plog(G, `성과 보수 없음 — 시장 대비 ${(100 * (Y.ret - Y.bench)).toFixed(1)}%p`); remember(m, G.M.day, 'nobonus', Y.ret - Y.bench); }
     m.trust = clamp(m.trust + (Y.ret - Y.bench) * 100, 0, 100);
+    if (Y.ret - Y.bench > (m.persona === 'showoff' ? 0.02 : 0.05)) MM.icEvent(G, 'fo.perf', mgrWho(F), { ret: Y.ret, bench: Y.bench, retG: Y.retG });   /* 높은 성과: 허세 강한 전문가는 작은 성과에도 알린다 */
     /* 연봉 협상: 시장을 2%p 넘게 이기고 수익도 난 해에 3~15% 인상을 요구한다 */
-    if (Y.ret - Y.bench > 0.02 && Y.ret > 0 && !F.ask) { const pct = rnd(clamp((Y.ret - Y.bench) * 50, 3, 15)); F.ask = { d: G.M.day, until: G.M.day + MON, pay: rnd(m.pay * (1 + pct / 100) / 1e6) * 1e6, pct }; MM.icEvent(G, 'fo.raise.ask', mgrWho(F), { pct, pay: F.ask.pay }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${m.name}이(가) 연봉 ${pct}% 인상(${big(F.ask.pay)}원)을 요청했습니다 — 한 달 안에 답하세요` }); }
+    if (Y.ret - Y.bench > 0.02 && Y.ret > 0 && !F.ask) { const pct = rnd(clamp((Y.ret - Y.bench) * 50, 3, 15)); F.ask = { d: G.M.day, until: G.M.day + MON, pay: rnd(m.pay * (1 + pct / 100) / 1e6) * 1e6, pct }; F.ask.ev = MM.icEvent(G, 'fo.raise.ask', mgrWho(F), { pct, pay: F.ask.pay, act: ['accept', 'decline'] }).id; out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${m.name}이(가) 연봉 ${pct}% 인상(${big(F.ask.pay)}원)을 요청했습니다 — 한 달 안에 답하세요` }); }
     if (m.age != null) m.age += 1; }
-  MM.pwRaise = function (G, yes) { const F = st(G), m = F.mgr; if (!m || !F.ask) return no('연봉 협상이 없습니다.'); mgrInit(m); const a = F.ask; F.ask = null;
+  MM.pwRaise = function (G, yes) { const F = st(G), m = F.mgr; if (!m || !F.ask) return no('연봉 협상이 없습니다.'); mgrInit(m); const a = F.ask; F.ask = null; if (a.ev) markDone(G, e => e.id === a.ev, yes ? 'accept' : 'decline', 'any');
     if (yes) { m.pay = a.pay; m.sat = clamp(m.sat + 15, 0, 100); remember(m, G.M.day, 'raise', a.pct); plog(G, `${m.name} 연봉 ${a.pct}% 인상 → ${big(a.pay)}원`); return ok(`연봉을 ${big(a.pay)}원으로 올렸습니다`); }
     m.sat = clamp(m.sat - 20, 0, 100); remember(m, G.M.day, 'raiseNo', a.pct); plog(G, `${m.name} 연봉 인상 거절`, 'warn'); return ok('연봉 인상을 거절했습니다 — 만족도가 떨어졌습니다'); };
-  MM.pwOffer = function (G, match) { const F = st(G), m = F.mgr; if (!m || !m.offer) return no('이직 제안이 없습니다.'); const o = m.offer; delete m.offer;
+  MM.pwOffer = function (G, match) { const F = st(G), m = F.mgr; if (!m || !m.offer) return no('이직 제안이 없습니다.'); const o = m.offer; delete m.offer; if (o.ev) markDone(G, e => e.id === o.ev, match ? 'match' : 'letgo', 'any');
     if (match) { m.pay = o.pay; m.sat = clamp(m.sat + 10, 0, 100); m.trust = clamp(m.trust + 10, 0, 100); remember(m, G.M.day, 'matched', o.who); plog(G, `${m.name}, ${o.who} 제안에 맞춰 연봉 ${big(o.pay)}원으로 남음`); return ok(`${m.name}이(가) 남습니다 — 연봉 ${big(o.pay)}원`); }
     leave(G, `${o.who}(으)로 이직`, 'fo.offer'); return ok('보냈습니다 — 새 책임자를 뽑을 때까지 운용이 멈춥니다'); };
   function leave(G, why, kind) { const F = st(G), m = F.mgr; MM.icEvent(G, kind === 'fo.offer' ? 'fo.quit' : kind, mgrWho(F), { why }); MM.foFire(G, why); }
   function mgrMonth(G, out) { const F = st(G); if (!F.mgr) return; const m = mgrInit(F.mgr), R = MM.rng(h32(G.M.seed, 'pwm', m.key, G.M.day)); F.yMdd = Math.max(F.yMdd || 0, F.dd || 0);
-    if (F.ask && G.M.day > F.ask.until) { F.ask = null; m.sat = clamp(m.sat - 15, 0, 100); remember(m, G.M.day, 'ignored', 1); plog(G, `${m.name} 연봉 협상에 답이 없어 만족도 하락`, 'warn'); }
-    if (m.offer && G.M.day > m.offer.until) { const o = m.offer; delete m.offer; leave(G, `${o.who}(으)로 이직 (답 없음)`, 'fo.offer'); out.push({ t: 'bad', k: 'fo', pause: 1, m: `패밀리오피스 · 책임자가 ${o.who}(으)로 떠났습니다` }); return; }
+    if (F.ask && G.M.day > F.ask.until) { const ev = F.ask.ev; markDone(G, e => e.id === ev, 'expired', 'engine'); F.ask = null; m.sat = clamp(m.sat - 15, 0, 100); remember(m, G.M.day, 'ignored', 1); plog(G, `${m.name} 연봉 협상에 답이 없어 만족도 하락`, 'warn'); }
+    if (m.offer && G.M.day > m.offer.until) { const o = m.offer; delete m.offer; markDone(G, e => e.id === o.ev, 'expired', 'engine'); leave(G, `${o.who}(으)로 이직 (답 없음)`, 'fo.offer'); out.push({ t: 'bad', k: 'fo', pause: 1, m: `패밀리오피스 · 책임자가 ${o.who}(으)로 떠났습니다` }); return; }
     if (m.sat < 25) { leave(G, '처우 불만으로 사직', 'fo.quit'); out.push({ t: 'bad', k: 'fo', pause: 1, m: `패밀리오피스 · 책임자 ${m.name}이(가) 사직했습니다 (만족도 ${rnd(m.sat)})` }); return; }
     if (m.age >= 65 + (m.sk % 5)) { leave(G, '은퇴', 'fo.retire'); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · 책임자 ${m.name}이(가) 은퇴했습니다` }); return; }
-    const ev = MM.foEval(G); if (!m.offer && ev && ev.days > 126 && (ev.alpha > 0.03 || m.sk >= 80) && R.chance(m.sat > 70 ? 0.01 : 0.03)) { const who = ['경쟁 패밀리오피스', '대형 자산운용사', '라이벌 회장 측 자산관리', '해외 국부펀드'][Math.floor(R.u() * 4)]; m.offer = { who, pay: rnd(m.pay * (1.3 + 0.3 * R.u()) / 1e6) * 1e6, until: G.M.day + MON }; MM.icEvent(G, 'fo.offer', mgrWho(F), { who, pay: m.offer.pay }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${m.name}에게 ${who}의 이직 제안 — 연봉 ${big(m.offer.pay)}원. 한 달 안에 답하세요` }); }
+    const ev = MM.foEval(G); if (!m.offer && ev && ev.days > 126 && (ev.alpha > 0.03 || m.sk >= 80) && R.chance(m.sat > 70 ? 0.01 : 0.03)) { const who = ['경쟁 패밀리오피스', '대형 자산운용사', '라이벌 회장 측 자산관리', '해외 국부펀드'][Math.floor(R.u() * 4)]; m.offer = { who, pay: rnd(m.pay * (1.3 + 0.3 * R.u()) / 1e6) * 1e6, until: G.M.day + MON }; m.offer.ev = MM.icEvent(G, 'fo.offer', mgrWho(F), { who, pay: m.offer.pay, act: ['match', 'letgo'] }).id; out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${m.name}에게 ${who}의 이직 제안 — 연봉 ${big(m.offer.pay)}원. 한 달 안에 답하세요` }); }
+    if (m.sat < 40 && !m.warned) { m.warned = G.M.day; MM.icEvent(G, 'fo.quit.intent', mgrWho(F), { sat: rnd(m.sat) }); out.push({ t: 'warn', k: 'fo', m: `패밀리오피스 · ${m.name}의 만족도가 낮습니다(${rnd(m.sat)}) — 이대로면 사직할 수 있습니다` }); } if (m.sat >= 50) m.warned = 0;
+    /* 계약 만료: 만족도가 40 이상이면 같은 기간으로 갱신, 아니면 떠난다 */
+    if (m.contract && G.M.day >= m.contract.end) { if (m.sat >= 40) { m.contract = { start: G.M.day, end: G.M.day + 252 * (m.term || 2), sevM: m.contract.sevM }; MM.icEvent(G, 'fo.contract', mgrWho(F), { renew: 1, until: m.contract.end }); plog(G, `${m.name} 계약 갱신 (${m.term || 2}년)`);
+        if (m.base && !F.ask) { const want = rnd(m.base * MM.foAumMul(MM.foNav(G)) / 1e6) * 1e6; if (want > m.pay * 1.03) { const pct = rnd((want / m.pay - 1) * 100); F.ask = { d: G.M.day, until: G.M.day + MON, pay: want, pct, renew: 1 }; F.ask.ev = MM.icEvent(G, 'fo.raise.ask', mgrWho(F), { pct, pay: want, renew: 1, act: ['accept', 'decline'] }).id; out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · 재계약 — ${m.name}이(가) 커진 운용 규모에 맞춰 연봉 ${pct}% 인상을 요청합니다` }); } } } else { leave(G, '계약 만료 — 재계약 거절', 'fo.quit'); out.push({ t: 'bad', k: 'fo', pause: 1, m: `패밀리오피스 · ${m.name}이(가) 재계약을 거절하고 떠났습니다` }); return; } }
+    stratSuggest(G, out);
     m.sat = clamp(m.sat + (65 - m.sat) * 0.03, 0, 100); }
+  /* 운용 전략 변경 제안: 성향이 판단을 바꾼다. 신중한 사람은 낙폭이 커지면 방어로, 대담한 사람은 반등장에서 공격으로. 고집 센 성격(천재·허세)은 거절당해도 석 달 뒤 다시 말한다 */
+  const DEF = ['preserve', 'income'], OFF = ['growth', 'aggressive'];
+  function stratSuggest(G, out) { const F = st(G), m = F.mgr, man = F.man, c = G.M.idx.ALL.c, n = c.length, r63 = n > 63 ? c[n - 1] / c[n - 64] - 1 : 0; if (F.sugg && G.M.day <= F.sugg.until) return;
+    if (F.sugg && !F.sugg.done) { const ev = F.sugg.ev; markDone(G, e => e.id === ev, 'expired', 'engine'); F.sugg = null; }
+    const last = (F.suggLog || []).slice(-1)[0], stubborn = m.persona === 'genius' || m.persona === 'showoff'; if (last && G.M.day - last.d < (last.no && stubborn ? 63 : 126)) return;
+    let to = null, why = ''; if ((m.temper === 'cautious' || m.persona === 'cautious') && F.dd > man.lossRep / 200 && !DEF.includes(man.strat)) { to = 'income'; why = 'dd'; } else if ((m.temper === 'bold' || m.persona === 'aggressive') && r63 > 0.08 && !OFF.includes(man.strat) && man.strat !== 'custom') { to = 'growth'; why = 'rally'; }
+    if (!to) return; const insist = !!(last && last.no && last.to === to); F.sugg = { d: G.M.day, until: G.M.day + MON, to, why, insist }; F.sugg.ev = MM.icEvent(G, 'fo.strat.suggest', mgrWho(F), { from: man.strat, to, why, dd: F.dd, r63, insist, act: ['accept', 'decline'] }).id;
+    (F.suggLog = F.suggLog || []).push({ d: G.M.day, to }); if (F.suggLog.length > 20) F.suggLog.shift(); out.push({ t: 'warn', k: 'fo', m: `패밀리오피스 · ${m.name}이(가) 전략을 「${MM.FO_STRATS[to].ko}」(으)로 바꾸자고 합니다${insist ? ' (다시 제안)' : ''}` }); }
+  MM.pwStrat = function (G, yes) { const F = st(G), s = F.sugg, m = F.mgr; if (!s || s.done || G.M.day > s.until) return no('지금 처리할 전략 제안이 없습니다.'); s.done = 1; if (s.ev) markDone(G, e => e.id === s.ev, yes ? 'accept' : 'decline', 'any'); const L = (F.suggLog || []).slice(-1)[0];
+    if (yes) { MM.foMandate(G, { strat: s.to }); if (m) { m.trust = clamp(m.trust + 5, 0, 100); remember(m, G.M.day, 'stratYes', s.to); } return ok(`전략을 「${MM.FO_STRATS[s.to].ko}」(으)로 바꿨습니다`); }
+    if (L) L.no = 1; if (m) { m.sat = clamp(m.sat - (m.persona === 'genius' || m.persona === 'showoff' ? 6 : 2), 0, 100); remember(m, G.M.day, 'stratNo', s.to); } return ok('전략을 그대로 둡니다'); };
 
   MM.pwView = function (G) { const F = st(G); return { F, pw: F.man.pw, priv: MM.pwPrivBook(G), deals: MM.pwPrivScan(G), re: (MM.reView ? MM.reView(G) : []).filter(v => F.re.some(e => e.id === v.p.id)), lots: MM.pwReScan(G).slice(0, 4), privVal: MM.pwPrivVal(G), reVal: MM.pwReVal(G), m: F.mgr ? mgrInit(F.mgr) : null }; };
   MM.pwAudit = function (G) { const F = G.P.fo, e = []; if (!F || !F.pv) return e; const ids = new Set(); for (const x of F.pv) { if (ids.has(x.id)) e.push('비상장 위탁 중복 ' + x.id); ids.add(x.id); if (!ivOf(G, x.id)) e.push('없는 비상장 투자 ' + x.id); if (!(x.frac > 0 && x.frac <= 1 + 1e-9)) e.push('위탁 비율 범위 ' + x.id); }
     for (const x of F.re || []) if (!propOf(G, x.id)) e.push('없는 위탁 건물 ' + x.id); return e; };
 
   /* 매일: 동기화 / 매달(패밀리오피스 월 운용 직후): 비상장 · 부동산 · 책임자 */
-  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), F = G.P.fo; if (!F || !F.on) return res; const out = [];
+  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), F = G.P.fo; if (!F || !F.on) return res; const out = []; if (G.P.icev && G.P.icev.list.length) { const live = new Set(F.pend.map(x => x.id)); markDone(G, e => e.data && e.data.pid && e.data.act && !live.has(e.data.pid), 'expired', 'engine'); }   /* 6차: 결재가 기한 · 해제로 사라지면 사건도 만료 표시 (메신저가 응답 단추를 그리지 않게) */
     if (F.act) { st(G); privSync(G, out); reSync(G); if (F.mgr && F.mon !== F.pwMon && F.nav.length && F.nav[F.nav.length - 1].d === G.M.day) { F.pwMon = F.mon; privPlan(G, out); followPlan(G, out); rePlan(G, out); mgrMonth(G, out); if (F.mgr) yearEnd(G, out); } }
     if (out.length) { res.out.push(...out); if (out.some(e => e.pause)) res.pause = true; } return res; };
 })(typeof window !== 'undefined' ? window : globalThis);
