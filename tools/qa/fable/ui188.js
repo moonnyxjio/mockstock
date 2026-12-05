@@ -36,12 +36,13 @@ let failed = 0; const ok = (cond, msg) => { if (!cond) { failed++; console.log('
 
     // ── A. 상장 준비 창 → 회사로 옮김
     ok(await load(A), `${W} A 저장 열림`); await bz({ sb: true, ma: false, neu: false }); let t = await look('A 점포 화면'); ok(/상장 준비/.test(t) && /투자 유치/.test(t), `${W} A: 법인 브랜드에 「상장 준비」 단추`); ok(/창업 대출/.test(t) && /빚트럭/.test(t), `${W} A: 점포 화면에 창업 대출 표`);
+    await page.click('[data-act="sbValAsk"]'); t = await look('A 평가 내역 창', '#modal'); ok(/업종 배수/.test(t) && /가맹 확장성/.test(t) && /점포 평가/.test(t), `${W} A: 평가 내역 창`); await page.evaluate(() => MM.UI.closeModal());
     await page.click('[data-act="sbIpoAsk"]'); t = await look('A 상장 준비 창', '#modal'); ok(/설립 후 24개월/.test(t) && /되돌릴 수 없습니다/.test(t), `${W} A: 요건표와 안내`);
     await page.fill('#sbi-tick', 'ctrl'); await page.click('[data-act="sbIpoGo"]'); await page.waitForTimeout(300); ok(await page.$('#modal.on') !== null, `${W} A: 겹치는 티커면 창이 닫히지 않는다`);
     await page.fill('#sbi-tick', 'hanj'); await page.click('[data-act="sbIpoGo"]'); t = await look('A 옮긴 직후 회사 화면'); ok(/상장 준비 중/.test(t) && /HANJ/.test(t) && /점포 법인/.test(t), `${W} A: 회사 화면 · 자본 탭 · 상장 준비 중`);
     ok(await page.evaluate(() => { const c = MM.UI.S.P.biz.cos.find(x => x.kind === 'store'); return !!c && c.tick === 'HANJ' && MM.UI.S.v.bz.id === c.id; }), `${W} A: 회사 객체가 생기고 그 화면으로 이동`);
     const tabs = await page.$$eval('.tabs button', bs => bs.map(x => x.innerText.trim())); ok(tabs.join('|') === '개요|재무|경영진|자본·상장', `${W} A: 탭 = ${tabs.join('|')}`);
-    for (const k of ['over', 'fin', 'ppl', 'cap']) { await bz({ tab: k }); t = await look('A 회사 ' + k); if (k === 'over') ok(/점포 운영 화면으로/.test(t) && /회사 장부/.test(t), `${W} A: 개요에 점포 · 장부`); if (k === 'fin') ok(/매출액/.test(t) && /배당/.test(t) && !/인력 감축/.test(t), `${W} A: 재무 — 손익표 · 배당, 제품 회사용 위기 대응 없음`); if (k === 'ppl') ok(/재무 총괄/.test(t) && !/기술 총괄/.test(t) && !/CEO 위임/.test(t), `${W} A: 경영진 — CFO · CIO만`); }
+    for (const k of ['over', 'fin', 'ppl', 'cap']) { await bz({ tab: k }); t = await look('A 회사 ' + k); if (k === 'over') ok(/점포 운영 화면으로/.test(t) && /회사 장부/.test(t) && /업종 배수/.test(t) && /수익 안정성/.test(t) && /회사 값/.test(t), `${W} A: 개요에 점포 · 장부 · 가치평가 내역`); if (k === 'fin') ok(/매출액/.test(t) && /배당/.test(t) && !/인력 감축/.test(t), `${W} A: 재무 — 손익표 · 배당, 제품 회사용 위기 대응 없음`); if (k === 'ppl') ok(/재무 총괄/.test(t) && !/기술 총괄/.test(t) && !/CEO 위임/.test(t), `${W} A: 경영진 — CFO · CIO만`); }
     await bz({ tab: 'prod' }); t = await look('A 없는 탭 → 개요'); ok(/점포 운영 화면으로/.test(t), `${W} A: 제품 탭을 가리키면 개요로 돌아온다`);
     await bz({ sb: true }); t = await look('A 옮긴 뒤 점포 화면'); ok(/회사 장부 · HANJ/.test(t) && /내 주식 가치/.test(t) && /법인 현금/.test(t) && (await page.$$('[data-act="sbStakeAsk"]')).length === 0 && (await page.$$('[data-act="sbSellAsk"]')).length === 1, `${W} A: 옮긴 브랜드 표시 — 지분 · 매각 단추는 옮기지 않은 가게에만`);
     await page.click('[data-act="sbCoGo"]'); t = await look('A 점포 → 회사'); ok(/자본·상장/.test(t), `${W} A: 「내 회사」 단추`);

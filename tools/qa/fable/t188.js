@@ -47,7 +47,8 @@ ok(!MM.autoSet || !MM.autoSet(G, c.id, { on: 1 }).ok, 'CEO 위임 거절');
 for (let m = 0; m < 6 && !(c.ipo && c.ipo.st === 'book'); m++) step(G, 21); ok(c.ipo && c.ipo.st === 'book', '석 달 뒤 수요예측 단계'); ledger(G, '수요예측 전');
 { const f = c.fin[c.fin.length - 1], gap = c.cash + c.ppe - c.debt - c.paidIn - c.retained; console.log('   회사 결산 행: 매출', jo(f.rev), '원가', jo(f.cogs), '판관', jo(f.sga), '관리', jo(f.over), '감가', jo(f.dep), '세금', jo(f.tax), '순이익', jo(f.ni), '| 재무상태표 차이', gap); ok(Math.abs(gap) <= 2, '재무상태표'); ok(Math.abs(f.rev - f.cogs - f.sga - f.mktg - f.sal - f.over - f.dep - f.int - f.one + f.oth - f.tax - f.ni) <= 2, '손익 행의 항목 합 = 순이익'); }
 // ── 공모
-let ip = MM.bizIpoPrice(G, c.id, 1.0); for (let i = 0; i < 8 && ip.ok && ip.fail; i++) { step(G, 21); ip = MM.bizIpoPrice(G, c.id, 0.9); } ok(ip.ok && !ip.fail && c.listed, '상장: ' + (ip.msg || '')); const wl = ledger(G, '상장 직후');
+let wPre = MM.wealth(G.P, G.M).total, ip = MM.bizIpoPrice(G, c.id, 1.0); for (let i = 0; i < 8 && ip.ok && ip.fail; i++) { step(G, 21); wPre = MM.wealth(G.P, G.M).total; ip = MM.bizIpoPrice(G, c.id, 0.9); } ok(ip.ok && !ip.fail && c.listed, '상장: ' + (ip.msg || '')); const wl = ledger(G, '상장 직후');
+console.log(`   상장 직전 순자산 ${jo(wPre)} → 직후 ${jo(wl)} (${((wl / wPre - 1) * 100).toFixed(2)}%) · 배수 ${MM.sbView(G).find(x => x.b === b).mult.m.toFixed(2)}`); ok(wl <= wPre * 1.005, '상장했다는 이유만으로 순자산이 늘지 않는다');
 ok(G.M.assets.HANJ && G.M.assets.HANJ.active && G.M.assets.HANJ.cls === 'ipo', 'MARKET에 종목 등록'); ok(G.M.day < c.listed.lock && !MM.bizDeposit(G, c.id, 0.01).ok, '보호예수 중에는 지분을 옮길 수 없다');
 step(G, 5); const px0 = c.listed.last, fair = MM.bizValue(G.P, G.M, c) / c.shares; console.log('   주가', px0, '적정가', Math.round(fair), '· 공모가', c.listed.ipoPx);
 // ── MARKET 거래: 내 회사 주식을 시장에서 산다 → 금융자산으로 잡히고 회사 층과 겹치지 않는다

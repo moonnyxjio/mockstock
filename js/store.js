@@ -1,6 +1,6 @@
 /* MARKET MASTERS — 점포 사업과 프랜차이즈. 제품을 개발해 파는 기업(BUSINESS)과 달리, 가게를 열어 손님을 받는 사업이다.
    업종마다 돈 버는 구조와 위험이 다르다. 점포 하나하나를 손으로 굴리지 않는다 — 운영 수준·마케팅·점장·가맹 조건만 정하면 달마다 한꺼번에 계산한다.
-   장부: 개인 사업이다. 개점비는 투자 계좌에서 나가고 매달 손익이 투자 계좌로 들어오거나 나간다. 평가액은 집기 처분가 + 최근 12개월 이익의 2.5배. */
+   장부: 개인 사업이다. 개점비는 투자 계좌에서 나가고 매달 손익이 투자 계좌로 들어오거나 나간다. 평가액은 집기 처분가 + 최근 12개월 이익 × 배수(업종 · 성과에 따라 1.2~6배, valOf). */
 (function (root) {
   'use strict';
   const MM = root.MM, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rnd = Math.round, KO = 'ko-KR';
@@ -64,9 +64,25 @@
     const rev = t.rev * c * dem * (0.55 + 0.7 * q) * (0.65 + 0.7 * b.b) * b.tr * (1 - S.mk[b.k].crowd) * (X ? X.rm : 1 / (1 + n / t.cap)) * mk * (b.inc > 0 ? 0.7 : 1), cg = t.cogs * (1 + Math.max(0, M.macro.pi - 2) * 0.02 * t.mat);
     const fixed = (t.labor * (b.mgr && !fr ? 1.25 : 1) + t.rent * (X ? X.rent : 1)) * c + (fr ? 0 : OPSC[b.ops] * t.rev * c), roy = fr && b.fz ? MM.SB_PLANS[b.fz.plan].roy : 0; return { rev, cg, fixed, profit: rev * (1 - cg - roy) - fixed, margin: (rev * (1 - cg - roy) - fixed) / Math.max(1, rev), roy: rev * roy }; }
   const ttm = (b, k) => b.hist.slice(-12).reduce((s, h) => s + h[k], 0), liq = (G, b) => b.own * T_(b.k).capex * st(G).cpi * 0.3;
-  const valOf = (G, b) => { const n = Math.min(12, b.hist.length); return liq(G, b) + (n >= 6 ? Math.max(0, 2.5 * ttm(b, 'net') * (12 / n)) : 0); };
+  /* 가치평가 (8.6.3). 값 = 집기 처분가 + 최근 12개월 이익 × 배수. 배수는 일률 2.5배가 아니라 업종과 실제 성과에서 나온다.
+       업종 base · 경기 민감도(cyc) · 사람 의존(key) · 유행 변동(tv)  →  업종 배수
+       × 매출 성장률(전년 대비) × 수익 안정성(월 이익의 들쭉날쭉 · 적자 달) × 브랜드 인지도 × 규모 · 업종 포화(점유율 대용)
+       × 가맹 확장성(본부 수입 비중, 가맹점 적자면 감점) × 운영 노하우 · 지식재산(운영 수준, 흥행 업종의 판권)
+     상장 전후에 같은 식을 쓴다 — 상장했다는 이유로 배수가 오르지 않는다. 회사 차입의 위험은 MM.sbCoValue에서 뺀다. 설명: docs/valuation-v8.6.3.md */
+  MM.SB_VAL = { base: 2.0, lo: 1.2, hi: 6 };
+  const multOf = (G, b) => { const t = T_(b.k), H = b.hist, n = Math.min(12, H.length), L = H.slice(-12), P = {};
+    P.ind = MM.SB_VAL.base * clamp(1.2 - 0.25 * t.cyc, 0.8, 1.15) * (1 - 0.08 * (t.key || 0)) * clamp(1.08 - 0.12 * t.tv, 0.85, 1.07);
+    if (H.length >= 24) { const a = L.reduce((s, h) => s + h.rev, 0), p0 = H.slice(-24, -12).reduce((s, h) => s + h.rev, 0); P.grow = p0 > 0 ? clamp(1 + 0.6 * (a / p0 - 1), 0.85, 1.4) : 1; } else P.grow = 1;
+    if (n >= 6) { const mu = L.reduce((s, h) => s + h.net, 0) / n, sd = Math.sqrt(L.reduce((s, h) => s + (h.net - mu) * (h.net - mu), 0) / n), cv = mu > 0 ? Math.min(1.5, sd / mu) : 1.5; P.stab = clamp(1.12 - 0.5 * cv - 0.04 * L.filter(h => h.net < 0).length, 0.7, 1.12); } else P.stab = 1;
+    P.brand = 0.88 + 0.35 * b.b; P.scale = 1 + 0.12 * (1 - Math.exp(-(b.own + b.fr) / 30)) * (1 - st(G).mk[b.k].crowd);
+    if (b.fz) { const hq = Math.max(0, L.reduce((s, h) => s + h.hq, 0)), ow = Math.max(0, L.reduce((s, h) => s + h.own, 0)); P.fran = clamp(1 + 0.35 * (hq + ow > 0 ? hq / (hq + ow) : 0), 1, 1.2) * (b.fz.bad > 0 ? 0.9 : 1); } else P.fran = 1;
+    P.know = (0.92 + 0.18 * b.q) * (t.tv >= 1.5 ? 1.08 : 1);
+    return { m: clamp(P.ind * P.grow * P.stab * P.brand * P.scale * P.fran * P.know, MM.SB_VAL.lo, MM.SB_VAL.hi), P }; };
+  MM.sbMult = multOf;
+  const earnOf = b => { const n = Math.min(12, b.hist.length); return n >= 6 ? Math.max(0, ttm(b, 'net') * (12 / n)) : 0; };
+  const valOf = (G, b) => { const e = earnOf(b); return liq(G, b) + (e > 0 ? e * multOf(G, b).m : 0); };
   MM.sbValue = (G, b) => valOf(G, b) * fOf(b); MM.sbUnit = unit; MM.sbRegOf = regOf;
-  MM.sbView = G => st(G).brands.map(b => { const t = T_(b.k), u = unit(G, b, false), f = unit(G, b, true), h = b.hist[b.hist.length - 1]; const co = coOfB(G.P, b), mineCo = co && !co.dead && co.owner === 'me', my = co ? (mineCo ? co.own / co.shares : 0) : fOf(b); return { b, t, u, f, co, run: canRun(G, b), value: valOf(G, b) * fOf(b), coValue: mineCo ? MM.bizMyValue(G.P, G.M, co) : 0, full: valOf(G, b), my, reg: regOf(b), inc: MM.sbIncorpCheck(G, b), last: h || null, net12: ttm(b, 'net') * my, rev12: ttm(b, 'rev'), crowd: st(G).mk[b.k].crowd, openCost: rnd(t.capex * st(G).cpi), maxOpen: Math.min(20, Math.floor(b.own * 0.25) + 1), canFz: !b.fz && b.own >= 3 && b.hist.length >= 12 && ttm(b, 'net') > 0 && b.b >= 0.35 }; });
+  MM.sbView = G => st(G).brands.map(b => { const t = T_(b.k), u = unit(G, b, false), f = unit(G, b, true), h = b.hist[b.hist.length - 1]; const co = coOfB(G.P, b), mineCo = co && !co.dead && co.owner === 'me', my = co ? (mineCo ? co.own / co.shares : 0) : fOf(b); return { b, t, u, f, co, mult: multOf(G, b), earn: earnOf(b), liq: liq(G, b), run: canRun(G, b), value: valOf(G, b) * fOf(b), coValue: mineCo ? MM.bizMyValue(G.P, G.M, co) : 0, full: valOf(G, b), my, reg: regOf(b), inc: MM.sbIncorpCheck(G, b), last: h || null, net12: ttm(b, 'net') * my, rev12: ttm(b, 'rev'), crowd: st(G).mk[b.k].crowd, openCost: rnd(t.capex * st(G).cpi), maxOpen: Math.min(20, Math.floor(b.own * 0.25) + 1), canFz: !b.fz && b.own >= 3 && b.hist.length >= 12 && ttm(b, 'net') > 0 && b.b >= 0.35 }; });
   MM.sbTotals = G => { const V = G.P.sb ? MM.sbView(G) : []; return { n: V.length, own: V.reduce((s, x) => s + x.b.own, 0), fr: V.reduce((s, x) => s + x.b.fr, 0), value: V.reduce((s, x) => s + x.value, 0), net12: V.reduce((s, x) => s + x.net12, 0), last: V.reduce((s, x) => s + (x.last ? x.last.net : 0), 0) }; };
   MM.sbNet = G => (G.P.sb ? rnd(G.P.sb.brands.reduce((s, b) => { const h = b.hist[b.hist.length - 1]; return s + (h ? (h.mine != null ? h.mine : h.net) : 0); }, 0)) : 0);
   const pay = (G, amt) => MM.flow(G.P, G.M, -amt), find = (G, id) => st(G).brands.find(b => b.id === +id);
@@ -118,7 +134,9 @@
     return { m, d: h.d, rev, cogs, sga: rev - cogs - h.mk - h.oh - h.net, mktg: h.mk, rd: 0, sal: 0, over: h.oh, dep: 0, int: 0, one: 0, oth: 0, tax: 0, ni: h.net, cash: 0, ppe: 0, debt: 0, eq: 0, units: 0, share: 0, cap: 0, size: 0, din: 0, icx: 0, ici: 0, sn: h.n, sf: h.fr, pre: h.ro != null || !h.fr ? 1 : 2 }; };
   function mkCo(G, b, tick) { const ppe = rnd(liq(G, b)), SH = 1e6, inv = b.corp.inv.map(i => ({ name: i.name, sh: Math.round(SH * i.pct), d: i.d, amt: i.paid })), own = SH - inv.reduce((s, i) => s + i.sh, 0), fin = b.hist.map((h, i) => finOf(h, i + 1));
     return { id: 0, owner: 'me', kind: 'store', sb: b.id, name: b.name, tick, mk: 'store', d0: b.corp.d, m: fin.length, cash: 0, ppe, debt: 0, paidIn: ppe, retained: 0, lossCF: 0, shares: SH, own, inv, pub: 0, listed: null, ipo: null, B: rnd(b.b * 100), mktg: 0, cap: 0, capQ: [], prods: [], pseq: 0, dev: null, know: 0, execs: { CEO: null, CTO: null, CMO: null, COO: null, CFO: null, RES: null }, cands: [], cseq: 0, fin, log: [], neg: 0, dead: 0, put: b.put, got: b.got, lastRound: -99, lastDiv: -99, cmd0: {}, st: { launched: 1, profitQ: 1 }, mkt: null }; }
-  MM.sbCoValue = function (P, M, c) { const b = P.sb ? P.sb.brands.find(x => x.id === c.sb) : null; return Math.max(0, (b ? valOf({ P, M }, b) : 0) + c.cash + (c.lent || 0) - c.debt - (c.owed || 0)); };
+  /* 회사 값 = 점포 평가 + 회사 현금 − 차입. 차입이 사업 가치의 30%를 넘으면 넘는 만큼 이익 가치를 깎는다(최대 −25%) — 빚이 많은 회사는 같은 이익이라도 싸다 */
+  MM.sbCoLev = function (P, M, c) { const b = P.sb ? P.sb.brands.find(x => x.id === c.sb) : null; if (!b) return { ev: 0, lev: 0, f: 1, liq: 0, earn: 0 }; const G = { P, M }, lq = liq(G, b), ev = valOf(G, b), d = c.debt + (c.owed || 0), lev = ev > 0 ? d / ev : d > 0 ? 9 : 0; return { ev, lev, liq: lq, earn: ev - lq, f: clamp(1 - 0.5 * Math.max(0, lev - 0.3), 0.75, 1) }; };
+  MM.sbCoValue = function (P, M, c) { const L = MM.sbCoLev(P, M, c); return Math.max(0, L.liq + L.earn * L.f + c.cash + (c.lent || 0) - c.debt - (c.owed || 0)); };
   /* 상장 요건은 회사 엔진의 것(MM.bizIpoCheck)을 그대로 쓴다 — 아직 회사 객체가 없으면 임시로 만들어 잰다 */
   MM.sbIpoCheck = function (G, b) { if (!b || !b.corp) return { ok: false, L: [], why: '법인으로 바꾼 브랜드만 상장할 수 있습니다' }; const c = coOfB(G.P, b); if (c) return Object.assign({ co: c }, MM.bizIpoCheck(c)); return MM.bizIpoCheck(mkCo(G, b, '')); };
   MM.sbIpoStart = function (G, id, o) { const { M, P } = G, b = find(G, id); o = o || {}; if (!b) return no('브랜드를 찾을 수 없습니다.'); if (!MM.SB_IPO) return no('점포 법인 상장은 아직 열리지 않았습니다.'); if (!b.corp) return no('법인으로 바꾼 브랜드만 상장할 수 있습니다.'); if (b.cid) return no(LINKED);
