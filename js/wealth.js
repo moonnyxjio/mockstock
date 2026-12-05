@@ -123,15 +123,15 @@
   /* ═════════ 운용 책임자 심화 ═════════ 만족도(sat) · 신뢰(trust) · 연간 성과 보수 · 연봉 협상 · 이직 제안 · 사직 · 은퇴 */
   const mgrInit = m => { if (m.sat == null) { m.sat = 65; m.trust = 50; m.bonus = 0; m.yr = []; m.mem = []; } return m; };
   const remember = (m, d, k, x) => { m.mem.push({ d, k, x }); if (m.mem.length > 30) m.mem.shift(); };
-  /* 성과 보수: (시장 대비 초과수익 − 낙폭 벌점 − 비용 비율) × 위탁 자산 × 10%, 연봉의 2배 상한. 손실이 나도 시장을 이겼으면 받을 수 있다 */
-  MM.pwBonusCalc = function (G, y) { const F = st(G), m = F.mgr; if (!m || !y) return null; const ddPen = Math.max(0, y.mdd - 0.15) * 0.5, cost = y.nav > 0 ? (y.fees + y.sal) / y.nav : 0, score = y.ret - y.bench - ddPen - cost, amt = rnd(clamp(score, 0, 1) * Math.max(0, y.nav) * 0.1); return { score, ddPen, cost, amt: Math.min(amt, m.pay * 2) }; };
+  /* 성과 보수: (시장 대비 초과수익 − 낙폭 벌점 − 비용 비율) × 위탁 자산 × 10%, 연봉의 1배 상한. 손실이 나도 시장을 이겼으면 받을 수 있다 */
+  MM.pwBonusCalc = function (G, y) { const F = st(G), m = F.mgr; if (!m || !y) return null; const ddPen = Math.max(0, y.mdd - 0.15) * 0.5, cost = y.nav > 0 ? (y.fees + y.sal) / y.nav : 0, score = y.ret - y.bench - ddPen - cost, amt = rnd(clamp(score, 0, 1) * Math.max(0, y.nav) * 0.1); return { score, ddPen, cost, amt: Math.min(amt, m.pay) }; };   /* 상한: 연봉 1배 (ENGINE 3 이후 시장 수익이 낮아져 2배 상한은 비용이 과했다 — t173) */
   function yearEnd(G, out) { const F = st(G), m = mgrInit(F.mgr), Y = F.reps.y[F.reps.y.length - 1]; if (!Y || Y.to !== G.M.day || m.lastYr === Y.to) return; m.lastYr = Y.to;
     const mdd = F.yMdd || 0, b = MM.pwBonusCalc(G, Object.assign({ mdd }, Y)); F.yMdd = 0; m.yr.push({ d: G.M.day, ret: Y.ret, bench: Y.bench, mdd, bonus: b.amt, score: b.score }); if (m.yr.length > 10) m.yr.shift();
     if (b.amt > 0) { const pay = Math.min(b.amt, F.cash); F.cash -= pay; MM.flow(G.P, G.M, -b.amt); F.sal += b.amt; m.bonus += b.amt; m.sat = clamp(m.sat + 12, 0, 100); plog(G, `성과 보수 ${big(b.amt)}원 — 시장 대비 ${(100 * (Y.ret - Y.bench)).toFixed(1)}%p, 낙폭 벌점 ${(b.ddPen * 100).toFixed(1)}%p, 비용 ${(b.cost * 100).toFixed(2)}%`); MM.icEvent(G, 'fo.bonus', mgrWho(F), { amt: b.amt, alpha: Y.ret - Y.bench }); remember(m, G.M.day, 'bonus', b.amt); }
     else { m.sat = clamp(m.sat - 6, 0, 100); plog(G, `성과 보수 없음 — 시장 대비 ${(100 * (Y.ret - Y.bench)).toFixed(1)}%p`); remember(m, G.M.day, 'nobonus', Y.ret - Y.bench); }
     m.trust = clamp(m.trust + (Y.ret - Y.bench) * 100, 0, 100);
-    /* 연봉 협상: 시장을 이긴 해에는 인상을 요구한다 */
-    if (Y.ret - Y.bench > 0.02 && !F.ask) { const pct = rnd(clamp((Y.ret - Y.bench) * 100, 5, 30)); F.ask = { d: G.M.day, until: G.M.day + MON, pay: rnd(m.pay * (1 + pct / 100) / 1e6) * 1e6, pct }; MM.icEvent(G, 'fo.raise.ask', mgrWho(F), { pct, pay: F.ask.pay }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${m.name}이(가) 연봉 ${pct}% 인상(${big(F.ask.pay)}원)을 요청했습니다 — 한 달 안에 답하세요` }); }
+    /* 연봉 협상: 시장을 2%p 넘게 이기고 수익도 난 해에 3~15% 인상을 요구한다 */
+    if (Y.ret - Y.bench > 0.02 && Y.ret > 0 && !F.ask) { const pct = rnd(clamp((Y.ret - Y.bench) * 50, 3, 15)); F.ask = { d: G.M.day, until: G.M.day + MON, pay: rnd(m.pay * (1 + pct / 100) / 1e6) * 1e6, pct }; MM.icEvent(G, 'fo.raise.ask', mgrWho(F), { pct, pay: F.ask.pay }); out.push({ t: 'warn', k: 'fo', pause: 1, m: `패밀리오피스 · ${m.name}이(가) 연봉 ${pct}% 인상(${big(F.ask.pay)}원)을 요청했습니다 — 한 달 안에 답하세요` }); }
     if (m.age != null) m.age += 1; }
   MM.pwRaise = function (G, yes) { const F = st(G), m = F.mgr; if (!m || !F.ask) return no('연봉 협상이 없습니다.'); mgrInit(m); const a = F.ask; F.ask = null;
     if (yes) { m.pay = a.pay; m.sat = clamp(m.sat + 15, 0, 100); remember(m, G.M.day, 'raise', a.pct); plog(G, `${m.name} 연봉 ${a.pct}% 인상 → ${big(a.pay)}원`); return ok(`연봉을 ${big(a.pay)}원으로 올렸습니다`); }

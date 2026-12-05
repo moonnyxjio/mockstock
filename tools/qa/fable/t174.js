@@ -41,7 +41,7 @@ const approveAll=(G,f)=>{ for(const x of G.P.fo.pend.slice()) if(x.type&&(!f||f(
   const rf=MM.foFund(G,200e8); step(G,63); const r2=MM.foRevoke(G,'sell'); ok(r2.ok,'해제(매도) '+r2.msg+' / '+rf.msg); ok(aud(G).length===0,'감사 '+aud(G).slice(0,2)); }
 
 // [7] 책임자 심화: 성과 보수 공식 · 연봉 협상 · 이직 제안 · 사직 · 은퇴
-{ const G=setup(5); const b=MM.pwBonusCalc(G,{ret:0.2,bench:0.1,mdd:0.25,fees:1e8,sal:9e8,nav:1000e8}); ok(Math.abs(b.score-(0.1-0.05-0.01))<1e-9&&b.amt===Math.min(Math.round(0.04*1000e8*0.1),G.P.fo.mgr.pay*2),'성과 보수 = (초과수익 − 낙폭 벌점 − 비용) × 위탁 10%, 상한 연봉 2배');
+{ const G=setup(5); const b=MM.pwBonusCalc(G,{ret:0.2,bench:0.1,mdd:0.25,fees:1e8,sal:9e8,nav:1000e8}); ok(Math.abs(b.score-(0.1-0.05-0.01))<1e-9&&b.amt===Math.min(Math.round(0.04*1000e8*0.1),G.P.fo.mgr.pay),'성과 보수 = (초과수익 − 낙폭 벌점 − 비용) × 위탁 10%, 상한 연봉 1배');
   const b2=MM.pwBonusCalc(G,{ret:-0.1,bench:-0.2,mdd:0.1,fees:0,sal:5e8,nav:1000e8}); ok(b2.amt>0,'손실이어도 시장을 이기면 보수');
   step(G,252*2+30); const m=G.P.fo.mgr; ok(m&&m.yr.length>=2,'연간 평가 2회'); ok(G.P.icev.list.some(e=>e.kind==='fo.bonus')||m.yr.some(y=>y.bonus===0),'보수 지급 또는 없음 기록');
   G.P.fo.ask={d:G.M.day,until:G.M.day+21,pay:m.pay*1.1,pct:10}; const s0=m.sat; MM.pwRaise(G,false); ok(m.sat<s0,'인상 거절 → 만족도 하락');
