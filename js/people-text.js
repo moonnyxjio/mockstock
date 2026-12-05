@@ -2,6 +2,9 @@
    대사가 아니다. 인물 등록소의 분류 이름 · 연대기 문장 틀만 있다. 공식 대화 원고는 docs/content/conv-volNN.md(GPT)로 들어온다. */
 (function (root) {
   const MM = (root.MM = root.MM || {});
+  /* 조사: 받침에 따라 (으)로 · 을/를 */
+  const last = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 : -1; };
+  const ro = w => w + (last(w) > 0 && last(w) !== 8 ? '으로' : '로'), jo = (w, a, b) => w + (last(w) > 0 ? a : b);
   MM.HF_TXT = {
     me: '나',
     role: { player: '창립자', rival: '투자자', exec: '임원', prof: '교수', staff: '비서실 직원', cio: '운용 책임자', founder: '창업자', free: '구직 중', none: '소속 없음' },
@@ -22,12 +25,12 @@
     dim: { like: '호감', close: '친밀', trust: '신뢰', resp: '존경', love: '애정', riv: '경쟁심', envy: '질투', stake: '이해관계', val: '가치관 일치', conf: '갈등' },
     /* 연대기 문장 틀 */
     car: {
-      first: (n, t) => (n ? `${n} ${t || ''}`.trim() : '기록 시작'), join: (n, t) => `${n} ${t || ''} 합류`.replace('  ', ' '), leave: (n, t, x) => `${n} 떠남${x ? ' — ' + x : ''}`, title: (n, t) => `${n} 직책 변경 — ${t}`,
+      first: (n, t) => (n ? `${n} ${t || ''}`.trim() : '기록 시작'), join: (n, t) => `${n}${t ? ' ' + ro(t) : '에'} 합류`, leave: (n, t, x) => `${jo(n, '을', '를')} 떠남${x ? ' — ' + x : ''}`, title: (n, t) => `${n} 직책 변경 — ${t}`,
       owner: (n, t, x) => `${n} — ${x}`, found: n => `${n} 창업`, retire: (n, t, x) => `${n ? n + ' ' : ''}은퇴${x && !/^(정년 )?은퇴$/.test(x) ? ' — ' + x : ''}`, lost: () => '소식이 끊김', out: (n, t, x) => `업계를 떠남${x ? ' — ' + x : ''}`
     },
     mem: {
-      met: () => '처음 알게 됨', join_me: (n, t) => `내 ${n}에 ${t || ''}(으)로 들어옴`.replace(' (으)', '(으)'), left_me: (n, t, x, y) => `내 ${n}을(를) 떠남${y != null ? ` (함께한 ${y}년)` : ''}${x ? ' — ' + x : ''}`,
-      alma: n => `${n} 졸업 — 내가 세운 대학`, mentor: n => `${n} 교수의 지도를 받음`, found: n => `${n} 창업`, retire: () => '은퇴', rival_co: (n, t, x) => `${x}의 ${n}(으)로 옮김`, optx: n => `${n} 스톡옵션 행사`, rejoin_me: (n, t) => `내 ${n}(으)로 돌아옴`
+      met: () => '처음 알게 됨', join_me: (n, t) => `${n}에 ${t ? ro(t) + ' ' : ''}합류`, left_me: (n, t, x, y) => `${n ? jo(n, '을', '를') + ' ' : ''}떠남${y != null ? ` (함께한 ${y}년)` : ''}${x ? ' — ' + x : ''}`,
+      alma: n => `${n} 졸업 — 내가 세운 대학`, mentor: n => `${n} 교수의 지도를 받음`, found: n => `${n} 창업`, retire: () => '은퇴', rival_co: (n, t, x) => `${x}의 ${ro(n)} 옮김`, optx: n => `${n} 스톡옵션 행사`, rejoin_me: (n, t) => `${n}에 ${t ? ro(t) + ' ' : ''}복귀`
     },
     owner: { mine: '내 회사가 됨', other: '주인이 바뀜' },
     wealth: { untracked: '개인 저축은 아직 추적하지 않습니다 (H2)', fin: '금융자산', biz: '회사 지분', eq: '임직원 주식', income: '연 소득' },

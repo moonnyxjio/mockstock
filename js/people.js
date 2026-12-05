@@ -193,13 +193,18 @@
   function syncTalent(G, H, t, w, seen, first) {
     const key = 'tl:' + t.id; let p = byKey(H, key), isNew = false;
     if (t.self) { const me = H.p.me; if (me && me.ref.tl == null) link(H, me, key); seen[key] = 1; ageSync(G, me, t.age); return; }
-    if (!p) { if (!worth(t)) return; p = make(G, H, { name: t.name, age: t.age, src: 'tl', key }); character(G, p, t); p.snap = talSnap(G, p, t); isNew = true; }
+    if (!p) { if (!worth(t)) return; p = make(G, H, { name: t.name, age: t.age, src: 'tl', key }); character(G, p, t); isNew = true; }
     seen[key] = 1;
     if (p.ref.tl == null) link(H, p, key);   // 다시 나타난 사람(교수로 돌아옴 등)
     if (t.alma && !p.me.alma) { const A = acOf(G.P), n = (A && A.name) || '내 대학'; p.me.alma = 1; p.me.univ = n; if (!p.me.met) p.me.met = t.d != null ? t.d : G.M.day; remember(G, p, 'alma', { n, o: 'me' }, p.me.met); const e = tieStart(G, H, 'me', p.id, 'alma', { n, from: 'me' }); if (!e.almaSeed) { e.almaSeed = 1; bump(e, p.id, { like: 5 + 2 * ((A && A.schol) || 0), resp: 5 }); } }
     if (t.mentor != null && !p.me.mt) { p.me.mt = 1; const m = byKey(H, 'tl:' + t.mentor); if (m) { remember(G, p, 'mentor', { n: m.name, o: m.id }); const e = tieStart(G, H, m.id, p.id, 'mentor', { from: m.id }); if (!e.mtSeed) { e.mtSeed = 1; bump(e, p.id, { resp: 20, like: 10 }); bump(e, m.id, { like: 10 }); } } }
     setState(G, H, p, talState(G, t, w), isNew, first);
-    if (t.known >= 1 && !p.me.met) { p.me.met = G.M.day; remember(G, p, 'met', { o: 'me' }); }
+    if (first && isNew && !p.me.mine) {   // 등록소가 생기기 전에 내 회사에 있었던 사람: 인재 엔진의 마지막 소속 · 도감 기록에서 읽는다
+      const lc = t.last ? coById(G.P, t.last.cid) : null, T0 = G.P.world && G.P.world.tal, dx = T0 && T0.dex ? T0.dex.p[t.id] : null;
+      if ((lc && lc.owner === 'me') || (dx && dx.mine)) { p.me.ex = 1; if (!p.me.met) p.me.met = dx && dx.d != null ? dx.d : t.d; remember(G, p, 'left_me', { n: lc ? lc.name : (dx && dx.co) || '', t: t.last ? roleKo(t.last.role) : '', x: '', o: 'me' }, t.d); }
+    }
+    let fresh = isNew; if (t.known >= 1 && !p.me.met) { p.me.met = G.M.day; remember(G, p, 'met', { o: 'me' }); fresh = true; }
+    if (fresh || !p.snap || (!p.snap.st && (p.me.mine || p.me.alma))) p.snap = talSnap(G, p, t);   // 인연이 생긴 날 바로 능력 기록을 남긴다(그 뒤로는 달마다)
     ageSync(G, p, t.age);
   }
   function syncStaff(G, H, s, seen, first) {
