@@ -13,7 +13,7 @@
 | [CAPITALISM & IDIOTS](specs/capitalism-and-idiots.md) | 블랙코미디 대사 엔진, 콘텐츠 데이터 분리 | 백로그 · [대사 원고 VOL.01–07](content/CI_INDEX.md) |
 | [THE POWER GAME](specs/power-game.md) | 다차원 권력 지표, 정부·정책, 기관 (W1~W8) | 백로그 |
 | [THE INNER CIRCLE](specs/inner-circle.md) | 개인 비서실, 명령 센터, 저택 시설, VIP | 백로그 |
-| [APPOINTMENTS & VIP ACCESS](specs/appointments-vip.md) | 회장 개인 일정 · 면담 · VIP 접근 · 초청 · 의전 (A1~A7). INNER CIRCLE 11장의 두 화면을 구체화 | A1~A3 구현 (8.6.23, [appointments-vip-1](appointments-vip-1.md)) · 2차 지시([원문](specs/appointments-vip-2-directive.md)) 일부 구현 (8.6.23, [appointments-vip-2](appointments-vip-2.md)) · **main 미반영(브랜치)** · A4~A7 백로그 |
+| [APPOINTMENTS & VIP ACCESS](specs/appointments-vip.md) | 회장 개인 일정 · 면담 · VIP 접근 · 초청 · 의전 (A1~A7). INNER CIRCLE 11장의 두 화면을 구체화 | A1~A3 구현 (8.6.24, [appointments-vip-1](appointments-vip-1.md)) · 2차 지시([원문](specs/appointments-vip-2-directive.md)) 일부 구현 (8.6.24, [appointments-vip-2](appointments-vip-2.md)) · **main 미반영(브랜치)** · A4~A7 백로그 |
 | [THE ART OF CAPITALISM](specs/visual-experience-2.md) | VISUAL EXPERIENCE 2.0 — 콘텐츠별 화면 재설계, UI RELEASE 1~6 | UI RELEASE 1 완료 (V8.0 그림·쇼핑·부동산, V8.1 점포·스타트업, V8.2 기업 분석·[디자인 시스템](DESIGN_SYSTEM.md)) · 2 일부(V8.5 LIFE 머리말·영수증) · 3~6 백로그 |
 
 ## 상용화

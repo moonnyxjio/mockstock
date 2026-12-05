@@ -1,4 +1,4 @@
-# APPOINTMENTS & VIP ACCESS 1차 — A1 ~ A3 (8.6.23)
+# APPOINTMENTS & VIP ACCESS 1차 — A1 ~ A3 (8.6.24)
 
 명세 원문: [specs/appointments-vip](specs/appointments-vip.md). 전담 세션 브랜치 `claude/appointments-vip`.
 PRIVATE OFFICE에 「개발 예정」으로만 있던 두 탭을 실제로 플레이할 수 있게 만들었다.

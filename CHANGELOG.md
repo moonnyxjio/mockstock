@@ -2,7 +2,7 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
-## 2026-12-06 — 8.6.23 APPOINTMENTS & VIP ACCESS (A1~A3 + 2차, 빌드 `8.6.23+20261206h`)
+## 2026-12-06 — 8.6.24 APPOINTMENTS & VIP ACCESS (A1~A3 + 2차, 빌드 `8.6.24+20261206i`)
 
 - 창립자 지시 [APPOINTMENTS & VIP ACCESS II](docs/specs/appointments-vip-2-directive.md) 가운데 독립적으로 되는 것. 기록 [appointments-vip-2](docs/appointments-vip-2.md).
 - **돈이 아닌 접근 경로**: 투자 실적(수익률 순위) · 전문성 · 소개를 접근 요소에 넣고 순자산의 무게를 낮춤. 소액이어도 수익률 1위면 절반 이상이 열리고, 현금 1조여도 실적이 없으면 여럿이 거절.
@@ -11,7 +11,7 @@
 - 지위가 오를수록 NPC가 먼저 찾아오는 빈도 증가, 아주 잘 풀린 만남 뒤 다른 사람 소개.
 - 시험 `t-appt-1` 143건 · `p-appt-1` 38건 · `npm test` 50건. A4 메신저 · A6 저택 행사는 미착수.
 
-### 같은 빌드 8.6.23에 함께 들어간 1차 — APPOINTMENTS & VIP ACCESS A1~A3
+### 같은 빌드 8.6.24에 함께 들어간 1차 — APPOINTMENTS & VIP ACCESS A1~A3
 
 - PRIVATE OFFICE에 「개발 예정」으로만 있던 **APPOINTMENTS** · **VIP ACCESS** 두 탭을 실제 콘텐츠로 만듦 (명세 [specs/appointments-vip](docs/specs/appointments-vip.md), 기록 [appointments-vip-1](docs/appointments-vip-1.md)). 새 파일 `js/appt.js` · `js/appt-text.js` · `js/ui-appt.js`.
 - A1 일정: 일간 · 주간 · 월간 달력. 내 면담 + 이미 있는 날짜 있는 일(분기 승부 마감 · 주주총회 · 경매 교체 · 비서실 기한 · 급여일 · 책임자 계약 · 시설 완공 · 졸업식 · 포럼).
@@ -21,6 +21,19 @@
 - 사람을 새로 만들지 않음(공통 인물 ID 전). 관계 수치는 대화 엔진의 저장소 하나만 사용. 메신저 연결 지점: `P.icev`의 `ap.*` + `MM.icAction`.
 - 다른 세션 파일 두 곳을 한 줄씩 고침: `js/ui-office.js`(탭 넘기기), `tests/dialogue.test.js`(불변 비교에서 `P.appt` · `P.icev` 제외).
 - 시험: `tools/qa/appt/t-appt-1.js` 117건(경제 불변 · 요청/수락/거절/연기/충돌/대리/불참 · 저장 복원), `p-appt-1.js` 브라우저 36건(1280 · 390), `npm test` 45건, `t170~t177`. 저장 형식 그대로.
+
+## 2026-12-06 — 8.6.23 INNER CIRCLE VII (빌드 `8.6.23+20261206h`)
+
+창립자 지시 「INNER CIRCLE VI 검토」 · 「INNER CIRCLE VII」 ([inner-circle-7](docs/inner-circle-7.md)).
+
+- 운용 책임자의 종목 판단에서 엔진 내부 값(실제 성장 · 가격 괴리) 참조를 없애고 공개 정보(발표된 실적 성장 − 시장 기대 성장, 업종 대비 PER)와 분석 오차로 바꿈. 비상장 실사 오차 하한.
+- 대규모 운용: 하루 거래량 기준 분할 체결(능력이 높을수록 참을성), 거래량 기준 종목 보유 상한, 호가 밀림 비용 기록. 시장 엔진은 그대로.
+- 고용: 최소 운용 규모를 인재의 판단으로(허세형 거절 · 나머지는 깎아 주지 않음), 연봉이 위탁의 2% 이상이면 경고 창(막지 않음). 줄 돈이 없으면 책임자가 떠남(개인 현금 음수 방지).
+- 저택: 장소 인터페이스 `MM.facVenues`(일정 · 초청 세션용, 읽기 전용).
+- 수익률 보고 정정(1조 「전 등급 시장 하회」는 틀린 문장), 비교 기준에 「시장 추종(배당 포함)」 추가. 시뮬 10억 ~ 100조 × 7가지 × 시드 5개(`docs/sim/fo-matrix-7.md`).
+- GPT 공식 대사 집필 자료 `docs/content/cio/`(자동 생성 `tools/content/cio-talk-export.cjs`).
+- 시험: `t178` · `t179` 신규, `t175` · `t173` 갱신. 저장: `F.work` · `F.slip`이 늘어난다.
+
 ## 2026-12-06 — 8.6.22 SOLO BUSINESS I: 개인 과외 (빌드 `8.6.22+20261206g`)
 
 - 창업자 지시 PERSONAL BUSINESS OVERHAUL P1 · P2. 개인 과외가 카페 화면(직영점 추가 · 메뉴)이 아니라 **과외 전용 화면**으로 바뀌었다 (`js/solo.js` · `js/ui-tutor.js`, 명세 [personal-business](docs/specs/personal-business.md)).
