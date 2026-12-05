@@ -2,9 +2,10 @@
    docs/content/conv-volNN.md (원고 원본, 대화마다 ```json 블록) + conv-volNN-manifest.json (tags · nudge · blocked)
    → 검증 → js/talk-volNN.js(생성) · docs/content/CONV_INDEX.md(색인) · index.html 스크립트 줄 갱신 → 실제 게임 엔진에서 모든 길 시험.
    원고 문장은 고치지 않는다. 엔진(js/talk.js)도 고치지 않는다 — 엔진이 아직 지원하지 않는 화자 · 발동은 자동으로 「비활성(사유)」.
-   --check: 파일을 쓰지 않고 생성 결과가 저장소와 같은지만 본다(시험용). 실패하면 종료 코드 1. */
+   --check: 파일을 쓰지 않고 생성 결과가 저장소와 같은지만 본다(시험용). 실패하면 종료 코드 1.
+   8.6.20: 원고 상태 기록(docs/content/CONV_STATUS.json) · 배포된 대화의 저장 호환 검사(없어진 대화 · 노드는 manifest retired에 적어야 함) · 용량 예산. */
 'use strict';
-const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), crypto = require('node:crypto');
 const ROOT = path.resolve(__dirname, '../..'), DOC = path.join(ROOT, 'docs/content'), ARGS = new Set(process.argv.slice(2));
 const CHECK = ARGS.has('--check'), PATHS = !ARGS.has('--no-paths');
 const errs = [], warns = [], E = (id, m) => errs.push(`${id}: ${m}`), W = (id, m) => warns.push(`${id}: ${m}`);
@@ -30,8 +31,8 @@ for (const v of vols) {
   const mf = path.join(DOC, `conv-vol${nn(v)}-manifest.json`), M = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : {};
   const jf = path.join(DOC, `conv-vol${nn(v)}.json`);
   if (fs.existsSync(jf)) { const J = JSON.parse(fs.readFileSync(jf, 'utf8')); if (JSON.stringify(J.convs) !== JSON.stringify(convs)) E(`VOL${nn(v)}`, 'md와 json의 대화가 다름 (md가 원본)'); }
-  const tags = Object.assign({}, M.tags || {}), nudge = M.nudge || {}, blocked = M.blocked || {};
-  out.push({ v, convs, tags, nudge, blocked, active: [], off: {} });
+  const tags = Object.assign({}, M.tags || {}), nudge = M.nudge || {}, blocked = M.blocked || {}, retired = M.retired || {};
+  out.push({ v, convs, tags, nudge, blocked, retired, active: [], off: {}, sha: crypto.createHash('sha256').update(md).digest('hex').slice(0, 16), bytes: md.length });
   Object.assign(KNOWN_TAGS, tags);
 }
 /* 임시 · 프로토타입 팩 id와도 겹치면 안 된다 */
@@ -81,6 +82,16 @@ for (const V of out) for (const c of V.convs) {
   else { const bad = Object.values(c.n).flatMap(n => [].concat(n.s || [], ...(n.alt || []).map(a => a.s))).find(l => Array.isArray(l) && !CAPS.who.includes(l[0])); if (bad) V.off[c.id] = '엔진이 아직 지원하지 않는 화자(대사 줄): ' + bad[0]; else V.active.push(c); }
 }
 for (const V of out) for (const id in V.blocked) if (!V.convs.some(c => c.id === id)) W(`VOL${nn(V.v)}`, `목록의 보류 ${id}가 원고에 없음`);
+
+/* 3-1. 저장 호환: 이미 생성 · 배포된 팩(지금 저장소의 js/talk-volNN.js)에 있던 대화 · 노드가 사라지면, 열린 대화가 있는 저장이 깨질 수 있다.
+   지우려면 manifest의 retired에 { id: 사유 }로 적는다 — 엔진이 그 대화를 열지 않고, 이미 열린 것은 「원고가 바뀌어 닫힌 대화」로 닫는다 */
+for (const V of out) { const f = path.join(ROOT, `js/talk-vol${nn(V.v)}.js`); if (!fs.existsSync(f)) continue;
+  const ctx = { MM: {} }; ctx.window = ctx; try { vm.runInNewContext(fs.readFileSync(f, 'utf8'), ctx); } catch (e) { W(`VOL${nn(V.v)}`, '이전 생성 팩을 읽지 못함'); continue; }
+  const prev = ((ctx.MM.TALK_PACKS || [])[0] || { convs: [] }).convs, now = new Map(V.convs.map(c => [c.id, c]));
+  for (const pc of prev) { const c = now.get(pc.id);
+    if (!c) { if (!V.retired[pc.id]) E(pc.id, '배포된 대화가 원고에서 사라짐 — manifest retired에 사유를 적어야 함(저장 호환)'); continue; }
+    for (const nid in pc.n) if (!c.n[nid] && !V.retired[pc.id]) E(pc.id, `배포된 노드 ${nid}가 사라짐 — 열린 대화가 이 노드에 있을 수 있음(노드 id는 유지하거나 retired)`); } }
+for (const V of out) for (const id in V.retired) { if (V.convs.some(c => c.id === id)) { const i = V.active.findIndex(c => c.id === id); if (i >= 0) V.active.splice(i, 1); V.off[id] = '은퇴: ' + V.retired[id]; } }
 
 /* 4. 생성 */
 const strip = c => { const o = {}; for (const k in c) if (k[0] !== '_') o[k] = c[k]; return o; };
@@ -153,10 +164,24 @@ ${warns.slice(0, 200).map(w => '- ' + w).join('\n') || '없음'}
 `;
 files['docs/content/CONV_INDEX.md'] = index;
 
+/* 6-1. 원고 상태 기록 — 원고별 수령(해시) · 검증 · 활성/비활성 · 통합 빌드. 상태: active | inactive | retired */
+const BUILD = (MM0.BUILD && MM0.BUILD.id) || '?';
+const status = { note: '자동 생성 — tools/content/conv-build.cjs. 「통합 빌드」는 이 원고 해시가 처음 생성 팩에 들어간 빌드(그 뒤 main 배포는 docs/BUILDS.md)', vols: out.map(V => {
+  const prev = (() => { try { return JSON.parse(fs.readFileSync(path.join(DOC, 'CONV_STATUS.json'), 'utf8')).vols.find(x => x.vol === V.v); } catch (e) { return null; } })();
+  const same = prev && prev.sha === V.sha;
+  return { vol: V.v, file: `docs/content/conv-vol${nn(V.v)}.md`, sha: V.sha, received: same ? prev.received : BUILD, validated: errs.length ? 'fail' : 'pass', paths: V.active.reduce((t, c) => t + Math.min(c._paths, 64), 0),
+    convs: V.convs.length, active: V.active.length, inactive: Object.keys(V.off).filter(k => !V.retired[k]).length, retired: Object.keys(V.retired).length,
+    integrated: same && prev.integrated ? prev.integrated : BUILD,
+    state: Object.fromEntries(V.convs.map(c => [c.id, V.retired[c.id] ? 'retired' : V.off[c.id] ? 'inactive' : 'active'])) }; }) };
+files['docs/content/CONV_STATUS.json'] = JSON.stringify(status, null, 1) + '\n';
+/* 6-2. 용량 예산: 생성 팩 합계(브라우저가 처음에 모두 읽는다). 4MB를 넘으면 경고 — 그때는 권별 지연 로딩을 검토 */
+const packBytes = out.reduce((t, V) => t + Buffer.byteLength(files[`js/talk-vol${nn(V.v)}.js`]), 0);
+if (packBytes > 4 * 1024 * 1024) W('용량', `생성 팩 합계 ${(packBytes / 1048576).toFixed(1)}MB — 지연 로딩 검토`);
+
 /* 7. 쓰기 / 확인 */
 let diff = 0;
 for (const [f, s] of Object.entries(files)) { const p = path.join(ROOT, f), cur = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null;
   if (cur === s) continue; if (CHECK) { diff++; console.log('다름: ' + f); } else fs.writeFileSync(p, s); }
-console.log(`권 ${out.length} · 대화 ${all.length} · 활성 ${act.length} · 비활성 ${all.length - act.length} · 시험한 길 ${pathsRun} · 경고 ${warns.length} · 오류 ${errs.length}`);
+console.log(`권 ${out.length} · 대화 ${all.length} · 활성 ${act.length} · 비활성 ${all.length - act.length} · 시험한 길 ${pathsRun} · 생성 팩 ${(packBytes / 1024).toFixed(0)}KB · 경고 ${warns.length} · 오류 ${errs.length}`);
 if (errs.length) { console.log(errs.slice(0, 50).map(e => '오류 ' + e).join('\n')); process.exit(1); }
 if (CHECK && diff) { console.log('생성 결과가 저장소와 다릅니다 — node tools/content/conv-build.cjs 를 돌려 커밋하세요'); process.exit(1); }
