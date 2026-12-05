@@ -27,7 +27,7 @@ console.log('[2] 5년 결과 (책임자·시장에 따라 달라짐, 보장 없�
   ok(aud(G).length===0,'10년 감사(위탁 수량 ≤ 실제 보유 포함) '+aud(G).slice(0,2));   /* 10년이면 "결정의 순간" 기본 선택이 직접 매수를 하므로 위탁 칸 = 전체 보유는 아니다 */ console.log(`[3] 10년 사용자 지정: ${pc(e.ret)} (시장 ${pc(e.bench)}) · ${((Date.now()-t0)/10)|0}ms/년`); }
 
 // [4] 폭락장 (시드 17: 6년 안에 종합지수 고점 대비 −46%) — CRISIS ALPHA 유무 비교
-{ const run=tr=>{ const G=setup(17,1500e8,{trait:tr,man:{strat:'growth',lossRep:12}}); MM.foFund(G,1000e8); let mdd=0,pk=0,alert=0; for(let i=0;i<252*6;i++){ step(G,1); const n=MM.foNav(G); pk=Math.max(pk,n); mdd=Math.max(mdd,1-n/pk); } alert=(G.P.fo.ddN||0)>0; return {G,mdd,alert,crisis:G.P.fo.log.some(x=>/CRISIS ALPHA/.test(x.m))}; };
+{ const run=tr=>{ const G=setup(17,1500e8,{trait:tr,man:{strat:'growth',lossRep:12}}); MM.foFund(G,1000e8); let mdd=0,pk=0,alert=0; for(let i=0;i<252*6;i++){ step(G,1); const n=MM.foNav(G); pk=Math.max(pk,n); mdd=Math.max(mdd,1-n/pk); } alert=(G.P.fo.ddN||0)>0; return {G,mdd,alert,crisis:G.P.fo.crisisLog!=null||G.P.fo.log.some(x=>/CRISIS ALPHA/.test(x.m))}   /* 7차: 분할 체결 기록이 늘어 로그가 밀릴 수 있어 발동 표시(crisisLog)로 본다 */; };
   const a=run('CRISIS_ALPHA'), b=run(null); ok(a.crisis,'급락 때 CRISIS ALPHA 발동'); ok(a.alert||b.alert,'손실 보고 알림'); ok(aud(a.G).length===0&&aud(b.G).length===0,'폭락장 감사');
   console.log(`[4] 폭락장 최대 낙폭: CRISIS ALPHA ${pc(a.mdd)} · 특성 없음 ${pc(b.mdd)} (같은 책임자·같은 시장)`); }
 

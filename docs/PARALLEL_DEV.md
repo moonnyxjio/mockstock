@@ -75,4 +75,4 @@
 ## 8. 시험 파일 번호 (2026-12-05)
 
 새 시험 파일을 만들기 전에 모든 원격 브랜치의 `tools/qa`·`tests`를 확인한다: `for b in $(git branch -r | grep -v HEAD); do git ls-tree -r --name-only $b -- tools/qa tests; done | sort -u`.
-세션별로 쓰는 구간: **t170~t179 INNER CIRCLE**. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.
+세션별로 쓰는 구간: **t170~t179 INNER CIRCLE**. t170~t179를 다 써서(2026-12-06) 다음 INNER CIRCLE 시험은 **tic01~tic99**(`tools/qa/fable/tic01.js` …)를 쓴다. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.

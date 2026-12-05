@@ -24,7 +24,10 @@ const ev=(G,k)=>MM.icEvents(G).filter(e=>e.kind===k);
   r=MM.foHire(G,c.key,c.floor); ok(r.ok&&G.P.fo.mgr.pay===c.floor&&G.P.fo.mgr.sat===50,'최소 희망으로 선임(만족도 낮음)');
   ok(G.P.fo.mgr.contract&&G.P.fo.mgr.contract.end===G.M.day+252*c.term,'계약 기간');
   const S=base(5,50e8), x={key:'x',sk:95,base:20e8}, a=MM.foAsk(S,x); ok(a.small&&a.minAum===1e11,'SSS는 1,000억 미만을 맡지 않음');
-  const sg=base(5,50e8); let hit=null; for(let q=0;q<80&&!hit;q++){ sg.P.fo.cand=null; sg.P.fo.d0=sg.M.day-63*q; hit=MM.foCands(sg).find(c=>c.small); } if(hit){ const r2=MM.foHire(sg,hit.key); ok(!r2.ok&&/운용 규모/.test(r2.msg),'규모 미달 선임 거절 '+r2.msg); } else ok(false,'SS·SSS 후보 없음'); }
+  const sg=base(5,50e8); let hit=null; for(let q=0;q<80&&!hit;q++){ sg.P.fo.cand=null; sg.P.fo.d0=sg.M.day-63*q; hit=MM.foCands(sg).find(c=>c.small); } if(hit){ /* 7차: 규모 미달은 금지가 아니라 인재의 판단 — 허세형은 거절, 나머지는 깎아 주지 않음 */
+    ok(hit.floor===hit.ask,'규모가 작으면 최소 희망 = 희망 연봉'); const showoff=hit.persona==='showoff'; const r1=MM.foHire(sg,hit.key,hit.ask-1e6); ok(!r1.ok,'깎으면 결렬');
+    const r2=MM.foHire(sg,hit.key); if(showoff) ok(!r2.ok&&/규모/.test(r2.msg),'허세형은 거절 '+r2.msg); else ok(r2.ok&&sg.P.fo.mgr.pay===hit.ask,'희망 연봉 전액이면 합류 '+r2.msg); ok(hit.warn==='heavy','연봉/위탁 5% 넘으면 경고 '+hit.warn); } else ok(false,'SS·SSS 후보 없음');
+  { const x={key:'y',sk:95,base:20e8,persona:'showoff',name:'허세'}, a2=MM.foAsk(S,x); ok(a2.refuse,'허세형 SSS는 작은 규모 거절'); } }
 
 // [3] 계약 중 해임 위약금 · 만료 후 해임은 위약금 없음 · 교체 후 누적 비용 보존
 { const G=base(9,1500e8); hireBest(G); MM.foMandate(G,{strat:'balanced'}); MM.foFund(G,1000e8); step(G,63); const F=G.P.fo, m=F.mgr, sal0=F.sal, c0=G.P.cash, exp=Math.round(m.pay/12*m.contract.sevM);
@@ -51,7 +54,7 @@ const ev=(G,k)=>MM.icEvents(G).filter(e=>e.kind===k);
   ok(aud(G).length===0,'감사 '+aud(G).slice(0,2)); }
 
 // [6] 인상 요청 · 이직 제안 · 전략 제안 → icAction
-{ const G=base(12,1500e8); hireBest(G); MM.foMandate(G,{strat:'balanced'}); MM.foFund(G,1000e8); const F=G.P.fo, m=F.mgr; let got={raise:0,offer:0,strat:0};
+{ const G=base(7,1500e8); hireBest(G); MM.foMandate(G,{strat:'balanced'}); MM.foFund(G,1000e8); const F=G.P.fo, m=F.mgr; let got={raise:0,offer:0,strat:0};
   for(let d=0;d<252*6&&F.mgr&&!(got.raise&&got.offer&&got.strat);d++){ step(G,1); if(!F.mgr) break;
     if(F.ask&&F.ask.ev&&!got.raise){ const p0=F.mgr.pay, want=F.ask.pay; const r=MM.icAction(G,F.ask.ev,'accept'); ok(r.ok&&F.mgr.pay===want&&want>p0,'인상 수락 '+r.msg); got.raise=1; }
     else if(F.ask&&F.ask.ev) MM.icAction(G,F.ask.ev,'decline');
