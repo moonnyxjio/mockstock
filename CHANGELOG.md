@@ -2,6 +2,19 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-05 — 8.6.17 FRANCHISE HEALTH (빌드 `8.6.17+20261205y`)
+
+창립자 지시 「V8.6 REMAINING WORK & ACADEMY III」 ([원문](docs/specs/directive-2026-12-05e-v86-remaining-academy3.md)) 1~4항. 기록: [valuation-franchise-v8.6.17](docs/valuation-franchise-v8.6.17.md).
+
+- §1 가치평가 분해 `tools/qa/fable/tval.js`: 같은 엔진 · 시드 · 봇 정책으로 일률 2.5배 / 8.6.7 식 / 지금 식을 돌려 평가이익과 경로 차이를 나눈다. 식이 만든 평가이익은 순자산의 1~13%, 나머지는 방향이 일정하지 않은 경로 차이였다.
+- §1 배수에 자기 잠식 · 가맹점 수익성 · 성장 둔화 · 가맹점 폐업률을 반영(`MM.SB_VAL.k`). 기존 저장 재평가 중앙 +10.4% → +6.8%, 최대 +20.6% → +13.8%. 「평가 내역」에 새 항목 표시.
+- §3 포화 · 가맹 진단 `MM.sbHealth` + 점포 카드의 진단 창: 상권별 포화도, 직영 · 가맹점 평균 이익, 폐업률, 기존 점포 매출 잠식, 신규 출점 순효과, 브랜드 평판, 3단계 경고(시간 정지 없음). 자동 모집 관리(기본 꺼짐, 내가 정한 기준). 시험 `t195` · `ui195`.
+- §2 직접 참여형 경매: 명세 [live-auction-npc-spec](docs/specs/live-auction-npc-spec.md)와 지금 규칙을 고정하는 시험 `t194`(추정가 · 기준가 · 경쟁자 상한이 플레이어 자산과 무관). **가격 규칙은 바꾸지 않았다.**
+- §4 저장 용량 조사 `tools/qa/fable/tsave.js` → [SAVE_SYSTEM](docs/SAVE_SYSTEM.md): 100년 저장은 압축 뒤 227만 자(예비 칸까지 453만 자, 한도 약 500만 자), 78%가 일별 시세 · 순자산 곡선. 기록은 지우지 않았다.
+- 고친 것: 계좌 주식을 회사 지분으로 옮길 때 평가손익을 확정하지 않아 장부가 어긋나던 것(`js/exit.js`, V7.9부터, 봇 시드 4에서 장부 불일치 60건 → 0). 8.6.10 뒤 깨져 있던 `t191 long 100`(50년쯤 부도)의 운영 정책을 자동 모집 관리로 바꿈 — 100년 통과.
+- 저장: 형식 그대로. 브랜드에 `fz.auto` · `fz.as` · `hw`, 월 기록에 `nw` · `cl`이 늘어난다(없어도 동작).
+- 안 한 것: 직접 참여형 경매 구현, ACADEMY III, CI 3차, V8.7.
+
 ## 2026-12-05 — 상용화 문서 (코드 변경 없음, 빌드 번호 그대로 8.6.14)
 
 - 상용화 전담 세션 시작. [RELEASE_SCOPE](docs/RELEASE_SCOPE.md)(1차 범위 동결안 · 출시 후 업데이트 · 출시 차단 P0 21건 · 베타 계획), [MONETIZATION](docs/MONETIZATION.md)(수익화 7안 비교 · 공식 정책 근거), [MOBILE_APP](docs/MOBILE_APP.md)(Capacitor iOS 조사 · 심사·등급 위험). COMMERCIAL_RELEASE에 8.6.14 기준 장별 갱신.
