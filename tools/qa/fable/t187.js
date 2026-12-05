@@ -15,7 +15,7 @@ const toBook = G => { const c = coOf(G); for (let m = 0; m < 8 && !(c.ipo && c.i
 const list = (G, mult) => { const c = toBook(G); let r = MM.bizIpoPrice(G, c.id, mult || 0.9); for (let i = 0; i < 10 && r.ok && r.fail; i++) { step(G, 21); r = MM.bizIpoPrice(G, c.id, 0.85); } return c; };
 
 // ── 법인 단계까지 키운 판
-const G0 = MM.newGame({ seed: SEED, camp: 'free', diff: 'normal', monthly: 0 }); MM.flow(G0.P, G0.M, 300e8 - G0.P.cash); G0.P.tier = 9; step(G0, 21);
+const G0 = MM.newGame({ seed: SEED, camp: 'free', diff: 'normal', monthly: 0 }); MM.flow(G0.P, G0.M, 300e8 - G0.P.cash); G0.P.tier = MM.TIERS.length - 1; step(G0, 21);
 { const id = MM.sbFound(G0, 'cafe', '한잔', 'univ').id, b = br(G0), R = ['new', 'local', 'univ', 'std', 'new', 'local', 'cbd', 'univ', 'new', 'std']; MM.sbSet(G0, id, { ops: 3, mkt: 2, mgr: 1 });
   for (let m = 0; m < 200 && !(b.corp && b.corp.inv.length && b.fr >= 5 && MM.sbIpoCheck(G0, b).ok); m++) { step(G0, 21); if (b.own < 12 && m % 3 === 0) MM.sbOpen(G0, id, 1, R[b.own % R.length]); if (!b.fz && m > 36) MM.sbFranchise(G0, id, {}); if (!b.corp && MM.sbIncorpCheck(G0, b).ok) MM.sbIncorp(G0, id); if (b.corp && !b.corp.inv.length) MM.sbStake(G0, id, 0.2); }
   tag = '준비'; ok(b.corp && b.corp.inv.length === 1 && b.fr >= 5 && MM.sbIpoCheck(G0, b).ok, '법인 · 투자자 1 · 가맹점 · 상장 요건'); chk(G0, '준비'); console.log(`[준비] ${Math.round(G0.M.day / 252)}년차 · 직영 ${b.own} 가맹 ${b.fr} · 점포 평가 ${jo(MM.sbView(G0)[0].full)}`); }

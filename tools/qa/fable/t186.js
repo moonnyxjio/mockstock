@@ -18,7 +18,7 @@ const ledger = (G, tag) => { const { P, M } = G, w = MM.wealth(P, M), V = MM.sbV
   if (c) { const b = MM.sbOfCo(P, c); ok(!b || V.find(x => x.b === b).value === 0, '옮긴 브랜드는 점포 층에서 0 (' + tag + ')'); if (!c.dead) ok(c.own + c.inv.reduce((s, i) => s + i.sh, 0) + c.pub === c.shares, '주식 수 합계 (' + tag + ')'); }
   return w.total; };
 
-const G = MM.newGame({ seed: SEED, camp: 'free', diff: 'normal', monthly: 0 }); MM.flow(G.P, G.M, 300e8 - G.P.cash); G.P.tier = 9; step(G, 21);
+const G = MM.newGame({ seed: SEED, camp: 'free', diff: 'normal', monthly: 0 }); MM.flow(G.P, G.M, 300e8 - G.P.cash); G.P.tier = MM.TIERS.length - 1; step(G, 21);
 // 회귀 대조용: 평범한 제품 회사 하나를 같이 굴린다
 const pc = MM.bizFound(G, { mk: 'soft', name: '대조소프트', tick: 'CTRL', cap: 20e8 }); ok(pc.ok, '제품 회사 설립'); MM.bizDevStart(G, pc.c.id, { name: '대조 1', delta: 3, budget: 3e7, risk: 'safe' });
 const id = MM.sbFound(G, 'cafe', '한잔', 'univ').id, b = G.P.sb.brands[0]; MM.sbSet(G, id, { ops: 3, mkt: 2, mgr: 1 }); ledger(G, '1호점');

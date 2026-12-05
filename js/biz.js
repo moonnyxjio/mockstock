@@ -20,7 +20,7 @@
   /* 지주회사: 제품도 시장도 없이 다른 회사의 지분만 가진다. 제품 시장 목록에는 넣지 않는다 */
   MM.BIZ_HOLD = { k: 'hold', ko: '지주회사', size: 0, g: 0.03, cyc: 0, tech: 0, pref: 1, unit: '', ucr: 0, sga: 0, capK: 1, lead: 1, dep: 60, over: 300e4, minCap: 1e8, devBase: 1e8, devMon: 12, w: { q: 1, b: 1, p: 1 }, hit: 1, note: '제품을 만들지 않고 다른 회사의 지분만 가진다. 자회사 배당을 세금 없이 받아 다음 인수에 다시 쓴다.', npc: [] };
   /* 점포 법인(8.6): 점포 브랜드(P.sb)를 가리키는 껍데기 회사. 제품도 제품 시장도 없다 — 영업은 점포 엔진(js/store.js)이 하고, 여기 장부에는 그 손익과 본사 비용만 적힌다 */
-  MM.BIZ_STORE = { k: 'store', ko: '점포 법인', size: 0, g: 0.03, cyc: 0, tech: 0, pref: 1, unit: '', ucr: 0, sga: 0, capK: 1, lead: 1, dep: 60, over: 300e4, minCap: 5e7, devBase: 1e8, devMon: 12, w: { q: 1, b: 1, p: 1 }, hit: 1, note: '가게를 열어 손님을 받는 사업의 법인. 제품 개발·설비·시장 점유율이 없고, 점포가 번 돈이 달마다 회사 현금으로 들어온다.', npc: [] };
+  MM.BIZ_STORE = { k: 'store', ko: '점포 법인', size: 0, g: 0.03, cyc: 0, tech: 0, pref: 1, unit: '', ucr: 0, sga: 0, capK: 1, lead: 1, dep: 60, over: 300e4, minCap: 5e7, devBase: 1e8, devMon: 12, w: { q: 1, b: 1, p: 1 }, hit: 1, note: '가게를 열어 손님을 받는 사업의 법인', npc: [] };
   const MK = k => (k === 'hold' ? MM.BIZ_HOLD : k === 'store' ? MM.BIZ_STORE : MM.BIZ_MARKETS.find(m => m.k === k));
   /* 회사 유형 판별 — 조건문을 곳곳에 늘리지 않으려고 한 곳에 둔다. prod 제품 회사 · hold 지주회사 · store 점포 법인. coNoProd: 제품·시장·연구·일상 경영 위임이 없는 회사 */
   MM.coKind = c => (c.hold ? 'hold' : c.kind === 'store' ? 'store' : 'prod'); MM.coStore = c => !!c && c.kind === 'store'; MM.coNoProd = c => !!c && !!(c.hold || c.kind === 'store');
