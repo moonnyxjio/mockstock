@@ -1,0 +1,23 @@
+/* MARKET MASTERS — 첫 30분 가이드 (js/onboard.js) */
+.onb-start { max-width: 560px; margin: 6vh auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 12px 24px; text-align: center; }
+.onb-logo { font: 700 34px var(--fd); letter-spacing: .14em; }
+.onb-card { width: 100%; text-align: left; padding: 18px 20px; background: rgba(143, 123, 255, .1); border: 1px solid var(--acc); border-radius: 4px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; color: var(--t1); }
+.onb-card:hover { background: rgba(143, 123, 255, .16); }
+.onb-card em { font: 600 11px var(--fd); letter-spacing: .16em; font-style: normal; color: var(--acc); }
+.onb-card b { font-size: 18px; font-weight: 700; } .onb-card small { color: var(--t2); font-size: 12px; line-height: 1.6; } .onb-card i { font-style: normal; font-size: 11px; color: var(--gold); }
+.onb-go { height: 44px; padding: 0 40px; font-size: 15px; }
+.onb-more { color: var(--t2); font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; } .onb-more:hover { color: var(--t1); }
+
+#onb { display: none; }
+#onb.on { display: flex; flex-direction: column; gap: 7px; position: fixed; left: 184px; bottom: 34px; z-index: 40; width: 300px; padding: 12px 14px; background: var(--p2); border: 1px solid var(--acc); border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+#onb b { font-size: 14px; font-weight: 600; } #onb p { margin: 0; color: var(--t2); line-height: 1.6; font-size: 12px; }
+.onb-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.onb-dots { display: flex; gap: 4px; } .onb-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line2); } .onb-dots i.d { background: var(--em); } .onb-dots i.c { background: var(--acc); }
+.onb-rw { font-size: 11px; color: var(--gold); display: flex; gap: 5px; align-items: center; }
+.onb-f { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }
+.onb-new { font: 600 9px var(--fm); color: #0a0b10; background: var(--gold); padding: 0 4px; border-radius: 2px; letter-spacing: 0; }
+.nav.lk { opacity: .42; } .nav.lk:hover { opacity: .7; }
+.onb-hi { outline: 2px solid var(--gold) !important; outline-offset: 2px; animation: onbPulse 1.4s ease-in-out infinite; position: relative; z-index: 2; }
+@keyframes onbPulse { 50% { outline-color: rgba(242, 184, 75, .25); } }
+@media (max-width: 760px) { #onb.on { left: 8px; right: 8px; bottom: 8px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .onb-hi { animation: none; } }
