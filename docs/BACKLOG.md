@@ -32,7 +32,7 @@
 | **INNER CIRCLE 세무사** (사람 · 급여 · 보고 · 위임 실행) | INNER CIRCLE 세션. `js/office.js` `MM.OF_ROLES`에 역할, `MM.OF_CMDS`에 명령 — 값은 `MM.taxForecast` · `taxReport` · `taxFunding` · `taxCompare` · `taxCalendar` · `taxStrategies`, 실행은 `MM.taxPay` · `MM.taxAuto` |
 | **INNER CIRCLE 경호 인력 · 경호시설** | INNER CIRCLE 세션. 사람 · 시설을 만들고 `MM.riskGuard(G, src, { person, asset, fac, cyber, staff, legal })`로 보호 수준만 알린다. `MM.FAC_SOON`의 「경호시설」 선행 조건이 풀렸다 |
 | 메신저 · 대사 연결 | 대사 세션. `P.prev`(`MM.prEvents`)의 `tax.*` · `risk.*` — 문장은 원고가 고른다. 사건 대응 단추를 메신저에 둘지는 `MM.riskOptions` · `MM.riskRespond`로 |
-| 세제 밸런스 확정 (창립자) | 세율 · 공제 · 난이도 배수는 `MM.PTAX` 한 곳. 공격적 연쇄 창업 봇은 10년에 세전 재산의 14~16%를 냈다 — 플레이로 판단 필요. 출시 범위에서 빼려면 `MM.PTAX.on = false` · `MM.RISK.on = false` ([RELEASE_SCOPE](RELEASE_SCOPE.md) 2-1) |
+| 세제 밸런스 확정 (창립자) | 세율 · 공제 · 난이도 배수는 `MM.PTAX` 한 곳. 공격적 연쇄 창업 봇은 10년에 100억~170억(순자산 + 낸 세금의 11~18%)을 냈다 — 플레이로 판단 필요. 출시 범위에서 빼려면 `MM.PTAX.on = false` · `MM.RISK.on = false` ([RELEASE_SCOPE](RELEASE_SCOPE.md) 2-1) |
 | 위험 사건 밸런스 · 재미 (창립자) | 기본 빈도 `MM.RISK_TYPES[k].base`, 예방 비용 `MM.RISK_PROT`. 사람 플레이 체감 미검증 |
 | 상속 · 증여 | LEGACY 엔진이 생기면 `js/ptax.js`의 바구니 구조에 연결 (자리만 있음) |
 | 금융소득 종합과세 · 근로소득 확대 · 세무 조사 | 미착수. [personal-tax-design](personal-tax-design.md) 6장 |

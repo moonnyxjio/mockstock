@@ -21,7 +21,7 @@
     base: 2400e4, capBase: 5000e4, itemFree: 1e8,
     comp: [[1e8, 0.08], [5e8, 0.16], [30e8, 0.24], [100e8, 0.30], [Infinity, 0.35]],
     cap: [[30e8, 0.20], [Infinity, 0.25]],
-    fin: 0.154, corp: 0.22, wageWh: 0.08, donCap: 0.3, cfYears: 5, late0: 0.03, lateM: 0.012, reCost: 0.04, homeCost: 0.035,
+    fin: 0.154, corp: 0.22, wageWh: 0.08, donCap: 0.3, cfYears: 5, late0: 0.03, lateM: 0.012, lateCap: 0.5, reCost: 0.04, homeCost: 0.035,
     k: { casual: 0.6, tycoon: 0.6, normal: 1, genius: 1, wall: 1, hard: 1, realism: 1.2, sandbox: 1 }
   };
   const X = MM.PTAX;
@@ -152,12 +152,14 @@
       out.push({ t: 'warn', k: 'tax', pause: 1, m: `${y}년차 세금 정산 — 낼 세금 ${big(r.due)}원 (${[['종합소득', r.comp.tax], ['양도소득', r.cap.tax], ['배당', r.fin.tax]].filter(x => x[1] > 0).map(x => x[0] + ' ' + big(x[1])).join(' · ')}${r.prepaid ? ' − 이미 낸 ' + big(r.prepaid) : ''}). ${X.DUE}거래일 안에 내야 합니다${T.auto ? ' — 자동 납부가 켜져 있습니다' : ''}` }); }
     else if (r.due <= -1000) { MM.flow(P, M, -r.due); T.back += -r.due; led(T, M.day, 'refund', -r.due); MM.prEvent(G, 'tax.refund', null, { y, amt: -r.due }); out.push({ t: 'ok', k: 'tax', m: `${y}년차 세금 정산 — 미리 낸 세금 ${big(-r.due)}원을 돌려받았습니다` }); }
     else if (r.total > 0 || Y.fw > 0) out.push({ t: '', k: 'tax', m: `${y}년차 세금 정산 — 더 낼 세금이 없습니다` }); }
+  /* 가산금: 아직 못 낸 세액(가산금에는 다시 붙지 않는다)에 비율을 곱한다. 한 고지서의 가산금은 세액의 50%를 넘지 않는다 — 눈덩이처럼 불어나지 않게 */
+  const penOf = (b, rate) => Math.max(0, Math.min(rnd(Math.min(owed(b), b.amt) * rate), rnd(b.amt * X.lateCap) - b.pen));
   function bills(G, out, month) { const T = st(G), { M, P } = G; if (!T.bills.length) return;
     if (T.auto && unpaid(T) > 0 && spare(G) >= unpaid(T)) payBills(G, null, true);
     for (const b of T.bills) { const o = owed(b); if (!(o > 0)) continue;
-      if (!b.late && M.day >= b.due) { payBills(G, null, true); const left = owed(b); if (left > 0) { b.late = 1; T.late = 1; const pen = rnd(left * X.late0); b.pen += pen; T.pen += pen; MM.prEvent(G, 'tax.late', null, { y: b.y, left, pen }); out.push({ t: 'bad', k: 'tax', pause: 1, m: `세금 ${big(left)}원을 기한까지 내지 못했습니다 — 가산금 ${big(pen)}원이 붙었고, 다 낼 때까지 달마다 ${(X.lateM * 100).toFixed(1)}%씩 더 붙습니다. 자산을 강제로 팔지는 않습니다` }); } }
+      if (!b.late && M.day >= b.due) { payBills(G, null, true); const left = owed(b); if (left > 0) { b.late = 1; T.late = 1; const pen = penOf(b, X.late0); b.pen += pen; T.pen += pen; MM.prEvent(G, 'tax.late', null, { y: b.y, left, pen }); out.push({ t: 'bad', k: 'tax', pause: 1, m: `세금 ${big(left)}원을 기한까지 내지 못했습니다 — 가산금 ${big(pen)}원이 붙었고, 다 낼 때까지 달마다 ${(X.lateM * 100).toFixed(1)}%씩 더 붙습니다(세액의 ${X.lateCap * 100}%까지). 자산을 강제로 팔지는 않습니다` }); } }
       else if (!b.late && M.day === b.due - 10 && !T.auto) out.push({ t: 'warn', k: 'tax', m: `세금 납부 기한이 10거래일 남았습니다 — ${big(o)}원` }); }
-    if (month && T.late) { payBills(G, null, true); for (const b of T.bills) { const left = owed(b); if (b.late && left > 0) { const pen = rnd(left * X.lateM); b.pen += pen; T.pen += pen; } } if (unpaid(T) > 0) out.push({ t: 'bad', k: 'tax', m: `밀린 세금 ${big(unpaid(T))}원 (가산금 포함) — 현금이 생기는 대로 빠져나갑니다` }); }
+    if (month && T.late) { payBills(G, null, true); for (const b of T.bills) { if (b.late && owed(b) > 0) { const pen = penOf(b, X.lateM); b.pen += pen; T.pen += pen; } } if (unpaid(T) > 0) out.push({ t: 'bad', k: 'tax', m: `밀린 세금 ${big(unpaid(T))}원 (가산금 포함) — 현금이 생기는 대로 빠져나갑니다` }); }
     T.bills = T.bills.filter(b => owed(b) > 0 || M.day < b.due); }
 
   const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), T = st(G); if (!T) return res; const { M, P } = G, out = [], k = M.day - T.d0, month = k > 0 && k % X.MON === 0;
