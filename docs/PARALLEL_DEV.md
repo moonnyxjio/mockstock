@@ -22,6 +22,7 @@
 | `js/build.js` | 빌드 식별자와 기능 목록 |
 | 엔진 등록 | `MM.advance` · `MM.wealth` · `MM.lxBudget`을 감싸는 층 (불러오는 순서가 곧 실행 순서) |
 | 저장 구조 | `P.<모듈>` 새 키, `MM.serialize` / `MM.restore`, 저장 형식 표시 |
+| `js/ci-volNN.js` · `docs/content/CI_INDEX.*` | 자동 생성 — 손으로 고치지 말고 `tools/content/ci-parse.js` · `ci-index.js`를 다시 돌린다. 원고 원문(`docs/content/dialogue-volNN.md`)은 고치지 않는다 |
 | `README.md` · `docs/BACKLOG.md` · `docs/ROADMAP.md` · `CHANGELOG.md` | 한 줄씩 덧붙이는 문서라 충돌이 잦다 — 양쪽 줄을 모두 살린다 |
 
 ## 3. 빌드 식별자

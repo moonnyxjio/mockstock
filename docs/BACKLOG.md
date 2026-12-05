@@ -14,7 +14,7 @@
 | 3 | UI RELEASE 2 잔여 | 미착수 | 아래 표의 P3 줄 |
 | 4 | ACADEMY III | 미착수 | 아래 표의 P1 줄 + 경쟁 대학에 실제 운영 지표(기금·교수 수·논문)를 주려면 `A.riv`의 항목을 대학 상태 객체로 바꾼다 |
 | 5 | INNER CIRCLE 확장 | **2차 완료 (8.5.5)** — 교수 영입·특허 기술 이전·지배구조 점검·집사, 인수 대상 성공 경로 t171. 3차 완료 (8.6.1): 저택 시설 슬롯 `P.lx.fac` 8종 · 집사 연결 ([MANSION_FAC](MANSION_FAC.md)). 남음: 극장·수영장·체육·영빈관·경호시설·전용기, 경호·세무·VIP·의전·패밀리오피스 | `js/office.js`의 `MM.OF_CMDS`에 명령 추가(교수 영입 → `MM.acProfHire`, 특허 조사 → `P.ac.pats`). 인수 대상 조사 성공 경로는 인수 대상이 있는 시드를 찾아 `tools/qa/fable/t170.js`에 넣는다 |
-| 6 | CAPITALISM & IDIOTS 연동 기반 | 미착수 | `docs/content/`의 원고를 발동 조건별로 분류하는 표부터. 비서실 대사(`MM.OF_TXT.lines`)가 같은 키 구조라 첫 연동 대상으로 맞다 |
+| 6 | CAPITALISM & IDIOTS 연동 | **1차 완료 (8.6.2)** — VOL.01–08 보존·정적 검증, 트리거 18종 · 대사 89줄 · 사건 5 · 서사 1 · 단체 1 연동, MESSAGES 화면 ([ci-engine-1](ci-engine-1.md)). 플레이테스트 미실시 | CI 2차: VOL.03·08 비서실 업무 트리거를 `P.office.cmds` 상태 변화·직원 이직·급여 협상에 연결. 새 원고는 [ci-engine-1](ci-engine-1.md) 2장 순서로 추가 |
 | — | 저장 시스템 P0 (시장 엔진 버전이 바뀌면 옛 저장을 못 여는 문제) | 계획 수립 — [SAVE_SYSTEM](SAVE_SYSTEM.md) 2단계(엔진 변경 시 달라지는 항목 측정)부터 | `js/game.js` `MM.restore` |
 | — | 온보딩 경제학 설명 · 첫 창업 목표, 데일리 경험치 적정성 | 미결 (데일리 경험치는 측정만 함 — [PR_REVIEW](PR_REVIEW_2026-12-05.md) 끝) | `js/onboard.js` `QUESTS`, `js/daily.js` `D.claim` |
 | — | NPC 대사집 VOL.06 — THE MAD BILLIONAIRES | 원고 수령 대기. 받으면 `docs/content/`의 기존 5권 옆에 저장하고 통합 인덱스를 갱신한다 | `docs/content/` |
