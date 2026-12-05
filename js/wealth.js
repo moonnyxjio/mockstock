@@ -188,7 +188,7 @@
     for (const x of F.re || []) if (!propOf(G, x.id)) e.push('없는 위탁 건물 ' + x.id); return e; };
 
   /* 매일: 동기화 / 매달(패밀리오피스 월 운용 직후): 비상장 · 부동산 · 책임자 */
-  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), F = G.P.fo; if (!F || !F.on) return res; const out = [];
+  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), F = G.P.fo; if (!F || !F.on) return res; const out = []; if (G.P.icev && G.P.icev.list.length) { const live = new Set(F.pend.map(x => x.id)); markDone(G, e => e.data && e.data.pid && e.data.act && !live.has(e.data.pid), 'expired', 'engine'); }   /* 6차: 결재가 기한 · 해제로 사라지면 사건도 만료 표시 (메신저가 응답 단추를 그리지 않게) */
     if (F.act) { st(G); privSync(G, out); reSync(G); if (F.mgr && F.mon !== F.pwMon && F.nav.length && F.nav[F.nav.length - 1].d === G.M.day) { F.pwMon = F.mon; privPlan(G, out); followPlan(G, out); rePlan(G, out); mgrMonth(G, out); if (F.mgr) yearEnd(G, out); } }
     if (out.length) { res.out.push(...out); if (out.some(e => e.pause)) res.pause = true; } return res; };
 })(typeof window !== 'undefined' ? window : globalThis);

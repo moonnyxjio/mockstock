@@ -2,6 +2,17 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-05 — 8.6.12 EXECUTIVE PERSONALITY (빌드 `8.6.12+20261205t`)
+
+창립자 지시 「INNER CIRCLE VI」 ([inner-circle-6](docs/inner-circle-6.md)).
+
+- 운용 책임자 연봉 등급 C~SSS(능력 · 기본 연봉 범위 · 희소성), 운용 규모 할증(1~1.6배), 최소 희망 연봉(85%) 아래 제시는 결렬, SS 300억 · SSS 1,000억 최소 운용 규모, 계약 기간 · 중도 해임 위약금, 계약 만료 때 갱신 · 재협상.
+- 능력이 실제로 수익을 바꾼다: 능력 55부터 가격에 덜 반영된 실제 성장 · 적정가 괴리를 읽는다(엔진 상태 근거). ENGINE 3 시뮬 `tools/qa/sim/fo-grades.js`: 100억엔 C~A, 1,000억엔 S · SS, 1조엔 SS가 비용 후 1등.
+- 선임 화면: 희망 · 최소 희망 · 계약 · 위탁 대비 연봉 · 예상 총운용 비용 · 제시액. 보고서 비용 전/후 수익, 누적 운용 비용 패널(교체해도 유지), 책임자 카드 등급 · 성향 · 계약, 전략 제안 패널.
+- 메신저 연동 계약: 사건 5종 추가(`fo.trade.ask` · `fo.perf` · `fo.quit.intent` · `fo.strat.suggest` · `fo.contract`, `fo.alert` 사용 시작), 응답 목록 `act`, `MM.icAction`(기존 결재 · 협상 함수 호출), 처리 표시 `done`, 재검증(중복 · 만료 · 권한 변경 · 해제 · 잔액). 메신저 화면은 NPC EXPERIENCE 2.0이 main에 없어 만들지 않았다.
+- 저장: 형식 그대로. 책임자에 `grade` · `persona` · `contract` · `paid` · `mem`, 패밀리오피스에 `salT` · `sevT` · `bonusT` · `sugg`가 늘어난다. 예전 저장의 책임자는 계약 없이 그대로 일한다.
+- 시험: `tools/qa/fable/t175.js`(신규).
+
 ## 2026-12-05 — 8.6.11 COLLECTION SHOWROOM (빌드 `8.6.11+20261205s`)
 
 - UI RELEASE 2 (3) 컬렉션 전시실: LIFE › MY ASSETS에 「목록 | 전시실」. 가장 값진 소장품, 분야별 전시(등급 · 한정판 · 산 값 · 지금 되팔 값 · 손익 · 매각), 저택 시설에 전시 중인 물건 표시(`MM.facShow` 그대로), 컬렉션 진열장(세트마다 가진 칸과 빈 칸).
