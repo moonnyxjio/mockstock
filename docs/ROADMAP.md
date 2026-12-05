@@ -48,7 +48,7 @@ Airtable의 계획 번호 01-06~01-10은 이전 계획의 버전명이다. 업�
 
 | Airtable | 옛 이름 | 실제/새 위치 |
 |---|---|---|
-| 01-05 | V8.0 CAPITALISM | 실제 V8.0은 PRIVATE WEALTH. 경제 통합은 V8.5~V8.7 |
+| 01-05 | V8.0 CAPITALISM | 실제 V8.0은 PRIVATE WEALTH. 경제 통합은 V8.6~V8.8 |
 | 01-06 | V8.1 PRIVATE WEALTH | 실제 V7.8 + V8.0에서 구현 |
 | 01-07 | V8.2 THE ACADEMY | V8.9 THE ACADEMY |
 | 01-08 | V8.3 THE BANKER | V9.7 THE BANKER |
@@ -59,12 +59,12 @@ Airtable의 계획 번호 01-06~01-10은 이전 계획의 버전명이다. 업�
 
 | LIVING CAPITALISM 릴리스 | 새 버전 |
 |---|---|
-| A — CAPITALISM FIX | V7.9 · V8.3 완료, 남은 것 → V8.7 THE PRICE OF POWER |
+| A — CAPITALISM FIX | V7.9 · V8.3 완료, 남은 것 → V8.8 THE PRICE OF POWER |
 | B — THE GOOD LIFE | V7.8 · V8.0 완료 |
-| C — BUSINESS WORLD | V8.1 · V8.2 · V8.4 완료, 남은 것 → V8.5 FROM STORE TO EMPIRE · V8.6 INDUSTRIAL REVOLUTION |
-| D — HUMAN CAPITAL | V8.8 GENIUS COLLECTION · V8.9 THE ACADEMY |
+| C — BUSINESS WORLD | V8.1 · V8.2 · V8.4 완료, 남은 것 → V8.6 FROM STORE TO EMPIRE · V8.7 INDUSTRIAL REVOLUTION |
+| D — HUMAN CAPITAL | V8.5(1차) · 8.5.2(2차) 배포, 남은 것 → V8.9 GENIUS COLLECTION + THE ACADEMY |
 | E — THE LEGACY | V9.8 |
-| F — LIVING CAPITALISM | V9.0 · V9.1 · V9.5 · V8.7 일부(라이벌 지주회사 등) |
+| F — LIVING CAPITALISM | V9.0 · V9.1 · V9.5 · V8.8 일부(라이벌 지주회사 등) |
 
 ## 3. 앞으로의 버전 (계획 — 미구현)
 
