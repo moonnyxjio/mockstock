@@ -1,4 +1,4 @@
-# THE HUMAN FACTOR H1 — 공통 인물 등록소 (8.6.22)
+# THE HUMAN FACTOR H1 — 공통 인물 등록소 (8.6.25)
 
 지시 원문: [specs/directive-2026-12-06-human-factor.md](specs/directive-2026-12-06-human-factor.md) · 명세: [specs/human-factor.md](specs/human-factor.md) · 콘텐츠 계약서: [HF_CONTENT_CONTRACT](HF_CONTENT_CONTRACT.md)
 
@@ -108,21 +108,23 @@ P.hf = { v: 1, seq, eseq, d, d0, mon,
 | `MM.hfEvents(G, sinceId)` · `MM.HF_EVENTS` | 사건 기록 |
 | `MM.hfAudit(G)` | 감사: 키 색인 · 중복 연결 · 미등록 · 나이 · 재산(순위표 · 장부와 일치, 주주 주식 합 ≤ 발행 주식) · 관계 범위 |
 
-다른 세션 연결 지점: 경매 응찰자 `bid[].pid` ← `MM.hfId(G, 'rv:' + rk)` · 저택 시설 인력 `slots[].staff` ← `MM.hfRegister` · 책임자 독립 창업 ← `MM.hfLink` · 일정 · 면담 · 초청 대상 ← `MM.hfPeople` · `MM.hfRel`.
+다른 세션 연결 지점: 일정 · 면담(`js/appt.js`)은 `rv:` · `tl:` 키를 그대로 쓴다 — 인재 엔진에서 사라진 사람은 `MM.hfByKey(G, 'tl:<id>')`로 찾고, 그 사람의 대화 관계는 `MM.hfKeyOf`가 돌려주는 키(`person:<ID>`)에 있다 · 경매 응찰자 `bid[].pid` ← `MM.hfId(G, 'rv:' + rk)` · 저택 시설 인력 `slots[].staff` ← `MM.hfRegister` · 책임자 독립 창업 ← `MM.hfLink` · 일정 · 면담 · 초청 대상 ← `MM.hfPeople` · `MM.hfRel`.
 
 ## 8. 화면
 
 메뉴 **PEOPLE** (`js/ui-hf.js`): 내 사람 · 거쳐 간 사람 · 라이벌 · 업계 인물 · 전체 탭, 프로필(인생 기록 · 성격 · 가치관 · 재산 · 소득 · 관계 · 나와의 기억 · 대화 기억). 읽기 전용 — 채용 · 해임은 각 화면에서 한다. 조사하지 않은 인재는 목록에 없고, 성격은 정밀 조사나 함께 일한 뒤에만 보인다.
+
+화면 기록(폭 시험): [1280 내 사람](shots/hf/people-1280-mine.png) · [390 거쳐 간 사람](shots/hf/people-390-ex.png) · [1280 옛 저장을 연 뒤](shots/hf/people-1280-oldsave-ex.png)
 
 ## 9. 시험
 
 | 시험 | 내용 | 결과 |
 |---|---|---|
 | `tests/people.test.js` (`npm test`) | 16개: 등록 · ID 고정 · 역할 변경(임원 → 해임 → 교수) 기억 유지 · 해고/해임 뒤 키 이전 · 열린 대화 중 이전 미룸 · 사라진 인재 · 요약본 · 재산 참조 · 감사 실패 사례 · 공개 함수 거절 · 관계 · 시간 · 사건 → 대화 · 숨은 정보 · 경제 불변 · 저장 복원 · 옛 저장 이전 | 16/16 |
-| `npm test` 전체 | 기존 53개 + 16개 | 69/69 |
-| `tools/qa/hf/th1.js` | 사람 많은 판 시드 3 × 20년, 해마다 감사 · 크기 · 시간 | 결과는 BUILDS · 개발 보고 |
+| `npm test` 전체 | 기존 시험 + 16개 | 전부 통과 (수는 BUILDS · 개발 보고) |
+| `tools/qa/hf/th1.js` | 사람 많은 판 시드 3 × 20년, 해마다 감사 · 크기 · 시간 | ALL OK — 20년 뒤 인물 110~115명(요약본 20~26) · 관계 178~187 · 등록소 114~116KB(저장의 7.6~8.5%) · 하루 진행 +0.4ms |
 | `tools/qa/hf/uih1.js` | 브라우저 1280 · 390 × 사람 많은 판 · 옛 저장 · 새 게임: 목록 수 = 엔진, 전원 프로필, 넘침 · 깨진 글자 · 콘솔 오류, 화면을 그려도 경제 상태 불변, 저장 | ALL OK |
-| 다른 세션 시험 | `t170`~`t177` · `tacad3` · `t190` | `t175` 「인상 요청 발생」 1건은 main에서도 실패(이번 변경과 무관) |
+| 다른 세션 시험 | `t170`~`t177` · `tacad3` · `t190` · `t-appt-1` | `t175` 「인상 요청 발생」 1건은 main에서도 실패(이번 변경과 무관), 나머지 통과 |
 
 하지 않은 것: 실제 휴대폰, 사람 플레이, 30년 넘는 판, 시드 3개 밖.
 

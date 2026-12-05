@@ -165,10 +165,12 @@ test('경제 불변: 등록소가 있어도 없어도 시장 · 장부 · 회사
   const B = loadNoHf(); assert.ok(!B.hfSync);
   for (const seed of [23, 4242]) {
     const g1 = world(MM, seed), g2 = world(B, seed); step(g1, 252 * 3); stepOf(B)(g2, 252 * 3);
-    const pick = (E, G) => JSON.stringify([G.M.day, G.P.cash, G.P.pos, G.P.eq.slice(-5), E.wealth(G.P, G.M).total, G.M.rivals.map(r => [r.cash, r.pos, r.nav.slice(-3)]), E.rngState(G.M), G.P.biz.cos.map(c => [c.id, c.cash, c.shares, c.execs]), G.P.world.tal.list.map(t => [t.id, t.emp, t.gone, t.sat]), G.P.office.staff.map(s => [s.id, s.sat, s.pay]), G.P.fo.mgr && G.P.fo.mgr.key, G.P.ac.fund, G.P.lx, G.P.re, G.P.sb]);
+    const pick = (E, G) => JSON.stringify([G.M.day, G.P.cash, G.P.pos, G.P.eq.slice(-5), E.wealth(G.P, G.M).total, G.M.rivals.map(r => [r.cash, r.pos, r.nav.slice(-3)]), E.rngState(G.M), G.P.biz.cos.map(c => [c.id, c.cash, c.shares, c.execs]), G.P.world.tal.list.map(t => [t.id, t.emp, t.gone, t.sat]), G.P.office.staff.map(s => [s.id, s.sat, s.pay]), G.P.fo.mgr && G.P.fo.mgr.key, G.P.ac.fund, G.P.lx, G.P.re, G.P.sb, G.P.icev]);
     assert.strictEqual(pick(MM, g1), pick(B, g2), '시드 ' + seed); assert.ok(!g1.P.hfErr); audit(g1);
     /* 대화 상태는 떠난 사람의 키만 person:<ID>로 바뀐다 — 되돌려 놓으면 글자 하나 다르지 않다 */
-    let d1 = JSON.stringify(g1.P.dlg); for (const id in g1.P.hf.p) d1 = d1.split('"person:' + id + '"').join('"' + g1.P.hf.p[id].keys[0] + '"'); assert.strictEqual(d1, JSON.stringify(g2.P.dlg), '대화 상태 시드 ' + seed);
+    const canon = v => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => ((o[k] = canon(v[k])), o), {}) : v);   // 옮긴 키는 객체 안에서 자리만 바뀐다
+    let d1 = JSON.stringify(g1.P.dlg); for (const id in g1.P.hf.p) d1 = d1.split('"person:' + id + '"').join('"' + g1.P.hf.p[id].keys[0] + '"'); assert.strictEqual(JSON.stringify(canon(JSON.parse(d1))), JSON.stringify(canon(JSON.parse(JSON.stringify(g2.P.dlg)))), '대화 상태 시드 ' + seed);
+    if (g1.P.appt) assert.strictEqual(JSON.stringify(g1.P.appt), JSON.stringify(g2.P.appt), '일정 상태 시드 ' + seed);
   }
 });
 

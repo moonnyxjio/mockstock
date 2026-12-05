@@ -2,6 +2,19 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-06 — 8.6.25 HUMAN FACTOR H1: 공통 인물 등록소 (빌드 `8.6.25+20261206j`)
+
+- **공통 인물 ID** (`js/people.js` · `js/people-text.js`): 라이벌 · 인재(임원 · 연구원 · 교수 · 졸업생) · 비서실 직원 · 패밀리오피스 운용 책임자를 하나의 인물 체계 `P.hf`로 묶었다. 직업이 바뀌어도 같은 ID, 원래 엔진이 명단에서 지운 사람도 남는다(인연 없는 사람만 5년 뒤 요약본).
+- **인생 데이터**: 나이(252거래일 = 한 살) · 역할 · 상태 · 소속 · 인생 기록 · 성격 7축 · 가치관 · 취향 · 습관 · 목표 · 능력 기록 · 나와의 기억. 라이벌의 취향 · 습관은 공식 원고가 정본이라 만들지 않는다(`MM.HF_CANON` 자리만).
+- **재산은 참조**: `MM.hfWealth`가 원래 장부를 읽는다(나 = 장부 순자산, 라이벌 = 순위표, 임직원 = 주주 명부의 임직원 주식). 저장에 재산 값이 없다. 개인 저축은 아직 추적하지 않는다(H2).
+- **관계**: 종류 6(고용 · 동료 · 스승 · 경쟁 · 모교 · 지인) × 방향 있는 지표 10(명세 2장). 같이 일한 달수만큼 친밀 · 신뢰가 쌓인다. 플레이어와의 관계는 대화 엔진 값을 더해 보여 준다(중복 저장 없음).
+- **대화 엔진 연결**(talk.js 수정 없음): 키 종류 `person:<ID>`, 사건 발동 7종(`hf_joined_me` · `hf_left_me` · `hf_ex_to_rival` · `hf_ex_founded` · `hf_alum_joined` · `hf_tenure` · `hf_retired`), 죽은 키의 관계 · 기억 · 대화 기록을 `MM.cxRekey`로 이전. `tl:` 키 종류를 다시 등록(기본 등록은 늘 "없음" 판정 · 교수를 못 찾음).
+- **PEOPLE 화면** (`js/ui-hf.js`, 메뉴 추가): 내 사람 · 거쳐 간 사람 · 라이벌 · 업계 인물, 프로필. 읽기 전용.
+- **옛 저장**: `P.hf`가 없으면 처음 맞출 때 만든다 — 지난 운용 책임자 · 떠난 직원 · 도감의 사라진 인재를 되살려 등록하고 죽은 키를 옮긴다. 저장 형식 번호 그대로.
+- 시험: `tests/people.test.js` 16개(성공 · 실패 사례), `tools/qa/hf/th1.js`(시드 3 × 20년), `tools/qa/hf/uih1.js`(브라우저 1280 · 390 × 판 3종). 경제 불변(시드 2 × 3년): 등록소 유무와 무관하게 시장 · 장부 · 회사 · 인재 · 비서실 · 대학 · 일정 상태가 같다.
+- 문서: [human-factor-h1](docs/human-factor-h1.md) · [HF_CONTENT_CONTRACT](docs/HF_CONTENT_CONTRACT.md)(콘텐츠 작가용) · 지시 원문 [specs/directive-2026-12-06-human-factor](docs/specs/directive-2026-12-06-human-factor.md).
+- 남음: H2(개인 저축 · 떠난 사람의 다음 직업 · 진짜 회사로 독립 창업) → H3 친목 → H4 연애 · 가족 → H5 세대. 실제 휴대폰 · 사람 플레이 미실시.
+
 ## 2026-12-06 — 8.6.24 APPOINTMENTS & VIP ACCESS (A1~A3 + 2차, 빌드 `8.6.24+20261206i`)
 
 - 창립자 지시 [APPOINTMENTS & VIP ACCESS II](docs/specs/appointments-vip-2-directive.md) 가운데 독립적으로 되는 것. 기록 [appointments-vip-2](docs/appointments-vip-2.md).
