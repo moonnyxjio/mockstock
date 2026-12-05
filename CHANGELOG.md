@@ -34,6 +34,13 @@
 - 저장: 형식 그대로(SAVE_VER 3). 엔진 2·3 저장은 시장이 main과 같다(같은 시드 400일 해시 대조). 시험 2개 추가(새 게임 엔진 4, 엔진 3 저장 · 복원 동일).
 - 남음: 1년 최고 +80%, HARDCORE · REALISM ±10% 달 9~10%, 시드 40개 재측정, 사람 플레이.
 
+## 2026-12-06 — CONTENT FACTORY INTAKE (도구 · 문서만, 게임 코드 변경 없음 — 빌드 id 그대로 `8.6.21+20261206f`)
+
+- **GPT 콘텐츠 공장 READY 인수** `tools/content/factory-intake.cjs`: 원고 브랜치 `gpt/ci-content-factory`의 `docs/content/factory/volNN.ready.json`만 보고, 기록된 blob SHA와 일치하는 그 권의 원고 · manifest만 최신 main 위 인수 브랜치로 가져와 conv-build · 단위 시험 전체 · 규모 예산. 결과는 main의 권별 영수증 `docs/content/factory/volNN.receipt.json`(활성 · 비활성 · 사유 · 시험 · 원고 SHA · 통합 커밋 · 배포 상태). `--deploy`면 빌드 id 갱신 · deploy.sh · 영수증에 배포 결과. 원고 브랜치 병합 · 쓰기 없음.
+- GitHub Actions `conv-factory`: 매시 READY 점검(읽기 전용). Claude 정기 인수 작업(2시간마다)이 실제 인수 · 배포 · 아티팩트 · Airtable.
+- `CONV_STATUS.json`에 대화별 비활성 사유(`reasons`).
+- 모의 시험(로컬 원격): 정상 권 · 재실행 건너뜀 · blob 불일치 BLOCKED → READY 재발행 후 통합 · 깨진 원고 BLOCKED(main에 원고 안 들어감) · 빌드 순번 이어짐.
+
 ## 2026-12-06 — 8.6.21 CONTENT OPS (빌드 `8.6.21+20261206f`)
 
 - **GPT 원고 인수 절차**: 원고 브랜치 `content/conv-volNN` → `tools/content/conv-intake.sh`(원고 영역만 바뀌었는지 · 최신 main 위 인수 브랜치 · conv-build · 회귀 시험 · 규모 예산 · 커밋/푸시, 배포는 승인 뒤). GitHub Actions `conv-content`가 원고 브랜치를 자동 검사. 절차서 [CONTENT_INTAKE](docs/content/CONTENT_INTAKE.md).
