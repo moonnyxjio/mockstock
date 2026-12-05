@@ -32,8 +32,8 @@ P.lx.fac = {
 | 이름 | 내용 |
 |---|---|
 | `MM.FAC_SLOTS` | 집 등급(LIFE `MM.LX_HOMES` 키)별 슬롯 수: town 1 · villa 2 · pent 2 · mansion 6 · abroad 6 · castle 9 · island 12 |
-| `MM.FAC_TYPES` | 시설 8종 (8.6.5: 연구실 경험치 15 → 6/단계, 플레이어 레벨이 높을수록 감소): library · lab · gallery · vault · garage · hall · garden · guest. 각 항목 `ko, cost, up, staff, days, sat, cats, cap, save, fx, d` |
-| `MM.FAC_SOON` | 아직 없는 시설(극장, 수영장, 체육시설, 영빈관, 경호시설, 전용기·헬기 시설)과 필요한 선행 시스템 |
+| `MM.FAC_TYPES` | 시설 10종 (8.6.16: 극장 theater · 수영장 pool 추가 — 만족도 3 · 2), 처음 8종 (8.6.5: 연구실 경험치 15 → 6/단계, 플레이어 레벨이 높을수록 감소): library · lab · gallery · vault · garage · hall · garden · guest. 각 항목 `ko, cost, up, staff, days, sat, cats, cap, save, fx, d` |
+| `MM.FAC_SOON` | 아직 없는 시설(체육시설 — 건강 시스템, 영빈관 — VIP·의전, 경호시설 — 경호, 전용기·헬기 — 이동)과 필요한 선행 시스템 |
 
 ## 함수
 
@@ -52,7 +52,7 @@ P.lx.fac = {
 
 - `js/life.js` 훅 두 줄: `budget()`의 유지비, `sat()`의 만족도. 시설이 없으면 0이라 결과가 바뀌지 않는다.
 - `js/office.js`: 집사(`butler`) 한 명이 시설 6곳까지 맡는다 — 유지비 4~12% 절감(MASTER BUTLER 두 배), 매달 상태 +5. 맡는 사람이 없으면 매달 −3(최저 40). 연회장은 인재 스카우트 조사 인원 +, 게스트하우스는 묵는 직원의 만족도 +2/월 · 이직 제안 확률 절반.
-- 집을 팔면(`lxSellHome`) 그 집의 시설은 다음 거래일에 사라진다. 건설비는 집값에 들어가지 않는다(소비).
+- 집을 팔면(`lxSellHome`) 그 집의 시설은 다음 거래일에 사라진다. 8.6.16부터 건설비의 일부가 잔존가치로 집값에 남는다: `MM.facResid(G, pid)` = Σ 쓴 돈 × 35% × 상태/100 × max(20%, 1 − 5% × 완공 후 연수), 공사 중이면 들어간 돈 × 35%. LIFE `propVal`에 더해져 순자산 · 담보 한도 · 매각가에 반영된다(상수 `MM.FAC_RESID`). 보유 비용(시세 × 0.4%/년)은 시세 기준 그대로. 철거하면 잔존가치도 사라진다.
 
 ## 향후
 

@@ -1,4 +1,4 @@
-// THREAT & INCIDENT ENGINE 단위 시험 (8.6.15). 사용: node tools/qa/tax/t202.js
+// THREAT & INCIDENT ENGINE 단위 시험 (8.6.17). 사용: node tools/qa/tax/t202.js
 // 기본 적용 · 초보 보호(순자산 5억 미만 무사건) · 원인에 따른 노출도 · 예방 효과 · 징후 → 무산/발생 → 대응 → 해결 · 장부 반영 · 보험 · 회사 장부 · 경호 인터페이스 · 사건 기록 · 난수 분리 · 저장 복원
 const load = require('./load.js'), MM = load(), HOT = load(); for (const k in HOT.RISK_TYPES) HOT.RISK_TYPES[k].base = Math.min(0.9, HOT.RISK_TYPES[k].base * 10);   // HOT: 사건 빈도를 10배로 올린 엔진(흐름 검증용)
 let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('  FAIL', m); } return c; }, near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 2 : tol), sec = t => console.log('· ' + t);

@@ -75,6 +75,8 @@
 ## 4. 조건 (`need`, `if`)
 
 `{"rel": {"aff": ">=10"}}` 관계 · `{"tag": "ramen"}` 기억 있음 · `{"notag": "x"}` 없음 · `{"tag": "ramen", "ago": 40}` 기억이 40거래일 넘음 · `{"duel": "none"}` 진행 중 승부 없음 · `{"var": "sym"}` 값 있음 · `{"h": [0, 2]}` 같은 대화도 회마다 다르게(반반).
+
+8.6.15 추가(INNER CIRCLE · 화자 `cio` = 패밀리오피스 운용 책임자): `{"persona": "showoff"}` 또는 `{"persona": ["genius", "showoff"]}` 책임자 성향 · `{"ic": "open"}` 대화에 연결된 사건(`vars.ev`)이 아직 처리되지 않음. 답장 `act: "ic:approve"`(· reject · accept · decline · match · letgo) = `MM.icAction` 호출, 실패하면 `fail` 노드. 트리거 `on: "ic_<사건>"`과 값은 [IC_EVENTS](../IC_EVENTS.md). 임시 원고: `js/talk-fo-temp.js`.
 단체 대화에서 다른 사람 관계: `{"rel": {"momo": {"aff": ">=10"}}}`.
 
 기억 태그를 새로 만들면 **태그 설명 한 줄**을 함께 보낸다(사람 탭 「기억」에 그대로 보인다). 예: `ramen` = "진 쪽이 컵라면 사기로 한 말 약속".

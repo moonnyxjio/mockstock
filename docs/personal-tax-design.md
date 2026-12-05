@@ -1,4 +1,4 @@
-# PERSONAL TAX ENGINE — 개인 세제 (빌드 8.6.15)
+# PERSONAL TAX ENGINE — 개인 세제 (빌드 8.6.17)
 
 지시: [directive-2026-12-05d](specs/directive-2026-12-05d-tax-threat.md) PART A. 코드: `js/ptax.js`. 인터페이스: [TAX_RISK_API](TAX_RISK_API.md). 시험: `tools/qa/tax/t200.js` · `t201.js` · `t203.js` · `botx.js`.
 
@@ -98,7 +98,7 @@
 | 자유 플레이 새 게임 (SANDBOX 제외) | **켜짐** | 끌 수 없다(세계의 규칙) |
 | SANDBOX | 꺼짐 | `cfg.tax = true`로 켤 수 있고 다시 끌 수 있다 |
 | 캠페인 | 꺼짐 | 2년짜리 목표의 밸런스를 바꾸지 않는다 |
-| **8.6.15 전에 시작한 저장** | **꺼진 채로 열린다** | 불러와 계속해도 세금 상태가 생기지 않는다. TAX & SECURITY 화면의 「오늘부터 개인 세제 적용」으로 켤 수 있고 다시 끌 수 있다 |
+| **8.6.17 전에 시작한 저장** | **꺼진 채로 열린다** | 불러와 계속해도 세금 상태가 생기지 않는다. TAX & SECURITY 화면의 「오늘부터 개인 세제 적용」으로 켤 수 있고 다시 끌 수 있다 |
 
 기존 저장에 켤 때(`MM.taxEnable`):
 
