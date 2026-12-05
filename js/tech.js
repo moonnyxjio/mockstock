@@ -223,7 +223,7 @@
     return e; };
 
   /* 발명가로 시작하면 첫 회사에 개인 연구실이 딸려 온다 */
-  for (const fn of ['labBuild', 'labAdd', 'resStart', 'techBuy']) { const f0 = MM[fn]; MM[fn] = function (G, cid, a) { const c = mine(G, cid); if (c && c.hold) return no('지주회사는 연구를 직접 하지 않습니다 — 자회사에서 하세요.'); return f0(G, cid, a); }; }
+  for (const fn of ['labBuild', 'labAdd', 'resStart', 'techBuy']) { const f0 = MM[fn]; MM[fn] = function (G, cid, a) { const c = mine(G, cid); if (c && c.hold) return no('지주회사는 연구를 직접 하지 않습니다 — 자회사에서 하세요.'); if (c && c.kind === 'store') return no('점포 법인에는 연구시설을 두지 않습니다.'); return f0(G, cid, a); }; }
   const found0 = MM.bizFound;
   MM.bizFound = function (G, o) { const r = found0(G, o), P = G.P; if (r.ok && r.c.owner === 'me' && !r.c.hold && P.cfg && P.cfg.path === 'inventor' && !P.invLab) { P.invLab = 1; r.c.lab = { lv: 1, add: {}, own: 1 }; log(r.c, G.M.day, 'gold', '개인 연구실을 열었습니다 — 「연구」 탭에서 첫 연구를 시작하세요'); } return r; };
 

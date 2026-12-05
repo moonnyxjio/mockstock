@@ -108,7 +108,7 @@
   function build(G, c, k, s, x) { const C = CARDS[k]; return { id: ++G.P.decSeq, k: 'b_' + k, bk: k, biz: c.id, d: G.M.day, def: typeof C.def === 'function' ? C.def(c, x, s, G) : C.def, urg: C.urg, due: 1e9, s, stg: x.stg.ko, title: C.title(c, x, s, G), body: C.body(c, x, s, G), opts: C.o.map(o => ({ ko: typeof o[0] === 'function' ? o[0](c, x, s, G) : o[0], d: o[1](c, x, s, G), dis: o[3] ? o[3](c, x, G) : '' })) }; }
   function trigger(G, evs) {
     const { M, P } = G; if (P.pend) return null;
-    for (const c of MM.ensureBiz(P).cos) { if (c.owner !== 'me' || c.dead || c.hold || c.m < 2 || (c.bLast != null && c.m - c.bLast < 2)) continue; c.bcd = c.bcd || {}; const x = ctx(G, c); x.R = MM.rng(h32(M.seed, c.id, c.m, 'board'));
+    for (const c of MM.ensureBiz(P).cos) { if (c.owner !== 'me' || c.dead || MM.coNoProd(c) || c.m < 2 || (c.bLast != null && c.m - c.bLast < 2)) continue; c.bcd = c.bcd || {}; const x = ctx(G, c); x.R = MM.rng(h32(M.seed, c.id, c.m, 'board'));
       for (const k of ORDER) { const C = CARDS[k]; if (c.bcd[k] != null && c.m - c.bcd[k] < C.cd / MM.bizRules(P).evt) continue; const s = C.on(G, c, x, evs); if (!s) continue; return build(G, c, k, s, x); } }
     return null;
   }
@@ -147,9 +147,10 @@
       const cfo = s('ni') + s('dep'), cfi = p ? -(L.ppe - p.ppe + s('dep')) : null, cff = p ? L.cash - p.cash - cfo - cfi : null; out.push({ m: L.m, d: L.d, rev: s('rev'), op, ni: s('ni'), cash: L.cash, ppe: L.ppe, debt: L.debt, eq: L.eq, share: L.share, cfo, cfi, cff }); } return out.reverse(); };
   /* 경영 위험: 공개된 회사 상태에서만 뽑는다 */
   MM.coRisks = function (G, c) { const K = c.mkt, m = MM.coMetrics(G, c), ps = act(c), tp = ps.slice().sort((a, b) => b.rev - a.rev)[0], out = [], vac = MM.BIZ_CORE.filter(r => !c.execs[r]).map(r => MM.BIZ_ROLES[r].ko);
-    if (m.run != null) out.push([m.run < 6 ? 'bad' : 'warn', `현금 소진 — 지금 속도라면 약 ${m.run.toFixed(1)}개월 치 현금`]); if (ps.length === 1) out.push(['warn', `매출이 제품 하나(「${tp.name}」)에 달려 있습니다`]); if (!ps.length) out.push(['bad', '판매 중인 제품이 없습니다']);
+    if (m.run != null) out.push([m.run < 6 ? 'bad' : 'warn', `현금 소진 — 지금 속도라면 약 ${m.run.toFixed(1)}개월 치 현금`]); const noP = MM.coNoProd(c); if (ps.length === 1) out.push(['warn', `매출이 제품 하나(「${tp.name}」)에 달려 있습니다`]); if (!ps.length && !noP) out.push(['bad', '판매 중인 제품이 없습니다']);
+    if (c.kind === 'store' && MM.sbOfCo) { const b = MM.sbOfCo(G.P, c), x = b ? MM.sbView(G).find(v => v.b === b) : null; if (x) { if (x.u.profit < 0) out.push(['bad', '직영점 한 곳이 지금 조건에서 적자입니다']); if (b.inc > 0) out.push(['warn', `위생·서비스 사고 수습 중 (${b.inc}개월 남음)`]); if (b.fz && x.f.margin < 0) out.push(['warn', '가맹점이 적자입니다 — 적자가 이어지면 문을 닫습니다']); if (x.crowd > 0.25) out.push(['', `업종 경쟁이 심합니다 (포화 ${Math.round(x.crowd * 100)}%)`]); } }   /* 점포 법인(8.6): 공개된 점포 상태에서 뽑는다 */
     if (tp && tp.Q - K.T < 0) out.push(['warn', `주력 제품이 시장 기술 수준보다 ${(K.T - tp.Q).toFixed(0)} 뒤처져 있습니다${c.dev ? ' (후속 개발 중)' : ' — 후속 개발 없음'}`]); if (m.debtR != null && m.debtR > 1) out.push(['warn', `부채가 자기자본의 ${m.debtR.toFixed(1)}배`]); if (m.eq <= 0) out.push(['bad', '자본잠식']);
-    if (vac.length) out.push(['', `임원 공석: ${vac.join(', ')}`]); if (K.npc.some(x => x.war > 0)) out.push(['warn', '시장에서 가격 인하 경쟁이 진행 중입니다']); if (c.lost > 0.02) out.push(['', `생산능력 부족으로 수요의 ${pc(c.lost)}를 놓치고 있습니다`]);
+    if (vac.length && !noP) out.push(['', `임원 공석: ${vac.join(', ')}`]); if (K.npc.some(x => x.war > 0)) out.push(['warn', '시장에서 가격 인하 경쟁이 진행 중입니다']); if (c.lost > 0.02) out.push(['', `생산능력 부족으로 수요의 ${pc(c.lost)}를 놓치고 있습니다`]);
     if (c.listed && c.listed.lock > G.M.day) out.push(['', `대주주 보호예수 — ${MM.dateOf(c.listed.lock)}까지 창업자 지분 매각 제한`]); if (m.stake >= 0.5) out.push(['', `창업자 지분 ${pc(m.stake)} — 의사결정이 한 사람에게 집중`]); return out; };
 
   /* ═════════ 부문별 순위 ═════════ */
