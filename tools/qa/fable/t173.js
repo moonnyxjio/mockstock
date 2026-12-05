@@ -1,8 +1,10 @@
 // INNER CIRCLE 4차: FAMILY OFFICE — 설립 조건 · 위탁 · 전략 · 5년/10년 자동 운용 · 폭락장 · 현금 부족 · 부채 상환 · 결재 · 책임자 교체 · 위임 해제 · 직접 매도 간섭 · 저장 · 연구실 밸런스
 // 번호: t170~t179는 INNER CIRCLE 세션 몫 (docs/PARALLEL_DEV.md §8)
-const p=(process.argv[2]||require('path').join(__dirname,'../../../js'))+'/';globalThis.window=globalThis;['build','data','engine','ledger','analytics','game','drama','biz','world','talent','tech','deal','group','exit','life','estate','store','gov','academy','art','board','office-text','office','mansion','family','dialogue'].forEach(f=>{ try{ require(p+f+'.js'); }catch(e){ if(!/Cannot find module/.test(e.message)) throw e; } });
+const p=(process.argv[2]||require('path').join(__dirname,'../../../js'))+'/';globalThis.window=globalThis;['build','data','engine','ledger','analytics','game','drama','biz','world','talent','tech','deal','group','exit','life','estate','store','gov','academy','art','board','office-text','office','mansion','family','wealth','dialogue'].forEach(f=>{ try{ require(p+f+'.js'); }catch(e){ if(!/Cannot find module/.test(e.message)) throw e; } });
 const MM=globalThis.MM, jo=v=>(v/1e8).toFixed(1)+'억', pc=x=>(x*100).toFixed(1)+'%'; let fail=0; const ok=(c,m)=>{ if(!c){fail++;console.log('  FAIL',m);} };
-const step=(G,n)=>{ for(let i=0;i<n;i++){ if(G.P.pend) MM.decide(G,G.P.pend.def); MM.advance(G);} };
+/* 플레이어 응답 정책(5차 이후): 책임자의 연봉 인상 요청은 받아 주고, 이직 제안은 맞춰 준다 — 답이 없으면 떠난다(t174에서 따로 시험) */
+const answer=G=>{ const F=G.P.fo; if(!F||!F.mgr) return; if(F.ask&&MM.pwRaise) MM.pwRaise(G,true); if(F.mgr.offer&&MM.pwOffer) MM.pwOffer(G,true); };
+const step=(G,n)=>{ for(let i=0;i<n;i++){ if(G.P.pend) MM.decide(G,G.P.pend.def); MM.advance(G); answer(G);} };
 const aud=G=>MM.audit(G.P,G.M).concat(MM.lxAudit(G),MM.ofAudit(G),MM.foAudit(G));
 /* 같은 칸인지: 직접 거래가 없으면 위탁 수량 = 실제 보유 */
 const same=G=>Object.keys(G.P.pos).every(s=>Math.abs((G.P.fo.pos[s]?G.P.fo.pos[s].qty:0)-G.P.pos[s].qty)<1e-6)&&Object.keys(G.P.fo.pos).every(s=>G.P.pos[s]);

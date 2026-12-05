@@ -134,7 +134,7 @@
     watch(G, out); report(G, k); }
   /* 리밸런싱 */
   function rebalance(G, out, pay) { const { M } = G, F = st(G), man = F.man, m = F.mgr; pay = pay || 0;
-    const nav = MM.foNav(G), { T } = targets(G, nav, out), band = nav * 0.03 * (m.trait === 'COST_CUTTER' ? 2 : 1) * (1.4 - m.sk / 100), cur = s => (F.pos[s] ? F.pos[s].qty : 0) * px(G, s);
+    const nav = Math.max(0, (MM.foLiquid ? MM.foLiquid(G) : MM.foNav(G)) - (MM.pwReserve ? MM.pwReserve(G) : 0)), { T } = targets(G, nav, out),   /* 5차: 증권 비중은 현금·증권 몫으로만 계산 (비상장·건물은 팔 수 없거나 느리다) */ band = nav * 0.03 * (m.trait === 'COST_CUTTER' ? 2 : 1) * (1.4 - m.sk / 100), cur = s => (F.pos[s] ? F.pos[s].qty : 0) * px(G, s);
     const syms = new Set([...Object.keys(T), ...Object.keys(F.pos)]), sells = [], buys = [];
     for (const s of syms) { const d = (T[s] || 0) - cur(s); if (!T[s] && F.pos[s]) sells.push([s, cur(s)]); else if (d < -band) sells.push([s, -d]); else if (d > band) buys.push([s, d]); }
     for (const [s, v] of sells) { const amt = v, q = T[s] ? Math.floor(amt / px(G, s)) : F.pos[s].qty; if (needAppr(G, s, amt)) { queue(G, s, 'sell', amt, q, out); continue; } trade(G, s, 'sell', q, '리밸런싱', out); }
@@ -145,6 +145,7 @@
 
   /* ═════════ 보고서 ═════════ 월간 · 분기(3개월) · 연간(12개월) */
   function snap(G) { const { M, P } = G, F = st(G), nav = MM.foNav(G), cls = { cash: F.cash }; for (const s in F.pos) { const c = A(G, s).cls; cls[c] = (cls[c] || 0) + F.pos[s].qty * px(G, s); }
+    if (MM.foSnapX) MM.foSnapX(G, cls);   /* 5차: 비상장 · 부동산 위탁 몫 (js/wealth.js) */
     return { d: M.day, nav, ix: M.idx.ALL.last, flow: F.inflow - F.outflow, real: F.real, inc: F.inc, fees: F.fees, sal: F.sal, cls, free: MM.foFree(G), debt: P.lx ? P.lx.debt : 0, dd: F.dd, logI: F.log.length ? F.log[F.log.length - 1].d : 0 }; }
   function report(G, k) { const F = st(G), s = snap(G), prev = F.nav[F.nav.length - 1]; F.nav.push(s); if (F.nav.length > 240) F.nav.shift(); F.reps.m.push(rep(G, prev, s, '월간')); if (F.reps.m.length > 24) F.reps.m.shift();
     if ((k + 1) % 3 === 0) { F.reps.q.push(rep(G, F.nav[Math.max(0, F.nav.length - 4)], s, '분기')); if (F.reps.q.length > 16) F.reps.q.shift(); } if ((k + 1) % 12 === 0) { F.reps.y.push(rep(G, F.nav[Math.max(0, F.nav.length - 13)], s, '연간')); if (F.reps.y.length > 20) F.reps.y.shift(); } }
