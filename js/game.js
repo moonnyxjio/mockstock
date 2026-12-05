@@ -30,9 +30,10 @@
      ver = 시장 엔진 버전: 바뀌면 같은 시드로 같은 시장을 다시 만들 수 없으므로, 옛 엔진을 함께 싣기 전에는 열 수 없다.
      fmt = 저장 형식 버전: 플레이어 데이터 구조가 바뀔 때 올린다. 옛 형식은 아래 단계를 차례로 거쳐 지금 형식이 된다.
      규칙 — 새 단계는 맨 끝에만 추가하고, 이미 배포한 단계는 고치지 않는다. 각 단계는 입력 fmt 하나만 받아 fmt + 1로 바꾼다. */
-  MM.SAVE_VER = 2;
+  MM.SAVE_VER = 3;
   MM.SAVE_MIGRATIONS = {
-    1: s => s   // V8.3까지의 저장(fmt 없음 = 1). 구조는 같고 이 단계부터 fmt를 기록한다
+    1: s => s,   // V8.3까지의 저장(fmt 없음 = 1). 구조는 같고 이 단계부터 fmt를 기록한다
+    2: s => { const st = s.player && s.player.st; if (st && st.xhw === undefined) st.xhw = null; return s; }   // V8.6 밸런스: 지수 대비 초과수익 최고치(결산 경험치). null이면 다음 결산에서 그때 값으로 시작
   };
   MM.migrateSave = function (s) {
     let f = Number.isInteger(s.fmt) ? s.fmt : 1;
@@ -262,6 +263,29 @@
     return { camp, prog, cur, days, win };
   };
 
+  /* ── 결산 경험치: 실력 연동(V8.6 밸런스). 기본(참여)은 작게, 지수 대비 누적 초과수익이 지금까지의 최고치를 넘긴 만큼만 크게 준다.
+     운 좋은 달 뒤에는 그만큼 다시 벌어야 보상이 나오므로, 무작위 매매가 지수 보유보다 레벨이 높아지지 않는다. P.st.xhw = 초과수익(로그) 최고치 */
+  MM.skillXP = function (G, nw, inv, d) {
+    const { M, P } = G, ix = M.idx.ALL.c, rel = Math.log(nw / P.units) - Math.log(ix[d] / ix[P.startDay]);
+    const hs = MM.holdings(P, M), fin = Math.max(nw, 1), div = hs.some(h => h.a.cls === 'etf' && h.val / fin >= 0.2) || (new Set(hs.filter(h => h.a.cls === 'stock').map(h => h.a.sec)).size >= 4 && hs.every(h => h.val / fin <= 0.25));
+    if (P.st.xhw == null) P.st.xhw = Math.max(0, rel);
+    const gain = inv >= 0.2 ? Math.max(0, rel - P.st.xhw) : 0; P.st.xhw = Math.max(P.st.xhw, rel);
+    return { xp: (inv >= 0.2 ? (div ? 6 : 4) : 2) + clamp(Math.round(500 * gain), 0, 80), gain, div };
+  };
+  /* 큰 손실(월 −8% 이하)의 원인 한 줄: 엔진이 이미 아는 것 중 가장 큰 것 */
+  MM.lossWhy = function (G, mRet, ixRet) {
+    const { M, P } = G, hs = MM.holdings(P, M), fin = Math.max(MM.netWorth(P, M), 1), top = hs.slice().sort((a, b) => b.val - a.val)[0];
+    const r21 = a => (a.c.length > 21 ? a.c[a.c.length - 1] / a.c[a.c.length - 22] - 1 : 0), worst = hs.filter(h => h.a.cls === 'stock').map(h => ({ h, r: r21(h.a), hit: (r21(h.a) * h.val) / fin })).sort((a, b) => a.hit - b.hit)[0];
+    if (ixRet <= -0.05 && Math.abs(mRet - ixRet) < 0.03) return `시장 전체 하락 — 종합지수가 ${pct(ixRet)} 빠졌고 내 손실도 거의 같았습니다. 종목 선택보다 시장 비중의 문제입니다.`;
+    if (top && top.val / fin >= 0.4 && r21(top.a) < -0.08) return `한 종목 쏠림 — ${top.a.ko}이 금융자산의 ${Math.round((top.val / fin) * 100)}%였고 한 달에 ${pct(r21(top.a))} 움직였습니다.`;
+    if (worst && worst.hit <= mRet * 0.5) { const earn = M.news.some(n => n.type === 'earnings' && n.syms[0] === worst.h.sym && n.d > M.day - 21 && n.sur < -0.05);
+      if (earn) return `실적 쇼크 — ${worst.h.a.ko} 실적이 기대에 못 미쳐 ${pct(worst.r)} 빠졌습니다. 발표 전 비중을 점검할 차례입니다.`;
+      return `${worst.h.a.ko} 하락(${pct(worst.r)})이 손실의 대부분입니다. 산 이유가 아직 유효한지 복기해 보세요.`; }
+    return `여러 종목이 함께 빠졌습니다(지수 ${pct(ixRet)}, 나 ${pct(mRet)}). 업종이 겹치지 않았는지 확인해 보세요.`;
+  };
+  /* 결산 모달은 의미 있는 달에만: 처음 두 달, 분기 말, 연말, 레벨업, 지수 대비 ±8%p, 큰 손실. 설정 「매달 결산 보기」를 켜면 매달 */
+  MM.reportModal = function (rep, r, P) { return !!(rep && (rep.year || rep.mi <= 2 || rep.mi % 3 === 0 || (r && r.lvUp) || Math.abs(rep.ret - rep.ix) >= 0.08 || rep.why || (P && P.cfg.pause.repAll))); };
+
   /* ── 하루 진행: 시장 → 장부 → 자동투자·월간 처리 → 채점·도전과제 → 평가 기록 */
   MM.advance = function (G) {
     const { M, P } = G, nid0 = M.nid, lv0 = P.lv; MM.stepMarket(M);
@@ -279,9 +303,9 @@
       const nw = MM.netWorth(P, M), mRet = nw / P.units / nav0 - 1, inv = 1 - P.cash / Math.max(nw, 1), yearEnd = mi % 12 === 0;
       fundMonth(G, out, mRet, ixRet, yearEnd);
       if (mi % 3 === 0) { privQuarter(G, out); holdQuarter(G, out); P.priv.boot = 1; } else if (!P.priv.boot) { P.priv.boot = 1; if (!P.priv.deals.length) privQuarter(G, out); if (!P.hold.market.length) holdQuarter(G, out); }
-      const xp = inv >= 0.2 ? 20 + clamp(Math.round(600 * (mRet - ixRet)), -10, 50) + (mRet > 0 ? 10 : 0) : 5, inc = P.incomeLog.filter(x => x.d > d - 21).reduce((s, x) => s + x.net, 0), hs = MM.holdings(P, M).map(h => ({ ko: h.a.ko, r: h.a.c.length > 21 ? h.a.last / h.a.c[h.a.c.length - 22] - 1 : 0 })).sort((a, b) => b.r - a.r), rk = MM.rank(P, M);
-      report = { d, mi, year: yearEnd ? mi / 12 : 0, ret: mRet, ix: ixRet, nw, total: MM.wealth(P, M).total, dep: P.monthly, inc, best: hs[0] || null, worst: hs.length > 1 ? hs[hs.length - 1] : null, rank: rk.me, xp, phase: M.macro.phase, rate: M.macro.r };
-      if (yearEnd) { const n2 = P.eq.length, y0 = P.eq[Math.max(0, n2 - 252)].nav; report.yRet = nw / P.units / y0 - 1; report.yIx = ix[d] / ix[d - 252] - 1; report.rows = rk.byNw.map(x => ({ ko: x.ko, nw: x.nw, ret: x.ret, me: x.me })); if (report.yRet > report.yIx) report.xp += 50; }
+      const sk = MM.skillXP(G, nw, inv, d), xp = sk.xp, inc = P.incomeLog.filter(x => x.d > d - 21).reduce((s, x) => s + x.net, 0), hs = MM.holdings(P, M).map(h => ({ ko: h.a.ko, r: h.a.c.length > 21 ? h.a.last / h.a.c[h.a.c.length - 22] - 1 : 0 })).sort((a, b) => b.r - a.r), rk = MM.rank(P, M);
+      report = { d, mi, year: yearEnd ? mi / 12 : 0, ret: mRet, ix: ixRet, nw, total: MM.wealth(P, M).total, dep: P.monthly, inc, best: hs[0] || null, worst: hs.length > 1 ? hs[hs.length - 1] : null, rank: rk.me, xp, xpSk: sk.gain, div: sk.div, why: mRet <= -0.08 ? MM.lossWhy(G, mRet, ixRet) : null, phase: M.macro.phase, rate: M.macro.r };
+      if (yearEnd) { const n2 = P.eq.length, y0 = P.eq[Math.max(0, n2 - 252)].nav; report.yRet = nw / P.units / y0 - 1; report.yIx = ix[d] / ix[d - 252] - 1; report.rows = rk.byNw.map(x => ({ ko: x.ko, nw: x.nw, ret: x.ret, me: x.me })); if (report.yRet > report.yIx && inv >= 0.2) report.xp += 30 + clamp(Math.round(300 * (report.yRet - report.yIx)), 0, 120); }
       addXP(G, report.xp, '결산', out); P.journal.push(report); if (P.journal.length > 48) P.journal = P.journal.filter((r, i) => r.year || i >= P.journal.length - 36);
     }
     settleCalls(G, out);
@@ -290,7 +314,7 @@
     if (P.trades.length) grant(G, 'first', out);
     if (new Set(hs.filter(h => h.a.cls === 'stock').map(h => h.a.sec)).size >= 5) grant(G, 'sec5', out);
     if (hs.some(h => d - h.since >= 252)) grant(G, 'hold1y', out);
-    if (k >= 252 && pf.excess > 0 && P.trades.length) grant(G, 'beat1', out);
+    if (k >= 252 && pf.excess > 0.04 * (k / 252) && P.trades.length) grant(G, 'beat1', out);   // 연 4%p 이상 — 종합 ETF의 배당(연 2~3%p)만으로는 넘지 못한다
     if (pf.total >= 1) grant(G, 'nw2', out); if (w.total >= 1e8) grant(G, 'nw1e8', out); if (w.total >= 1e9) grant(G, 'nw1e9', out);
     if (k >= 63 && k % 21 === 0 && P.trades.length && MM.rank(P, M).me === 1) grant(G, 'rank1', out);
     if (pf.bmMdd != null && pf.bmMdd < -0.2 && pf.mdd != null && pf.mdd > -0.1 && P.trades.length && k > 120) grant(G, 'crisis', out);

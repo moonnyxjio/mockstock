@@ -142,12 +142,12 @@
 
   /* ── 시간 진행: 하루씩 순서대로 처리하고, 주요 사건이 나오면 멈춘다 */
   UI.advance = function (n) {
-    const G = S.G, P = S.P, M = S.M, evs = [], peak0 = P.peak, cfg = P.cfg.pause; let rep = null, done = 0, stopped = false;
+    const G = S.G, P = S.P, M = S.M, evs = [], peak0 = P.peak, cfg = P.cfg.pause; let rep = null, repM = false, done = 0, stopped = false;
     if (P.pend) { UI.setAuto(false, true); UI.decision(); return; }
     for (let i = 0; i < n; i++) {
       const r = MM.advance(G); done++; r.out.forEach(e => evs.push(e));
-      if (r.report && ((n < 200 && !S.long) || r.report.year)) rep = r.report;
-      const hard = r.dec || r.out.some(e => e.pause && (e.k !== 'news' || (cfg.brk && S.long !== 1)) && (e.k !== 'move' || (cfg.hold && S.long !== 1))) || (rep && cfg.report && !S.long);
+      if (r.report && ((n < 200 && !S.long) || r.report.year)) { rep = r.report; repM = MM.reportModal(rep, r, P); }
+      const hard = r.dec || r.out.some(e => e.pause && (e.k !== 'news' || (cfg.brk && S.long !== 1)) && (e.k !== 'move' || (cfg.hold && S.long !== 1))) || (rep && repM && cfg.report && !S.long);
       if (hard && i < n - 1) { stopped = true; break; }
     }
     const brk = evs.filter(e => e.t === 'brk').pop(), fills = evs.filter(e => e.k === 'fill' && e.t === 'ok'), divs = evs.filter(e => e.k === 'div'), rest = evs.filter(e => e.k !== 'div' && e.k !== 'auto' && e.t !== 'brk' && !(e.k === 'fill' && e.t === 'ok') && e.k !== 'news');
@@ -156,10 +156,10 @@
     const fx = evs.filter(e => e.fx).pop(); if (fx && !fills.length) UI.fillFx(fx.k === 'duel' ? '승리' : '추월', fx.m, 'gold');
     if (divs.length) UI.toast(divs.length > 1 ? `배당·이자 ${divs.length}건, 합계 ${F.won(divs.reduce((s, e) => s + e.net, 0))}원 입금` : divs[0].m, 'ok');
     rest.slice(-4).forEach(e => UI.toast(e.m, e.t === 'gold' ? 'gold' : e.t)); if (rest.length > 4) UI.toast(`그 외 알림 ${rest.length - 4}건 — HOME에서 확인`, '');
-    if (stopped) { UI.setAuto(false, true); if (n > 1 && !S.long) UI.toast(`${done}거래일 진행 후 주요 사건으로 일시정지`, ''); } else if (rep && cfg.report && S.auto) UI.setAuto(false, true);
+    if (stopped) { UI.setAuto(false, true); if (n > 1 && !S.long) UI.toast(`${done}거래일 진행 후 주요 사건으로 일시정지`, ''); } else if (rep && repM && cfg.report && S.auto) UI.setAuto(false, true);
     if (!M.assets[S.sym].active) S.sym = M.stocks.find(s => M.assets[s].active);
     UI.save(); UI.render(); if (P.peak > peak0 * 1.0005) { const e = $('#nwv'); if (e) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
-    const show = rep && (cfg.report || rep.year) && !S.long ? rep : null; if (P.pend) { UI.setAuto(false, true); UI._rep = show; UI.decision(); } else if (show) UI.showReport(show);
+    const show = rep && ((cfg.report && repM) || rep.year) && !S.long ? rep : null; if (rep && !show && !S.long) UI.toast(`${rep.mi}개월차 결산 ${F.pct(rep.ret)} · 지수 ${F.pct(rep.ix)} · 경험치 +${rep.xp}`, rep.ret >= rep.ix ? 'ok' : ''); if (P.pend) { UI.setAuto(false, true); UI._rep = show; UI.decision(); } else if (show) UI.showReport(show);
   };
   /* 결정의 순간: 선택해야 시간이 다시 흐른다 */
   UI.decision = function () {
@@ -177,7 +177,7 @@
       <div>${row('금융자산', F.won(r.nw) + '원')}${row('총 순자산', F.won(r.total) + '원')}${row('이달 적립금', '+' + F.won(r.dep) + '원')}${row('배당·이자', '+' + F.won(r.inc) + '원', 'em')}${row('리그 순위', r.rank + '위 / 9명', r.rank <= 3 ? 'gold' : '')}</div></div>
       ${r.best ? `<div class="row2">${row('가장 오른 보유 종목', `${r.best.ko} ${F.pct(r.best.r, 1)}`, F.cls(r.best.r))}${r.worst ? row('가장 내린 보유 종목', `${r.worst.ko} ${F.pct(r.worst.r, 1)}`, F.cls(r.worst.r)) : ''}</div>` : '<div class="t3">보유 종목이 없었습니다.</div>'}
       ${r.rows ? `<table class="tb"><thead><tr><th>순위</th><th>투자자</th><th class="n">순자산</th><th class="n">누적 수익률</th></tr></thead><tbody>${r.rows.map((x, i) => `<tr class="${x.me ? 'sel' : ''}"><td class="n" style="text-align:left">${i + 1}</td><td>${x.ko}</td><td class="n">${F.big(x.nw)}</td><td class="n">${UI.chg(x.ret, 1)}</td></tr>`).join('')}</tbody></table>` : ''}
-      <div class="edu"><b>결산 경험치 +${r.xp}</b> ${r.xp <= 5 ? '투자 비중이 20% 미만인 달에는 기본 경험치만 받습니다.' : '지수 대비 성과가 좋을수록, 손실 없이 마감할수록 많이 받습니다. 거래 횟수와는 무관합니다.'}</div></div>
+      ${r.why ? `<div class="edu"><b>손실 원인</b> ${r.why}</div>` : ''}<div class="edu"><b>결산 경험치 +${r.xp}</b> ${r.xpSk == null ? '' : r.xpSk > 0 ? `지수 대비 누적 성과가 최고치를 ${F.pct(r.xpSk)}p 경신했습니다. 경험치는 지수를 이긴 만큼 쌓입니다.` : `기본 경험치${r.div ? '(분산 보유)' : ''}만 받았습니다. 지수 대비 누적 성과가 지금까지의 최고치를 넘으면 그만큼 더 받습니다. 운 좋은 달 뒤에는 손실을 메워야 다시 쌓입니다.`}</div></div>
       <div class="f"><button class="btn pri" data-act="close">계속</button></div>`);
   };
 
