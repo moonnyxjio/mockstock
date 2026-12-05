@@ -7,8 +7,12 @@
   const big = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e12 ? s + (a / 1e12).toFixed(2) + '조' : a >= 1e8 ? s + (a / 1e8).toFixed(a >= 1e10 ? 0 : 1) + '억' : s + rnd(a / 1e4).toLocaleString(KO) + '만'; };
   const h32 = (...xs) => { let h = 2166136261; for (const x of xs) { const s = String(x); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ 0x9e3779b9, 2246822519); } return h >>> 0; };
   const ok = (msg, x) => Object.assign({ ok: true, msg }, x || {}), no = msg => ({ ok: false, msg });
-  /* capex 개점비 · rev 다 자란 점포의 월매출 · cogs 원가율 · labor/rent 월 고정비 · cyc 경기 민감도 · tv 유행 변동 · mat 원재료값 민감도 · cap 점포가 이만큼 늘면 점포당 매출이 절반 · inc 사고 위험 · key 핵심 인력 의존 · ad 광고 의존 · dec 해마다 줄어드는 수요 · wear 시설 노후 */
+  /* capex 개점비 · rev 다 자란 점포의 월매출 · cogs 원가율 · labor/rent 월 고정비 · cyc 경기 민감도 · tv 유행 변동 · mat 원재료값 민감도 · cap 점포가 이만큼 늘면 점포당 매출이 절반 · inc 사고 위험 · key 핵심 인력 의존 · ad 광고 의존 · dec 해마다 줄어드는 수요 · wear 시설 노후 · oh 직영 여섯 곳부터 드는 본부 조직비 배수(작은 가게는 본부도 작다, 기본 1) */
   MM.SB_TYPES = [
+    /* 소자본 업종 (8.5.7) — 돈이 적을 때 첫 사업. 사장이 직접 뛴다고 보고 인건비를 낮게 잡았다. 한 곳이 버는 돈은 작고 자리 포화(cap)가 빠르다 */
+    { k: 'truck', ko: '푸드트럭', ic: 'car', capex: 2500e4, rev: 1100e4, cogs: 0.4, labor: 270e4, rent: 50e4, oh: 0.4, cyc: 0.7, tv: 0.9, mat: 0.9, cap: 150, inc: 0.9, wear: 1, d: '바퀴 달린 가게 — 손님 있는 곳으로 간다', core: '손님 수 × 객단가 − 재료비 · 자리세', risk: '날씨와 행사에 따라 매출이 출렁이고 차가 낡으면 손님이 줄어든다' },
+    { k: 'kiosk', ko: '무인 매장', ic: 'coins', capex: 3000e4, rev: 800e4, cogs: 0.6, labor: 30e4, rent: 120e4, oh: 0.3, cyc: 0.3, tv: 0.8, mat: 0.4, cap: 250, inc: 0.6, dec: 0.008, d: '사람 없이 진열대가 판다 (아이스크림 · 밀키트)', core: '방문 수 × 객단가 − 납품가 − 임대료', risk: '누구나 차릴 수 있어 금세 옆에 또 생기고 도난 · 파손이 난다' },
+    { k: 'deliv', ko: '배달 전문점', ic: 'map-pin', capex: 4500e4, rev: 2200e4, cogs: 0.36, labor: 380e4, rent: 100e4, oh: 0.6, cyc: 0.6, tv: 0.9, mat: 0.9, cap: 300, inc: 1.0, ad: 1, d: '홀 없이 공유주방에서 배달만 한다', core: '주문 수 × 객단가 − 재료비 − 배달 수수료 · 광고비', risk: '배달앱 광고를 끊으면 주문도 끊긴다' },
     { k: 'cafe', ko: '카페', ic: 'flame', capex: 1.5e8, rev: 2500e4, cogs: 0.35, labor: 600e4, rent: 350e4, cyc: 0.6, tv: 0.5, mat: 0.6, cap: 400, inc: 0.6, d: '객단가는 낮고 회전이 생명', core: '손님 수 × 객단가 × 회전', risk: '진입이 쉬워 금세 포화된다 — 옆에 새 카페가 생길 때마다 손님이 나뉜다' },
     { k: 'conv', ko: '편의점', ic: 'layers', capex: 1.2e8, rev: 5000e4, cogs: 0.72, labor: 700e4, rent: 300e4, cyc: 0.2, tv: 0.1, mat: 0.2, cap: 1500, inc: 0.3, d: '많이 팔고 조금 남긴다', core: '매출 × 얇은 마진 − 인건비', risk: '마진이 얇아 인건비·임대료가 조금만 올라도 적자가 된다' },
     { k: 'bakery', ko: '베이커리', ic: 'sparkles', capex: 2.5e8, rev: 3500e4, cogs: 0.42, labor: 900e4, rent: 400e4, cyc: 0.5, tv: 0.4, mat: 1.2, cap: 300, inc: 0.8, d: '매일 굽고 남으면 버린다', core: '판매량 − 폐기 − 원재료', risk: '밀가루·버터값이 오르면 이익이 바로 깎인다' },
@@ -35,17 +39,17 @@
   MM.SB_REGIONS = [
     { k: 'std', ko: '일반 상권', rev: 1, rent: 1, cap: 1, cyc: 1, cx: 1, d: '평균적인 동네 상권. 어느 업종에나 무난하다' },
     { k: 'cbd', ko: '도심', rev: 1.3, rent: 2.0, cap: 0.6, cyc: 1.2, cx: 1.4, fit: { fine: 1.25, fashion: 1.2, dept: 1.3, cinema: 1.2, hotel: 1.15, cafe: 1.1 }, d: '유동 인구가 많다. 임대료와 개점비가 비싸고 여러 곳을 열면 금세 서로 손님을 뺏는다. 고급 식당 · 패션 · 백화점 · 영화관에 맞는다' },
-    { k: 'new', ko: '신도시', rev: 1.08, rent: 1.2, cap: 1, cyc: 1, cx: 1.1, fit: { acad: 1.12, vet: 1.15, gym: 1.08, bakery: 1.1, pharm: 1.05 }, d: '가족 손님이 꾸준하다. 학원 · 동물병원 · 헬스장 · 베이커리에 맞는다' },
-    { k: 'univ', ko: '대학가', rev: 0.95, rent: 0.8, cap: 0.8, cyc: 0.8, cx: 0.95, fit: { study: 1.12, pc: 1.12, cafe: 1.1, food: 1.12, hotel: 0.7, dept: 0.6, fine: 0.7 }, d: '객단가는 낮지만 임대료가 싸고 경기를 덜 탄다. 스터디카페 · PC방 · 카페 · 음식점에 맞는다' },
-    { k: 'local', ko: '주거지 골목', rev: 0.85, rent: 0.5, cap: 1.3, cyc: 0.7, cx: 0.8, fit: { conv: 1.22, pharm: 1.1, salon: 1.18, vet: 1.05, bakery: 1.05, hotel: 0.5, dept: 0.5, cinema: 0.7, fashion: 0.8 }, d: '매출은 작지만 고정비가 낮은 단골 장사. 편의점 · 약국 · 미용실에 맞는다' },
-    { k: 'coast', ko: '관광지', rev: 1.1, rent: 1.2, cap: 0.7, cyc: 1.8, cx: 1.1, fit: { hotel: 1.25, cafe: 1.12, food: 1.12, fine: 1.15, acad: 0.6, pharm: 0.8, study: 0.6, logis: 0.7 }, d: '호황에 크게 벌고 불황에 크게 준다. 호텔 · 카페 · 음식점에 맞는다' }
+    { k: 'new', ko: '신도시', rev: 1.08, rent: 1.2, cap: 1, cyc: 1, cx: 1.1, fit: { kiosk: 1.1, deliv: 1.1, acad: 1.12, vet: 1.15, gym: 1.08, bakery: 1.1, pharm: 1.05 }, d: '가족 손님이 꾸준하다. 학원 · 동물병원 · 헬스장 · 베이커리에 맞는다' },
+    { k: 'univ', ko: '대학가', rev: 0.95, rent: 0.8, cap: 0.8, cyc: 0.8, cx: 0.95, fit: { truck: 1.12, deliv: 1.08, study: 1.12, pc: 1.12, cafe: 1.1, food: 1.12, hotel: 0.7, dept: 0.6, fine: 0.7 }, d: '객단가는 낮지만 임대료가 싸고 경기를 덜 탄다. 스터디카페 · PC방 · 카페 · 음식점에 맞는다' },
+    { k: 'local', ko: '주거지 골목', rev: 0.85, rent: 0.5, cap: 1.3, cyc: 0.7, cx: 0.8, fit: { kiosk: 1.15, conv: 1.22, pharm: 1.1, salon: 1.18, vet: 1.05, bakery: 1.05, hotel: 0.5, dept: 0.5, cinema: 0.7, fashion: 0.8 }, d: '매출은 작지만 고정비가 낮은 단골 장사. 편의점 · 약국 · 미용실에 맞는다' },
+    { k: 'coast', ko: '관광지', rev: 1.1, rent: 1.2, cap: 0.7, cyc: 1.8, cx: 1.1, fit: { truck: 1.18, hotel: 1.25, cafe: 1.12, food: 1.12, fine: 1.15, acad: 0.6, pharm: 0.8, study: 0.6, logis: 0.7 }, d: '호황에 크게 벌고 불황에 크게 준다. 호텔 · 카페 · 음식점에 맞는다' }
   ];
   MM.SB_NOLOC = { online: 1, gamedev: 1, publish: 1 };   /* 자리와 매출이 무관한 업종: 어디에 열어도 매출은 같고 임대료만 달라진다 */
-  MM.SB_GROUP = { cafe: '외식', bakery: '외식', food: '외식', fine: '외식', conv: '소매', fashion: '소매', online: '소매', pharm: '소매', dept: '소매', acad: '서비스', gym: '서비스', salon: '서비스', study: '서비스', pc: '서비스', vet: '서비스', publish: '콘텐츠', gamedev: '콘텐츠', cinema: '콘텐츠', logis: '대형', hotel: '대형' };
+  MM.SB_GROUP = { truck: '외식', kiosk: '소매', deliv: '외식', cafe: '외식', bakery: '외식', food: '외식', fine: '외식', conv: '소매', fashion: '소매', online: '소매', pharm: '소매', dept: '소매', acad: '서비스', gym: '서비스', salon: '서비스', study: '서비스', pc: '서비스', vet: '서비스', publish: '콘텐츠', gamedev: '콘텐츠', cinema: '콘텐츠', logis: '대형', hotel: '대형' };
   MM.SB_OPS = ['최소', '기본', '충실', '최고'], MM.SB_MKT = ['안 함', '동네', '지역', '전국'];
   const OPSQ = [0.3, 0.5, 0.7, 0.85], OPSC = [0, 0.01, 0.025, 0.045], MKTB = [0.05, 0.3, 0.55, 0.75], MKTC = [0, 0.01, 0.03, 0.06], SUPC = [10e4, 20e4, 40e4];
   const T_ = k => MM.SB_TYPES.find(t => t.k === k);
-  function st(G) { const P = G.P; if (!P.sb) { P.sb = { seq: 0, d0: G.M.day, cpi: 1, mk: {}, brands: [], closed: [] }; for (const t of MM.SB_TYPES) P.sb.mk[t.k] = { crowd: 0.12 }; } return P.sb; }
+  function st(G) { const P = G.P; if (!P.sb) P.sb = { seq: 0, d0: G.M.day, cpi: 1, mk: {}, brands: [], closed: [] }; for (const t of MM.SB_TYPES) if (!P.sb.mk[t.k]) P.sb.mk[t.k] = { crowd: 0.12 }; return P.sb; }   /* 업종이 늘어도 예전 저장의 mk에 새 칸을 채운다 */
   MM.sbState = st;
   /* 점포 한 곳의 매출과 이익 (지금 조건). fr=가맹점 */
   const RG = k => MM.SB_REGIONS.find(r => r.k === k) || MM.SB_REGIONS[0], regOf = b => b.reg || { std: b.own }, fOf = b => (b.corp ? b.corp.own : 1);
@@ -104,7 +108,7 @@
         if (!b.fz.stop) { b.fz.acc += clamp(b.b * 10 * Math.max(0, f.margin - 0.04) * 20 * (1.3 - b.fz.plan * 0.3) * Math.sqrt(1 + b.fr / 20), 0, 1 + b.fr * 0.015); const nw = Math.floor(b.fz.acc); if (nw > 0) { b.fz.acc -= nw; b.fr += nw; b.fz.opened += nw; fee = nw * pl.fee * S.cpi; } }
         if (f.margin < 0 && b.fr > 0) { b.fz.bad++; b.fz.cacc += b.fr * Math.min(0.1, -f.margin * 0.8); const cl = Math.min(b.fr, Math.floor(b.fz.cacc)); if (cl > 0) { b.fz.cacc -= cl; b.fr -= cl; b.fz.shut += cl; b.b = Math.max(0, b.b - 0.1 * (cl / (b.fr + cl))); out.push({ t: 'bad', k: 'life', m: `${nm}: 적자를 견디지 못한 가맹점 ${cl}곳이 문을 닫았습니다` }); }
           if (b.fz.bad === 6) { const c = rnd(b.fr * 300e4 * S.cpi); hq -= c; b.b = Math.max(0, b.b - 0.1); out.push({ t: 'bad', k: 'life', pause: 1, m: `${nm}: 가맹점주들이 반년째 적자라며 본부에 항의했습니다 — 상생 지원금 ${big(c)}원을 냈고 브랜드가 깎였습니다. 로열티를 낮추거나 지원을 늘려야 합니다` }); } } else b.fz.bad = 0; }
-      const n = b.own + 0.2 * b.fr, mk = MKTC[b.mkt] * (rev + 0.2 * frRev), oh = n > 5 ? 800e4 * S.cpi * Math.pow(1 + n / 25, 1.15) : 0,   /* 가맹점 광고비의 대부분은 점주가 분담한다. 본부 조직 비용은 가맹점 다섯 곳을 직영점 한 곳처럼 센다 */
+      const n = b.own + 0.2 * b.fr, mk = MKTC[b.mkt] * (rev + 0.2 * frRev), oh = n > 5 ? 800e4 * S.cpi * Math.pow(1 + n / 25, 1.15) * (t.oh || 1) : 0,   /* 가맹점 광고비의 대부분은 점주가 분담한다. 본부 조직 비용은 가맹점 다섯 곳을 직영점 한 곳처럼 센다 */
         net = rnd(own + hq + fee - mk - oh);
       const mine = b.corp ? rnd(net * b.corp.own) : net, hh = { d: M.day, rev: rnd(rev + frRev), own: rnd(own), hq: rnd(hq + fee), mk: rnd(mk), oh: rnd(oh), net, n: b.own, fr: b.fr }; if (b.corp) hh.mine = mine; b.hist.push(hh); if (b.hist.length > 36) b.hist.shift(); tot += mine; if (mine > 0) b.got += mine; else b.put -= mine; }
     tot = rnd(tot); if (tot >= 0) MM.flow(P, M, tot); else { const p = Math.min(-tot, Math.max(0, P.cash)); if (p > 0) MM.flow(P, M, -p); if (p < -tot) { P.arrears = (P.arrears || 0) + (-tot - p); out.push({ t: 'bad', k: 'life', pause: 1, m: `점포 사업 적자 ${big(-tot - p)}원을 내지 못했습니다 — 미납금이 정리될 때까지 매수 주문을 낼 수 없습니다` }); } } }
