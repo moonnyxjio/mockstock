@@ -26,6 +26,13 @@
 
 ## 3. 메신저 연동
 
+**8.6.15에서 연결했다** (NPC EXPERIENCE 2.0이 8.6.13으로 main에 들어온 뒤). 아래 8.6.12 기록은 연결 계약까지의 상태다.
+
+- 화자 `cio` = 지금의 운용 책임자(`P.fo.mgr`), 인물 키 `fo:<책임자 key>`. `js/talk.js`가 새 사건(`P.icev`)을 읽어 먼저 연락한다(결정이 필요한 사건은 중요도 2). 사건 커서 `P.dlg.x.icSeen` — 연락을 꺼 둔 동안의 사건은 넘기고, 한 달 지난 사건은 연락하지 않는다.
+- 결정 답장(`act: 'ic:<응답>'`)은 `MM.icAction`만 부른다. 실패하면 엔진 메시지를 남기고 `fail` 노드로 간다. 응답 답장에는 `need: { ic: 'open' }` — 화면에서 먼저 처리되면 단추가 사라지고 다음 날 「FAMILY OFFICE 화면에서 처리됨」으로 닫힌다. 책임자가 바뀌면 열린 대화는 닫힌다.
+- 성향별 말투: 조건 `if: { persona }`(alt 줄). 대사는 `js/talk-fo-temp.js` — **Claude 임시 원고**(팩 `temp-fo`, src `temp`). GPT 공식 원고가 같은 id로 오면 공식이 먼저 쓰인다.
+- 시험 `tools/qa/fable/t176.js`.
+
 NPC EXPERIENCE 2.0(브랜치 `claude/npc-x2`)은 아직 main에 없다 — **메신저 화면은 만들지 않았다.** 대신 연결 계약을 엔진에 넣었다: 사건 종류 추가, 사건마다 응답 목록(`act`), `MM.icAction`, 처리 표시(`done`), 재검증. 상세는 [IC_EVENTS](IC_EVENTS.md).
 
 ## 4. 시뮬레이션 (ENGINE 3, `tools/qa/sim/fo-grades.js`)

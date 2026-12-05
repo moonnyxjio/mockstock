@@ -21,7 +21,7 @@ const SEEDS=[11,12,13,14,15,16], ttm=b=>b.hist.slice(-12).reduce((s,h)=>s+h.net,
   const G0=MM.newGame({seed:9,camp:'free',diff:'hard'}); for(let m=0;m<120;m++) mon(G0); console.log(`   (비교) 사업 없이 적립만: 10년 순자산 ${jo(MM.wealth(G0.P,G0.M).total)}`); }
 // [3] 사장 시간 나누기: 1인 사업을 둘 하면 각자의 첫 단위 매출이 줄어든다
 { const G=MM.newGame({seed:5,camp:'free',diff:'normal',monthly:0}); MM.flow(G.P,G.M,1e8); const a=MM.sbFound(G,'tutor','과외','new').id; const u1=MM.sbUnit(G,G.P.sb.brands[0],false).rev; MM.sbFound(G,'freel','개발','std'); const u2=MM.sbUnit(G,G.P.sb.brands[0],false).rev; MM.sbFound(G,'cafe','카페','std'); const u3=MM.sbUnit(G,G.P.sb.brands[0],false).rev;
-  console.log(`[3] 과외 첫 단위 매출: 혼자 ${jo(u1)} → 1인 사업 둘 ${jo(u2)} (${(u2/u1*100).toFixed(0)}%) → 카페 추가(1인 아님) ${jo(u3)}`); ok(Math.abs(u2/u1-1/1.6)<0.01,'[3] 둘이면 62.5%'); ok(Math.abs(u3-u2)<1,'[3] 1인 아닌 업종은 영향 없음'); }
+  console.log(`[3] 과외 첫 단위 매출: 혼자 ${jo(u1)} → 1인 사업 둘 ${jo(u2)} (${(u2/u1*100).toFixed(0)}%) → 카페 추가(1인 아님) ${jo(u3)}`); ok(Math.abs(u2/u1-Math.pow(1.35/2,0.7))<0.01,"[3] 업무량 200%면 사장 몫 76%"); ok(Math.abs(u3-u2)<1,'[3] 1인 아닌 업종은 영향 없음'); }
 // [4] 저장 · 복원: 새 필드(pz · hr · mn · loy · sk)
 { const G=MM.newGame({seed:6,camp:'free',diff:'normal',monthly:0}); MM.flow(G.P,G.M,1e8); const r=MM.sbFound(G,'truck','저장','univ'); MM.sbSet(G,r.id,{pz:-1,hr:1,mn:-1}); MM.sbFound(G,'tutor','저장과외','new'); for(let m=0;m<6;m++) mon(G); const H=MM.restore(MM.serialize(G));
   ok(JSON.stringify(H.P.sb.brands)===JSON.stringify(G.P.sb.brands),'[4] 브랜드 저장 · 복원'); for(let m=0;m<3;m++){ mon(G); mon(H); } ok(Math.abs(MM.wealth(H.P,H.M).total-MM.wealth(G.P,G.M).total)<1,'[4] 복원 뒤 진행 같음'); ok(!MM.sbSet(G,r.id,{pz:5}).ok||G.P.sb.brands[0].pz===1,'[4] 범위 밖 값은 잘라낸다'); ok(aud(H).length===0,'[4] 감사'); }

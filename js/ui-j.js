@@ -40,7 +40,7 @@
         ${cur && cur.dep > 0 || L.recv.length ? panel('돌려받을 보증금', `${cur && cur.dep > 0 ? `<div class="kv"><span>${MM.LX_HOMES.find(h => h.k === cur.k).ko} ${modeKo[cur.mode]}</span><span>${pr(cur.dep)}원</span></div>` : ''}${L.recv.map(r => `<div class="kv"><span>${esc(r.x)} <small class="up">반환 지연</small></span><span>${pr(r.amt)}원</span></div>`).join('')}<div class="t3" style="font-size:10.5px;margin-top:6px;line-height:1.5">전세보증금은 드물게 집주인이 석 달 늦게 돌려줍니다.</div>`, { style: 'margin-top:8px' }) : ''}${facLink()}</div></div>`; }
 
   /* 저택 시설 배치도는 PRIVATE OFFICE › PRIVATE ESTATE(js/ui-office.js, 8.6.10)에 있다 — 여기서는 시설 수만 보여 주고 그 화면으로 보낸다. 자료는 P.lx.fac 하나(docs/MANSION_FAC.md) */
-  const FAC_S = { library: '도서관', lab: '연구실', gallery: '미술관', vault: '보관실', garage: '차고', hall: '연회장', garden: '정원', guest: '게스트하우스' };
+  const FAC_S = { library: '도서관', lab: '연구실', gallery: '미술관', vault: '보관실', garage: '차고', hall: '연회장', garden: '정원', guest: '게스트하우스', theater: '극장', pool: '수영장' };
   function facLink() { const hs = MM.facHomes ? MM.facHomes(S.G) : []; if (!hs.length) return '';
     return panel('저택 시설', `${hs.map(h => `<div class="kv"><span>${esc(h.H.ko)}${h.live ? '' : ' <small class="t3">거주하지 않음</small>'}</span><span>${h.used.length} / ${h.n}곳${h.used.some(f => f.st === 'build') ? ' <small class="warn">공사 중</small>' : ''}</span></div>`).join('')}<div style="margin-top:8px"><button class="btn sm" data-act="facGoto">배치도 · 시설 관리</button></div>`, { style: 'margin-top:8px', sub: 'PRIVATE OFFICE' }); }
 
@@ -137,7 +137,7 @@
     UI.modal(`<h3>${one ? '<span class="chip gold">세상에 단 한 점</span> ' : ''}경매장 — ${esc(x.brand)}</h3><div class="b au ${one && fresh ? 'au-reveal' : ''}">${one && fresh ? '<div class="au-spot">LOT · ONE OF ONE</div>' : ''}${tile(x, 1)}
       <div class="gx-chips" style="margin-top:8px">${gchip(x.grade)}<span class="chip">${CAT(x.cat).ko}</span><span class="chip">${KIND[x.kind]}</span><span class="chip gold">${esc(l.why || '출품')}</span></div><h2 style="margin:6px 0 2px">${esc(x.name)}</h2><p class="t2" style="font-size:12px;margin:0 0 8px">${MM.lxDesc(x)}</p>
       <div class="au-board"><div><small>추정가</small><b>${pr(a.lo)} ~ ${pr(a.hi)}원</b></div><div><small>${V && a.cur ? '현재가' : '시작가'}</small><b class="num ${a.lead === '나' ? 'gold' : ''}">${V ? pr(a.cur || a.open) + '원' : '입장하면 공개'}</b></div><div><small>최고가</small><b>${V ? (a.lead === '나' ? '<span class="gold">나</span>' : esc(a.lead || '–')) : '–'}</b></div></div>
-      ${V ? `<div class="au-bs">${bid}</div>` : ''}${act}${logs ? `<div class="au-logs"><small class="t3">응찰 기록</small>${logs}</div>` : ''}</div>
+      ${V ? `<div class="au-bs">${bid}${V.quiet ? '<span class="au-b" style="border-color:var(--em)">관심이 적은 판 — 싸게 살 기회</span>' : ''}</div>` : ''}${act}${logs ? `<div class="au-logs"><small class="t3">응찰 기록</small>${logs}</div>` : ''}</div>
       <div class="f">${l.st === 'won' ? '<button class="btn" data-act="lxShowroom">전시실에서 보기</button>' : ''}<button class="btn" data-act="close">닫기</button></div>`); };
 
   function used() { const G = S.G, U = MM.lxUsed(G), nx = 21 - ((S.M.day - S.P.startDay) % 21);

@@ -34,6 +34,10 @@ P.icev = { seq: 42, list: [   // 최근 300건
 | `fo.strat.suggest` (8.6.12) | 책임자의 전략 변경 제안 (신중형: 손실 때 안정형으로 · 공격형: 상승장에 성장형으로 · 냉철한 천재·허세형은 거절당해도 석 달 뒤 다시) | from, to, why, dd, r63, insist, act |
 | `fo.contract` (8.6.12) | 계약 갱신 | renew, until |
 
+## 메신저가 읽는 방식 (8.6.15)
+
+`js/talk.js`의 `icScan`이 매일 새 사건을 읽어 화자 `cio`의 대화를 연다(대화 트리거 `on: 'ic_<종류에서 fo. 뺀 이름, 점은 밑줄>'`, 예: `fo.trade.ask` → `ic_trade_ask`). 대화 값은 `MM.cxIcVars(G, e)`가 사건 데이터로만 채운다(금액은 `○억원`, 비율은 `+○.○%`). 대사 팩 스키마는 `docs/content/CONV_GRAPH_SPEC.md`, 조건 `persona` · `ic: 'open'`과 답장 `act: 'ic:<응답>'`이 추가됐다.
+
 ## 응답이 필요한 사건과 `MM.icAction` (8.6.12)
 
 `data.act`가 있는 사건은 응답을 받는다. 메신저는 **`MM.icAction(G, eventId, act)`만 부른다** — 대사 출력만으로는 아무 거래도 일어나지 않는다.

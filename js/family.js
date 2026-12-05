@@ -76,6 +76,9 @@
      범위는 창립자 제안값(게임 밸런스용) — docs/inner-circle-6.md의 시뮬레이션으로 조정한다 */
   MM.FO_GRADES = [['C', 40, 52, 0.6e8, 1e8, 30], ['B', 52, 62, 1e8, 2e8, 30], ['A', 62, 72, 2e8, 4e8, 22], ['S', 72, 82, 4e8, 8e8, 12], ['SS', 82, 90, 8e8, 15e8, 5, 3e10], ['SSS', 90, 99, 15e8, 40e8, 1, 1e11]];   /* [6] 최소 운용 규모: 최상위 운용역은 작은 돈을 맡지 않는다 (ENGINE 3 시뮬: 100억에 SSS 연봉은 운용액의 1/4) */
   MM.FO_PERSONAS = { cautious: '신중한 관리자', aggressive: '공격적인 승부사', genius: '냉철한 천재', showoff: '허세 강한 전문가', awkward: '소통이 서툰 전문가' };
+  /* 성향이 연락 · 대화에서 드러나는 방식 (화면 칩 설명용 — 실제 동작은 js/wealth.js · 대사 팩) */
+  MM.FO_PERSONA_D = { cautious: '손실이 나면 먼저 낮추자고 하고, 한도를 넘는 일은 혼자 정하지 않는다', aggressive: '상승장에 더 걸자고 밀어붙이고, 반려돼도 다시 올린다', genius: '말이 짧고 숫자로만 말한다. 거절당한 전략을 석 달 뒤 다시 꺼낸다', showoff: '작은 성과도 자랑하고 몸값을 강조한다', awkward: '실력과 별개로 보고가 짧고 머뭇거린다' };
+  MM.FO_PERSONA_IC = { cautious: 'shield', aggressive: 'flame', genius: 'brain', showoff: 'crown', awkward: 'circle-dot' };
   MM.foGrade = sk => MM.FO_GRADES.find(g => sk >= g[1] && sk < g[2]) || MM.FO_GRADES[sk >= 99 ? 5 : 0];
   /* 위탁 규모 가산: 100억까지 0, 1조 +30%, 10조 +60%(상한) */
   MM.foAumMul = aum => 1 + clamp(Math.log10(Math.max(1, aum) / 1e10) * 0.15, 0, 0.6);

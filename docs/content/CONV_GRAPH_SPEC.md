@@ -67,7 +67,10 @@
 | `idle` | 일상 연락(대화 전용 해시, 빈도 설정에 따름) | — |
 | `group_idle` | 단체방 잡담 | — |
 | `callback` | 기억 태그가 있고 시간이 지남(`need.tag` + `need.ago`) | `{ago}` "몇 달 전" 같은 말 |
-| `after_event` | 공식 사건 답장 뒤 (`ev`: 사건 ID, `ch`: 선택 번호) | — |
+| `after_event` | 공식 사건 답장 뒤 (`ev`: 사건 ID, `ch`: 선택 번호, `x_bind`: 그 사건에서 실제로 답한 화자 유형) | — |
+| `rally` / `rally_grp` | 시장 급등(종합지수 21거래일 +8%) — 개인 / 단체방 | — |
+| `ic_<종류>` | 패밀리오피스 사건 11종(INNER CIRCLE 6차 — 아래 8.6.15 추가 줄), 화자 `cio`. 답장 `act: "ic:<응답>"` | 종류마다 — `CONV_INDEX.md` |
+| (등록된 것) | 다른 엔진이 `MM.cxDeclare`로 등록한 발동 — [CX_INTEGRATION](../CX_INTEGRATION.md) | 등록한 vars |
 | `manual` | 플레이어가 「사람」 탭에서 먼저 말 걸기 (`label`: 단추 글자) | — |
 
 **표에 없는 상태를 일어난 일처럼 말하지 않는다.** 식사·여행·연애·가족·친목 모임·반려동물·장학생 독립 창업은 아직 없다. "밥 사기로 한 말"은 말로 한 약속(기억 태그)으로만 쓴다.
@@ -75,6 +78,8 @@
 ## 4. 조건 (`need`, `if`)
 
 `{"rel": {"aff": ">=10"}}` 관계 · `{"tag": "ramen"}` 기억 있음 · `{"notag": "x"}` 없음 · `{"tag": "ramen", "ago": 40}` 기억이 40거래일 넘음 · `{"duel": "none"}` 진행 중 승부 없음 · `{"var": "sym"}` 값 있음 · `{"h": [0, 2]}` 같은 대화도 회마다 다르게(반반).
+
+8.6.15 추가(INNER CIRCLE · 화자 `cio` = 패밀리오피스 운용 책임자): `{"persona": "showoff"}` 또는 `{"persona": ["genius", "showoff"]}` 책임자 성향 · `{"ic": "open"}` 대화에 연결된 사건(`vars.ev`)이 아직 처리되지 않음. 답장 `act: "ic:approve"`(· reject · accept · decline · match · letgo) = `MM.icAction` 호출, 실패하면 `fail` 노드. 트리거 `on: "ic_<사건>"`과 값은 [IC_EVENTS](../IC_EVENTS.md). 임시 원고: `js/talk-fo-temp.js`.
 단체 대화에서 다른 사람 관계: `{"rel": {"momo": {"aff": ">=10"}}}`.
 
 기억 태그를 새로 만들면 **태그 설명 한 줄**을 함께 보낸다(사람 탭 「기억」에 그대로 보인다). 예: `ramen` = "진 쪽이 컵라면 사기로 한 말 약속".
@@ -93,6 +98,15 @@
 
 목적: 자랑 · 도발 · 질투 · 허세 · 장난 · 경쟁심 · 억울함 · 친목 · 잡담 · 의미 없는 연락 · 지난 농담 다시 꺼내기. 조언과 업무 보고는 일부만. NPC가 늘 현명하거나 친절할 필요 없음. 플레이어 답장도 캐릭터에 맞는 자연스러운 말투로(단순 긍정·부정·검토 금지).
 
-## 6. 보내는 방법
+## 6. 보내는 방법 (8.6.18 자동 통합)
+
+1. `docs/content/conv-volNN.md`(원고 원본) + `conv-volNN-manifest.json`(`tags` · `nudge` · 보류할 것만 `blocked`)을 넣는다. `conv-volNN.json`을 같이 주면 md와 같은지 확인한다.
+2. `node tools/content/conv-build.cjs` — 검증 → `js/talk-volNN.js` 생성 · `index.html` 등록 · `CONV_INDEX.md` 색인 → 실제 엔진에서 모든 길. 오류가 있으면 아무것도 쓰지 않고 멈춘다.
+3. 엔진이 아직 모르는 화자 · 발동(연애 · 가족 · 장학생 등)은 오류가 아니라 **자동 비활성**(사유 기록). 그 기능을 맡은 엔진이 등록하면 켜진다 — [CX_INTEGRATION](../CX_INTEGRATION.md).
+4. id는 권을 넘어 겹치면 안 된다(`MM-KO-C0001`~, 다섯 자리까지). 새 태그는 manifest `tags`에 설명과 함께.
+
+GPT가 보낸 `tools/content/conv-compile-vol01.cjs`는 VOL.01 첫 판(보류 14개 포함)을 만든 도구로 기록용으로 남긴다. 보류를 푼 뒤로는 `conv-build.cjs`가 생성한다.
+
+## 6-1. 이전 안내 (8.6.9)
 
 `docs/content/conv-volNN.md` 한 권에 대화마다 ```` ```json ```` 블록 하나. 엔진 쪽에서 파서(`tools/content/conv-parse.js`, 다음 작업)로 `js/talk-volNN.js` 팩을 만들고 시험(노드 연결 · 화자 · 태그 설명 · 채울 값)을 통과해야 켠다.
