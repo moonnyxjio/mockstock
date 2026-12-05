@@ -73,6 +73,21 @@ const replyThrough = async (page, max) => { let n = 0; for (; n < (max || 8); n+
   const evb = await page.$('.mg-pn [data-act="mgAns"][data-n="3"]'); ok(!!evb, '공식 원고 사건이 메신저에 「무슨 일?」과 함께 보임');
   await page.screenshot({ path: path.join(SHOTS, 'npcx2-event-desk.png') });
   if (evb) { await evb.click(); await page.waitForTimeout(200); const nx = await replyThrough(page); ok(nx >= 1 && await page.evaluate(() => MM.UI.S.view) === 'market', `사건 답장 뒤 강태오가 이어서 말함 (${nx}번 더 주고받음, 화면 그대로)`); }
+  /* 패밀리오피스 결재(실제 P.icev 사건) → 메신저 카드에서 승인 → MM.icAction이 실행 · 처리 표시 (t175와 같은 준비) */
+  const fo = await page.evaluate(() => { const G = MM.UI.S.G, P = G.P; MM.flow(P, G.M, 1500e8 - P.cash);
+    for (const r of ['chief', 'wm', 'buyer', 'estate', 'scout', 'sec']) { const c = MM.ofCandidates(G).filter(x => x.role === r)[0]; if (c) MM.ofHire(G, c.key); }
+    MM.ofRules(G, 1e9); for (let i = 0; i < 20; i++) P.office.cmds.push({ id: 'T' + i, k: 'FIN_REPORT', st: 'done', by: 'x', d0: 0, log: [] });
+    const o = MM.foOpen(G); if (!o.ok) return 'open ' + o.msg; const c = MM.foCands(G).filter(c => !c.small).sort((a, b) => b.sk - a.sk)[0]; const h = MM.foHire(G, c.key); if (!h.ok) return 'hire ' + h.msg;
+    MM.foMandate(G, { strat: 'balanced', autoLim: 5e8 }); MM.foFund(G, 1000e8);
+    for (let i = 0; i < 40 && !MM.UI.mgIcPending().length; i++) MM.advance(G); MM.UI.render(); return MM.UI.mgIcPending().length; });
+  ok(fo > 0, '패밀리오피스 결재 사건 생김: ' + fo);
+  if (fo > 0) { await page.evaluate(() => { const v = MM.UI.S.v.mg; v.open = true; v.iid = null; v.tab = 'chat'; MM.UI.mgDraw(); });
+    await page.screenshot({ path: path.join(SHOTS, 'npcx2-fo-desk.png') });
+    const b = await page.$('.mg-pn [data-act="mgIc"][data-v="approve"]'); ok(!!b, '메신저에 결재 카드 · 승인 단추');
+    const id = b ? +(await b.getAttribute('data-id')) : 0; if (b) await b.click(); await page.waitForTimeout(300);
+    const done = await page.evaluate(id => { const e = MM.UI.S.P.icev.list.find(x => x.id === id); return e && e.done ? e.done.by + ':' + e.done.act : null; }, id);
+    ok(done === 'messenger:approve', '메신저 승인 → MM.icAction 처리 표시 ' + done);
+    ok(!(await page.$(`.mg-pn [data-act="mgIc"][data-id="${id}"]`)), '처리된 결재는 카드에서 사라짐'); }
   /* 새로고침 → 대화 · 관계 유지 */
   const before = await page.evaluate(() => { MM.UI.save(); const x = MM.cxState(MM.UI.S.P); return JSON.stringify([x.hist.length, x.cv.map(c => c.iid), x.rel['rv:momo']]); });
   await page.reload(); await settle();

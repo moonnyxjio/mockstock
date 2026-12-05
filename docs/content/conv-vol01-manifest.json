@@ -2,73 +2,7 @@
   "format": "CONV_GRAPH_SPEC",
   "source": "GPT official",
   "expected": 78,
-  "blocked": {
-    "MM-KO-C0007": {
-      "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
-      "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
-      "role": "CFO"
-    },
-    "MM-KO-C0008": {
-      "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
-      "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
-      "role": "CFO"
-    },
-    "MM-KO-C0009": {
-      "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
-      "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
-      "role": "CFO"
-    },
-    "MM-KO-C0010": {
-      "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
-      "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
-      "role": "CFO"
-    },
-    "MM-KO-C0011": {
-      "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
-      "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
-      "role": "CFO"
-    },
-    "MM-KO-C0012": {
-      "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
-      "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
-      "role": "SECRETARY"
-    },
-    "MM-KO-C0013": {
-      "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
-      "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
-      "role": "CFO"
-    },
-    "MM-KO-C0014": {
-      "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
-      "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
-      "role": "LEGAL"
-    },
-    "MM-KO-C0015": {
-      "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
-      "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
-      "role": "CFO"
-    },
-    "MM-KO-C0061": {
-      "reason": "현재 REP에는 주요 5인만 존재하여 일상 연락이 자동 발동하지 않음",
-      "requires": "대표 인물 스케줄러 확장"
-    },
-    "MM-KO-C0064": {
-      "reason": "현재 REP에는 주요 5인만 존재하여 일상 연락이 자동 발동하지 않음",
-      "requires": "대표 인물 스케줄러 확장"
-    },
-    "MM-KO-C0067": {
-      "reason": "현재 REP에는 주요 5인만 존재하여 일상 연락이 자동 발동하지 않음",
-      "requires": "대표 인물 스케줄러 확장"
-    },
-    "MM-KO-C0070": {
-      "reason": "현재 REP에는 주요 5인만 존재하여 일상 연락이 자동 발동하지 않음",
-      "requires": "대표 인물 스케줄러 확장"
-    },
-    "MM-KO-C0075": {
-      "reason": "급등 전용 트리거 미구현. crash_grp로 연결하면 시장 급락 중 상승장 발화 오류",
-      "requires": "실제 market.rally 발생을 읽는 rally_grp 연결"
-    }
-  },
+  "blocked": {},
   "tags": {
     "momo_sky": "구름을 차트로 읽지 말자는 농담",
     "momo_name": "강태오 연락처 별명 논쟁",
@@ -114,5 +48,98 @@
     "기존 E 사건의 첫 선택과 응답은 원문 그대로 유지. after_event는 추가 3회 답장.",
     "미지원 그래프는 JS 변환 대상에서 제외하며 MD/JSON 원고에는 보존.",
     "기존 TMP 저장 이력은 유지. 새 사건 선택에서는 공식 확장을 우선하되 TMP-only 트리거는 보존."
-  ]
+  ],
+  "unblocked": {
+    "date": "2026-12-05",
+    "build": "8.6.18",
+    "by": "Claude (엔진 통합)",
+    "ids": [
+      "MM-KO-C0007",
+      "MM-KO-C0008",
+      "MM-KO-C0009",
+      "MM-KO-C0010",
+      "MM-KO-C0011",
+      "MM-KO-C0012",
+      "MM-KO-C0013",
+      "MM-KO-C0014",
+      "MM-KO-C0015",
+      "MM-KO-C0061",
+      "MM-KO-C0064",
+      "MM-KO-C0067",
+      "MM-KO-C0070",
+      "MM-KO-C0075"
+    ],
+    "how": {
+      "C0007~C0015": "x_bind: 사건 pend.map[x_bind]의 실제 인물 키에 대화를 고정(js/talk.js ciAnswer → open bind), 그 사람이 떠났으면 열지 않음",
+      "C0061·C0064·C0067·C0070": "REP2 일상 연락 스케줄러(growth · income · macro · cmdty, 확률 절반)",
+      "C0075": "rally_grp: 종합지수 21거래일 +8% 이상 직접 감지(60거래일 간격) — crash_grp와 분리"
+    },
+    "previous_blocked": {
+      "MM-KO-C0007": {
+        "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
+        "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
+        "role": "CFO"
+      },
+      "MM-KO-C0008": {
+        "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
+        "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
+        "role": "CFO"
+      },
+      "MM-KO-C0009": {
+        "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
+        "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
+        "role": "CFO"
+      },
+      "MM-KO-C0010": {
+        "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
+        "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
+        "role": "CFO"
+      },
+      "MM-KO-C0011": {
+        "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
+        "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
+        "role": "CFO"
+      },
+      "MM-KO-C0012": {
+        "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
+        "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
+        "role": "SECRETARY"
+      },
+      "MM-KO-C0013": {
+        "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
+        "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
+        "role": "CFO"
+      },
+      "MM-KO-C0014": {
+        "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
+        "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
+        "role": "LEGAL"
+      },
+      "MM-KO-C0015": {
+        "reason": "after_event의 실제 응답 화자 고정 필요: 현재 chief 해석은 고용 중인 비서/비서실장으로 치환되어 정보 권한과 인물 연속성이 깨짐",
+        "requires": "p.map[x_bind].key를 대화 인스턴스와 발화·관계·기억의 실제 화자로 고정",
+        "role": "CFO"
+      },
+      "MM-KO-C0061": {
+        "reason": "현재 REP에는 주요 5인만 존재하여 일상 연락이 자동 발동하지 않음",
+        "requires": "대표 인물 스케줄러 확장"
+      },
+      "MM-KO-C0064": {
+        "reason": "현재 REP에는 주요 5인만 존재하여 일상 연락이 자동 발동하지 않음",
+        "requires": "대표 인물 스케줄러 확장"
+      },
+      "MM-KO-C0067": {
+        "reason": "현재 REP에는 주요 5인만 존재하여 일상 연락이 자동 발동하지 않음",
+        "requires": "대표 인물 스케줄러 확장"
+      },
+      "MM-KO-C0070": {
+        "reason": "현재 REP에는 주요 5인만 존재하여 일상 연락이 자동 발동하지 않음",
+        "requires": "대표 인물 스케줄러 확장"
+      },
+      "MM-KO-C0075": {
+        "reason": "급등 전용 트리거 미구현. crash_grp로 연결하면 시장 급락 중 상승장 발화 오류",
+        "requires": "실제 market.rally 발생을 읽는 rally_grp 연결"
+      }
+    }
+  }
 }

@@ -137,7 +137,7 @@
     UI.modal(`<h3>${one ? '<span class="chip gold">세상에 단 한 점</span> ' : ''}경매장 — ${esc(x.brand)}</h3><div class="b au ${one && fresh ? 'au-reveal' : ''}">${one && fresh ? '<div class="au-spot">LOT · ONE OF ONE</div>' : ''}${tile(x, 1)}
       <div class="gx-chips" style="margin-top:8px">${gchip(x.grade)}<span class="chip">${CAT(x.cat).ko}</span><span class="chip">${KIND[x.kind]}</span><span class="chip gold">${esc(l.why || '출품')}</span></div><h2 style="margin:6px 0 2px">${esc(x.name)}</h2><p class="t2" style="font-size:12px;margin:0 0 8px">${MM.lxDesc(x)}</p>
       <div class="au-board"><div><small>추정가</small><b>${pr(a.lo)} ~ ${pr(a.hi)}원</b></div><div><small>${V && a.cur ? '현재가' : '시작가'}</small><b class="num ${a.lead === '나' ? 'gold' : ''}">${V ? pr(a.cur || a.open) + '원' : '입장하면 공개'}</b></div><div><small>최고가</small><b>${V ? (a.lead === '나' ? '<span class="gold">나</span>' : esc(a.lead || '–')) : '–'}</b></div></div>
-      ${V ? `<div class="au-bs">${bid}</div>` : ''}${act}${logs ? `<div class="au-logs"><small class="t3">응찰 기록</small>${logs}</div>` : ''}</div>
+      ${V ? `<div class="au-bs">${bid}${V.quiet ? '<span class="au-b" style="border-color:var(--em)">관심이 적은 판 — 싸게 살 기회</span>' : ''}</div>` : ''}${act}${logs ? `<div class="au-logs"><small class="t3">응찰 기록</small>${logs}</div>` : ''}</div>
       <div class="f">${l.st === 'won' ? '<button class="btn" data-act="lxShowroom">전시실에서 보기</button>' : ''}<button class="btn" data-act="close">닫기</button></div>`); };
 
   function used() { const G = S.G, U = MM.lxUsed(G), nx = 21 - ((S.M.day - S.P.startDay) % 21);

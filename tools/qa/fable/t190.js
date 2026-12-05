@@ -36,12 +36,12 @@ const chk = (G, t) => { const { P, M } = G, w = MM.wealth(P, M), sb = MM.sbView(
 
 // ── C. 개인 빚과 법인 빚
 { tag = 'C 개인·법인'; const G = MM.newGame({ seed: SEED, camp: 'free', diff: 'normal', monthly: 0 }); MM.flow(G.P, G.M, 300e8 - G.P.cash); G.P.tier = MM.TIERS.length - 1; step(G, 21);
-  const id = MM.sbFound(G, 'cafe', '한잔', 'univ', true).id, b = G.P.sb.brands[0], R = ['new', 'local', 'univ', 'std', 'new', 'local', 'cbd', 'univ', 'new', 'std']; MM.sbSet(G, id, { ops: 3, mkt: 2, mgr: 1 }); ok(G.P.sb.loans.length === 1, '1호점을 대출로');
-  for (let m = 0; m < 200 && !(b.corp && MM.sbIpoCheck(G, b).ok); m++) { step(G, 21); if (b.own < 12 && m % 3 === 0) MM.sbOpen(G, id, 1, R[b.own % R.length]); if (!b.corp && MM.sbIncorpCheck(G, b).ok) MM.sbIncorp(G, id); }
-  ok(MM.sbIpoCheck(G, b).ok, '상장 요건'); chk(G, '법인');
+  const id = MM.sbFound(G, 'cafe', '한잔', 'univ', true).id, b = G.P.sb.brands[0], R = ['univ', 'coast', 'univ', 'cbd', 'coast', 'univ', 'cbd', 'univ', 'coast', 'univ']; MM.sbSet(G, id, { ops: 3, mkt: 2, mgr: 1 });   /* 8.6.14: 카페는 모방 경쟁이 있는 저마진 업종 — 맞는 상권(대학가 · 관광지 · 도심)에 연다 */ ok(G.P.sb.loans.length === 1, '1호점을 대출로');
+  for (let m = 0; m < 200 && !(b.corp && MM.sbIpoCheck(G, b).ok); m++) { step(G, 21); if (b.own < 24 && m % 3 === 0) MM.sbOpen(G, id, 1, R[b.own % R.length]); if (!b.corp && MM.sbIncorpCheck(G, b).ok) MM.sbIncorp(G, id); }
+  console.log('   카페', b.own, '점 · 12개월', Math.round(b.hist.slice(-12).reduce((s, h) => s + h.net, 0) / 1e6), '백만 · 품질', b.q.toFixed(2), '· 모방', (b.cp || 0).toFixed(2), '· 법인', !!b.corp, MM.sbIncorpCheck(G, b).why || ''); ok(MM.sbIpoCheck(G, b).ok, '상장 요건'); chk(G, '법인');
   // 옮기기 직전에 둘째 가게를 대출로 열어 개인 빚을 만든다 (첫 대출은 그사이 다 갚았을 수 있다)
   const r2 = MM.sbFound(G, 'truck', '둘째', 'local', true); ok(r2.ok && debt(G) > 0, '둘째 가게 대출'); const d0 = debt(G), w0 = chk(G, '옮기기 전');
-  ok(MM.sbIpoStart(G, id, { tick: 'HANJ', cap: 1e8 }).ok, '회사 장부로 옮김'); const c = G.P.biz.cos.find(x => x.kind === 'store'), w1 = chk(G, '옮긴 직후');
+  const rI = MM.sbIpoStart(G, id, { tick: 'HANJ', cap: 1e8 }); ok(rI.ok, '회사 장부로 옮김 ' + (rI.msg || '')); const c = G.P.biz.cos.find(x => x.kind === 'store'), w1 = chk(G, '옮긴 직후');
   ok(c.debt === 0 && Math.abs(debt(G) - d0) < 1, '창업 대출은 회사로 넘어가지 않는다 — 회사 차입 0, 개인 빚 그대로'); ok(Math.abs(w1.total - w0.total) < MM.bizValue(G.P, G.M, c) * 2e-6 + 2, '옮겨도 순자산 그대로');
   // 회사 차입: 회사 값에서만 빠지고, 받은 돈은 회사 현금 — 순자산 불변, 개인 빚 불변
   const lim = MM.bizLoanLimit(c), v0 = MM.bizValue(G.P, G.M, c), cc = c.cash, wa = MM.wealth(G.P, G.M).total, br = MM.bizLoan(G, c.id, Math.floor(lim / 2)); ok(br.ok && c.debt > 0 && c.cash - cc === c.debt, '회사 차입: ' + br.msg); const wb = chk(G, '회사 차입 뒤');
