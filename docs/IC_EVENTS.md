@@ -5,7 +5,7 @@
 ```js
 P.icev = { seq: 42, list: [   // 최근 300건
   { id: 41, d: 1530, kind: 'fo.priv.propose',
-    who: { src: 'fo', key: '5-1', name: '편하율', role: 'cio' },   // 비서실이면 { src: 'office', key: 'OF3', name, role: 'chief' | 'sec' | … }
+    who: { src: 'fo', key: '5-1', name: '편하율', role: 'cio', persona: 'genius', style: 'quality', temper: 'bold', grade: 'S' },   // 8.6.12: 성향·등급   // 비서실이면 { src: 'office', key: 'OF3', name, role: 'chief' | 'sec' | … }
     data: { deal: 7, name: '루프AI', amt: 900000000, score: 72 } } ] }
 ```
 
@@ -27,6 +27,29 @@ P.icev = { seq: 42, list: [   // 최근 300건
 | `fo.raise.ask` | 연봉 인상 요청 | pct, pay |
 | `fo.offer` | 책임자 이직 제안 | who, pay |
 | `fo.quit` · `fo.retire` | 책임자 사직·이직 / 은퇴 | why |
+| `fo.trade.ask` (8.6.12) | 자동 승인 한도를 넘는 증권 매수·매도 결재 | pid, sym, side, amt, act |
+| `fo.alert` (8.6.12부터 실제로 씀) | 고점 대비 손실이 보고 기준을 넘음 | dd, limit |
+| `fo.perf` (8.6.12) | 연간 성과가 시장보다 5%p(허세 강한 전문가는 2%p) 이상 | ret, bench, retG(비용 전) |
+| `fo.quit.intent` (8.6.12) | 만족도 40 미만 — 사직 예고 | sat |
+| `fo.strat.suggest` (8.6.12) | 책임자의 전략 변경 제안 (신중형: 손실 때 안정형으로 · 공격형: 상승장에 성장형으로 · 냉철한 천재·허세형은 거절당해도 석 달 뒤 다시) | from, to, why, dd, r63, insist, act |
+| `fo.contract` (8.6.12) | 계약 갱신 | renew, until |
 
-종류에는 있지만 아직 쓰지 않는 것: `fo.report`, `fo.alert` (월간 보고 · 손실 경보는 지금 화면 알림과 보고서로만 나간다).
+## 응답이 필요한 사건과 `MM.icAction` (8.6.12)
+
+`data.act`가 있는 사건은 응답을 받는다. 메신저는 **`MM.icAction(G, eventId, act)`만 부른다** — 대사 출력만으로는 아무 거래도 일어나지 않는다.
+
+| 종류 | act | 부르는 기존 엔진 |
+|---|---|---|
+| `fo.priv.propose` · `fo.re.propose` · `fo.trade.ask` | approve · reject | `MM.foApprove` (화면 결재와 같은 함수) |
+| `fo.raise.ask` | accept · decline | `MM.pwRaise` |
+| `fo.offer` | match · letgo | `MM.pwOffer` |
+| `fo.strat.suggest` | accept · decline | `MM.pwStrat` |
+
+- 처리된 사건에는 `done: { d, act, by }`가 붙는다. `by`: `messenger` · `screen`(FAMILY OFFICE 화면에서 처리) · `engine`(기한 만료). `done`이 있으면 메신저는 응답 단추를 그리지 않는다.
+- 재검증(같은 일이 두 번 실행되지 않게): 이미 처리됨 · 결재가 사라짐(기한 한 달 지남 · 위임 해제) → `expired` · 위임 꺼짐(비상장·부동산) · 자산군 위임 꺼짐(주식·ETF·채권) · 위탁 현금 부족 → 실패 응답, 사건은 그대로(다시 시도 가능). 권한 검사는 `MM.foApprove` 안에 있어 화면 결재도 똑같이 막힌다.
+- 반환: `{ ok, msg }`. 메신저는 `msg`를 그대로 보여 주거나 대사 원고의 결과 대사로 바꾼다.
+
+종류에는 있지만 아직 쓰지 않는 것: `fo.report` (월간 보고는 화면 보고서로만 나간다).
+
+성향(`persona`)별 연락 방식은 메신저·대사 쪽이 정한다. 경제 엔진은 성향에 따라 **무엇을 언제 알리는지**만 다르게 한다: 허세형은 작은 성과도 알리고, 냉철한 천재·허세형은 거절된 전략을 다시 꺼내며(`insist`), 책임자의 기억(`m.mem`: 인상 거절 · 제안 맞춤 · 전략 수락/거절)은 대사 엔진이 콜백에 쓸 수 있다. 별도 대사 엔진이나 외부 AI API는 쓰지 않는다.
 기존 대사 엔진(`js/dialogue.js`)은 지금 비서실 상태(`P.office`)를 직접 읽는다. 이 기록을 쓰도록 옮길지는 메신저 담당 세션이 정한다.

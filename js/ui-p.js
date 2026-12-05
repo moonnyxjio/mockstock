@@ -14,10 +14,12 @@
   function item(i) {
     if (i.kind === 'group') return `<div class="ci-it"><div class="ci-h"><span class="chip acc">단체 대화</span><b>${esc(i.title)}</b>${day(i.d)}</div><div class="ci-g">${i.lines.map(l => `<b style="font-weight:600">${esc(l.name)}</b><span>${esc(l.text)}</span>`).join('')}</div></div>`;
     if (i.kind === 'event') return `<div class="ci-it"><div class="ci-h"><span class="chip gold">사건</span><b>${esc(i.title)}</b>${day(i.d)}${i.lab ? `<small class="t3">${esc(i.lab)}</small>` : ''}</div><div class="ci-g">${i.intro.map(l => `<b style="font-weight:600">${esc(l.name)}</b><span>${esc(l.text)}</span>`).join('')}</div><div class="ci-me">${esc(i.me)}</div><div class="ci-g"><b style="font-weight:600">${esc(i.reply.name)}</b><span>${esc(i.reply.text)}</span></div></div>`;
-    return `<div class="ci-it"><div class="ci-h">${who(i.who)}${KIND[i.kind] ? `<span class="chip">${KIND[i.kind]}${i.title ? ' · ' + esc(i.title) : ''}</span>` : ''}${day(i.d)}${i.lab ? `<small class="t3">${esc(i.lab)}</small>` : ''}</div><div class="ci-q">${esc(i.text)}</div></div>`;
+    if (i.kind === 'conv') { const c = MM.cxGet && MM.cxGet(S.G, i.iid); const log = c ? c.log.map(l => l.sys ? `<span></span><span class="t3" style="font-size:12px">${esc(l.t)}</span>` : l.me ? `<b style="font-weight:600;color:var(--gold)">나</b><span>${esc(l.t)}</span>` : `<b style="font-weight:600">${esc(l.nm)}</b><span>${esc(l.t)}</span>`).join('') : '';
+      return `<div class="ci-it"><div class="ci-h"><span class="chip acc">대화</span><b>${esc(i.title)}</b>${day(i.d)}${c && c.st === 'wait' ? `<button class="btn sm gold-on" data-act="mgConv" data-iid="${i.iid}">답장하기</button>` : c && c.st === 'missed' ? '<small class="t3">답하지 않고 지나감</small>' : ''}</div><div class="ci-g" style="font-size:14px">${log}</div></div>`; }
+    return `<div class="ci-it"><div class="ci-h">${who(i.who)}${KIND[i.kind] ? `<span class="chip">${KIND[i.kind]}${i.title ? ' · ' + esc(i.title) : ''}</span>` : ''}${day(i.d)}</div>${UI.ciWhat ? UI.ciWhat(i) : (i.lab ? `<small class="t3">${esc(i.lab)}</small>` : '')}<div class="ci-q" style="font-size:15px">${esc(i.text)}</div></div>`;
   }
   function pending(p) {
-    return `<div class="ci-ev"><div class="ci-h"><span class="chip gold">답장 대기</span><b>${esc(p.E.title)}</b>${day(p.d)}${p.lab ? `<small class="t3">${esc(p.lab)}</small>` : ''}</div>
+    return `<div class="ci-ev"><div class="ci-h"><span class="chip gold">답장 대기</span><b>${esc(p.E.title)}</b>${day(p.d)}</div>${UI.ciWhatEv ? UI.ciWhatEv(p) : (p.lab ? `<small class="t3">${esc(p.lab)}</small>` : '')}
       <div class="ci-g">${p.E.intro.map(l => `<b style="font-weight:600">${esc(p.map[l.spk] ? p.map[l.spk].name : l.spk)}</b><span>${esc(l.text)}</span>`).join('')}</div>
       <div class="ci-ch">${p.E.choices.map(c => `<button class="btn" data-act="ciAns" data-iid="${p.iid}" data-n="${c.n}">${esc(c.choice)}</button>`).join('')}<button class="btn" data-act="ciDis" data-iid="${p.iid}" style="opacity:.7">대화 닫기</button></div>
       <div class="t3" style="font-size:10.5px">답장은 대화 기록과 관련 화면 열기만 합니다. 실제 매매·지출·계약은 각 화면에서 직접 확인해야 실행됩니다.</div></div>`;
@@ -58,13 +60,13 @@
     const head = `<div class="tabs">${tabs.map(([k, l]) => `<button class="${v.tab === k ? 'on' : ''}" data-act="set" data-k="ci.tab" data-v="${k}">${l}</button>`).join('')}</div>`;
     let body;
     if (v.tab === 'status') body = status();
-    else if (v.tab === 'cfg') body = `<div class="grid" style="padding:8px"><div class="c6">${panel('NPC 대화 빈도', `<div class="seg">${[['all', '모두'], ['major', '중요한 사건만'], ['off', '받지 않음']].map(([k, l]) => `<button class="${D.cfg.freq === k ? 'on' : ''}" data-act="ciFreq" data-v="${k}">${l}</button>`).join('')}</div><div class="t2" style="margin-top:8px;line-height:1.55">같은 대사는 같은 사람이 180거래일 안에 다시 하지 않고(최대 2번), 최근 20개와 겹치지 않습니다. 일상 대사는 시장·라이벌과 비서실을 따로 세어 하루 3줄을 넘지 않아, 1년·5년 건너뛰기에도 메시지가 쏟아지지 않습니다. 사건·서사·중요 알림은 대화함이 차도 지우지 않습니다.</div>`)}</div></div>`;
+    else if (v.tab === 'cfg') body = `<div class="grid" style="padding:8px"><div class="c6">${panel('NPC 연락 빈도', `<div class="seg" style="flex-wrap:wrap">${MM.CX_LEVELS.map(([k, l]) => `<button class="${MM.cxLevel(S.G) === k ? 'on' : ''}" data-act="mgLv" data-v="${k}">${l}</button>`).join('')}</div><div class="t2" style="margin-top:8px;line-height:1.55">먼저 오는 연락(대화)의 양입니다. 「최소」는 순위 추월·승부 결과·큰 손실 같은 중요한 일만, 「음소거」는 아무 연락도 받지 않습니다. 일상 연락은 시간 진행을 멈추지 않고, 동시에 열려 있는 대화 수에 한도가 있어 오래 건너뛰어도 쏟아지지 않습니다(밀린 대화는 「지나간 대화」로 남습니다).</div>`)}${panel('한마디(사건 반응) 규칙', `<div class="t2" style="margin-top:8px;line-height:1.55">같은 대사는 같은 사람이 180거래일 안에 다시 하지 않고(최대 2번), 최근 20개와 겹치지 않습니다. 일상 대사는 시장·라이벌과 비서실을 따로 세어 하루 3줄을 넘지 않아, 1년·5년 건너뛰기에도 메시지가 쏟아지지 않습니다. 사건·서사·중요 알림은 대화함이 차도 지우지 않습니다.</div>`)}</div></div>`;
     else body = inbox(D, pend);
     return `<div class="grid"><section class="pn c12">${head}${body}</section></div>`;
   } };
   const done = r => { if (r && r.ok === false) { UI.toast(r.msg, 'bad'); return; } if (r && r.msg) UI.toast(r.msg, 'ok'); UI.save(); if (r && r.nav) UI.nav(r.nav); else UI.render(); };
   Object.assign(UI.act, {
-    ciAns: e => done(MM.ciAnswer(S.G, e.dataset.iid, e.dataset.n)),
+    ciAns: e => { const r = MM.ciAnswer(S.G, e.dataset.iid, e.dataset.n); if (r && r.cx) { const v = S.v.mg || (S.v.mg = {}); v.open = true; v.iid = r.cx; v.keep = 0; } done(r); },   // 이어지는 대화가 있으면 메신저 창으로 연다
     ciDis: e => done(MM.ciDismiss(S.G, e.dataset.iid)),
     ciFreq: e => done(MM.ciSetFreq(S.G, e.dataset.v))
   });
