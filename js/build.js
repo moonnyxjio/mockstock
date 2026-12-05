@@ -3,6 +3,6 @@
    id = 버전 + 날짜 + 그날의 순번. has = 이 빌드에 들어 있는 기능 묶음 — 같은 id면 같은 기능이어야 한다. */
 (function (root) {
   const MM = (root.MM = root.MM || {});
-  MM.BUILD = { ver: '8.6.25', id: '8.6.25+20261206j', name: 'FRANCHISE HEALTH', date: '2026-12-06',
-    has: ['solo1', 'fzguard', 'market', 'business', 'group', 'exit', 'gov', 'life', 'shop', 'estate', 'store', 'academy', 'academy2', 'office', 'office2', 'mansion', 'family', 'wealth', 'savecodec', 'savefmt', 'offline', 'onboard', 'daily', 'bizpath', 'smallstore', 'storeco', 'storeipo', 'sbloan', 'ci', 'sbplan', 'start2', 'sbval', 'redetail', 'bal1', 'micro', 'plan3', 'mxplan', 'showroom', 'aucfx', 'fopay', 'talk2', 'fomsg', 'facresid', 'academy3', 'labor', 'cafestrat', 'aucbud', 'talk-auto', 'aucdeal', 'persona', 'conv-ops', 'fo7', 'appt', 'appt2', 'sbval2', 'sbhealth'] };
+  MM.BUILD = { ver: '8.6.26', id: '8.6.26+20261206k', name: 'CAMPUS & HONORS', date: '2026-12-06',
+    has: ['solo1', 'fzguard', 'market', 'business', 'group', 'exit', 'gov', 'life', 'shop', 'estate', 'store', 'academy', 'academy2', 'office', 'office2', 'mansion', 'family', 'wealth', 'savecodec', 'savefmt', 'offline', 'onboard', 'daily', 'bizpath', 'smallstore', 'storeco', 'storeipo', 'sbloan', 'ci', 'sbplan', 'start2', 'sbval', 'redetail', 'bal1', 'micro', 'plan3', 'mxplan', 'showroom', 'aucfx', 'fopay', 'talk2', 'fomsg', 'facresid', 'academy3', 'labor', 'cafestrat', 'aucbud', 'talk-auto', 'aucdeal', 'persona', 'conv-ops', 'fo7', 'appt', 'appt2', 'sbval2', 'sbhealth', 'campus', 'acprize'] };
 })(typeof window !== 'undefined' ? window : globalThis);
