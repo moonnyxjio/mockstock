@@ -59,4 +59,9 @@ const waitConv=(G,id,n)=>{ for(let i=0;i<(n||60);i++){ const c=foConvs(G).find(c
   for(const c of P.convs){ for(const [id,nd] of Object.entries(c.n)){ for(const q of nd.q||[]){ if(!c.n[q.to]) bad.push(c.id+':'+id+'→'+q.to); if(q.act&&(!q.act.startsWith('ic:')||!(q.need&&q.need.ic==='open'))) bad.push(c.id+' act '+q.act); } if(!nd.end&&!nd.q&&!nd.go) bad.push(c.id+':'+id+' 막힘'); } if(c.who!=='cio') bad.push(c.id+' who'); }
   ok(bad.length===0,'그래프 '+bad.slice(0,4)); }
 
+// [10] 사람 목록에 운용 책임자 · 기억 (8.6.17)
+{ const G=setup(7,'genius',{lim:1e12}); const F=G.P.fo; for(let d=0;d<600&&!(F.mgr&&(F.mgr.mem||[]).length);d++){ step(G,1); if(F.mgr){ F.mgr.sat=Math.max(F.mgr.sat,55); if(F.ask) MM.pwRaise(G,false); } }
+  const p=MM.cxPeople(G).find(p=>p.code==='cio'); ok(p&&p.src==='fo'&&p.name===F.mgr.name,'사람 목록에 책임자'); ok(MM.FO_PERSONA_D&&Object.keys(MM.FO_PERSONAS).every(k=>MM.FO_PERSONA_D[k]),'성향 설명 5종');
+  const rc=MM.cxRecall(G,p.key); ok(rc.some(r=>/거절|보수|인상|전략/.test(r.t)),'책임자 기억 '+rc.map(r=>r.t).join(' / ')); }
+
 console.log(fail?`FAIL ${fail}`:'ALL PASS'); process.exit(fail?1:0);

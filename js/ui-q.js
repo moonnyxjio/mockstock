@@ -79,7 +79,9 @@ body.has-mg #toasts{right:80px}
   const newLines = () => { const r = X().lineRd || 0; return lineItems().filter(i => i.n > r); };
   const badge = () => MM.cxUnseen(S.G) + newLines().length + MM.ciPending(S.G).length;
   const lastNpc = c => { for (let k = c.log.length - 1; k >= 0; k--) if (!c.log[k].me && !c.log[k].sys) return c.log[k]; return c.log[c.log.length - 1] || { t: '' }; };
-  const roleOf = w => (w && w.role && MM.OF_TXT && MM.OF_TXT.roles[w.role] ? MM.OF_TXT.roles[w.role].ko : w && w.src === 'fo' ? '패밀리오피스 운용 책임자' : w && w.src === 'rival' ? '라이벌' : w && w.src === 'group' ? '단체 대화' : '');
+  /* 운용 책임자 성향을 이름 옆에 작게 (지금 책임자일 때만) */
+  const foPer = w => { const m = S.G && S.G.P.fo && S.G.P.fo.mgr; return m && m.persona && MM.FO_PERSONAS && (w.key === 'fo:' + m.key || w.name === m.name) ? ' · ' + MM.FO_PERSONAS[m.persona] : ''; };
+  const roleOf = w => (w && w.role && MM.OF_TXT && MM.OF_TXT.roles[w.role] ? MM.OF_TXT.roles[w.role].ko : w && w.src === 'fo' ? '운용 책임자' + foPer(w) : w && w.src === 'rival' ? '라이벌' : w && w.src === 'group' ? '단체 대화' : '');
 
   /* ═════════ 4. 그리기 ═════════ */
   function chatHtml(c, ro) {
