@@ -4,6 +4,17 @@
 
 버전별 배치(V8.5~V10.0, UI RELEASE 1~6, TECH T1~T6): [ROADMAP](ROADMAP.md) · 원문: [MASTER PLAN V3.0 PART II](specs/commercial-release-master-plan.md) (21~44장). 아래 항목은 ROADMAP의 대상 버전으로 옮겨 가도 여기서 지우지 않는다.
 
+## 다음 시작점 (2026-12-05 NEXT DEVELOPMENT DIRECTIVE 기준)
+
+지시 P0~P5 중 P0(통합) · P4(병렬 규칙) · P5(기록) · P1 일부(ACADEMY 2차)를 끝냈다. 아래는 승인됐지만 아직 시작하지 않은 것과 정확한 시작 위치다.
+
+| 지시 | 남은 것 | 시작 위치 |
+|---|---|---|
+| P1 ACADEMY | 대학 특허 → 내 회사 기술 트리, 학생 개인 생애, 졸업생 독립 창업, 학과 추가, 교수·학생 쟁탈 | `js/tech.js`의 `patOf` · `techBuy`에 대학 특허 출처 추가. 학생은 `js/academy.js` 1차 `month()`의 졸업생 생성부를 재학생 명단으로 바꾼다 |
+| P2 점포 법인 IPO | 지분 재매입, IPO 조건·공모·보호예수, MARKET 거래, 주총·이사회·배당, 지주회사 편입 | 지금 법인은 `js/store.js`의 `b.corp`(지분율만 있음). 기존 상장 엔진(`js/biz.js`의 `c.listed`, `bizIpoStart`)은 `MM.ensureBiz(P).cos`의 회사 객체가 필요하다 → 법인 전환 때 점포 브랜드를 가리키는 회사 객체를 만들고(`b.cid`), 가치는 한쪽에서만 센다(`MM.wealth`의 점포 층에서 `b.cid`가 있으면 제외). 이 구조가 서면 주총·이사회(`gov.js`)·엑시트(`exit.js`)는 그대로 붙는다 |
+| P3 UI RELEASE 2 | 부동산 상세·갤러리·수익 그래프, 저택 시설 배치도, 컬렉션 화면, 상품 상세, 경매 연출 | 부동산은 가격·임대 이력이 저장되지 않는다 → 먼저 `js/estate.js` 월 처리에 건물별 이력(`p.hist`)을 쌓는다. 저택 배치도는 `P.lx.fac`(시설 슬롯)로 두고 비서실 2차(집사·시설 인력)가 같은 슬롯을 쓰게 한다 |
+| 미결 | 고액 자산(약 15조) 경로 진단 파일, 열린 PR #1~#3 병합 여부 | 창립자 결정 · 자료 필요 ([PARALLEL_DEV](PARALLEL_DEV.md) 5절) |
+
 ## 진행 순서 (LIVING CAPITALISM 명세 기준)
 
 | 릴리스 | 내용 | 상태 |
