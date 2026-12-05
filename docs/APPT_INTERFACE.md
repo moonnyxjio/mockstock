@@ -1,6 +1,6 @@
 # 일정 · 면담 · VIP 접근 인터페이스 (`js/appt.js`) — 다른 세션용
 
-빌드 8.6.22부터. 담당: 일정 세션(`claude/appointments-vip`). **상태 `P.appt`는 `js/appt.js`만 쓴다. 다른 세션은 아래 함수로 읽고 요청한다.** 구현 기록: [appointments-vip-1](appointments-vip-1.md) · [appointments-vip-2](appointments-vip-2.md).
+빌드 8.6.23부터. 담당: 일정 세션(`claude/appointments-vip`). **상태 `P.appt`는 `js/appt.js`만 쓴다. 다른 세션은 아래 함수로 읽고 요청한다.** 구현 기록: [appointments-vip-1](appointments-vip-1.md) · [appointments-vip-2](appointments-vip-2.md).
 
 ## 1. 읽기
 
