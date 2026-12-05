@@ -20,12 +20,36 @@
       ${cl.length ? `<table class="tb"><thead><tr><th>정리한 회사</th><th>결과</th><th class="n">넣은 돈</th><th class="n">돌려받은 돈</th></tr></thead><tbody>${cl.map(x => `<tr><td>${esc(x.name)} <small class="t3 num">${MM.dateOf(x.d)}</small></td><td>${x.how}</td><td class="n">${F.big(x.put)}</td><td class="n ${F.cls(x.got - x.put)}">${F.big(x.got)}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
   }
 
+  /* 사업 경로: 돈이 적을 때는 점포 · 프랜차이즈로 현금흐름을 만들고, 출자금이 모이면 제품 회사를 세운다. 화면에서도 그 순서가 먼저 보이게 한다 */
+  function bizPath(P, M, hasCo) {
+    const G = S.G, St = MM.sbState(G), nB = St.brands.length, cpi = St.cpi || 1, avail = MM.availCash(P, M);
+    const sbMin = Math.min(...MM.SB_TYPES.map(t => t.capex)) * cpi, live = MM.BIZ_MARKETS.filter(m => m.size), coMin = Math.min(...live.map(m => m.minCap)), coNeed = Math.min(...live.map(need));
+    /* 창업 준비 기준은 법적 최소 출자금이 아니라 첫 제품을 내놓을 때까지 드는 돈 — 출자금만 맞추면 출시 전에 현금이 바닥난다 */
+    const T = nB ? MM.sbTotals(G) : null, canSb = avail >= sbMin, canCo = avail >= coNeed, recSb = !hasCo && (!nB || !canCo), bar = (a, b) => `<div class="bzp-bar"><i style="width:${Math.max(0, Math.min(100, a / b * 100)).toFixed(0)}%"></i></div>`;
+    const sg = x => `<span class="${F.cls(x)}">${x < 0 ? '-' : ''}${F.big(Math.abs(x))}원</span>`;
+    return `<section class="pn c12 bzp"><div class="bzp-row">
+      <div class="bzp-card ${recSb ? 'rec' : ''}"><div class="bzp-h"><span class="bzp-step">STEP 1</span>${recSb ? '<span class="chip gold">지금 추천</span>' : ''}</div>
+        <b class="bzp-t">${ic('layers')} 점포 · 프랜차이즈</b>
+        <div class="bzp-d">적은 돈으로 시작하는 장사. 개점비 약 <b>${F.big(sbMin)}원</b>부터.<br>1호점 → 직영 확장 → 가맹사업 → 법인 전환 · 투자 유치</div>
+        <div class="bzp-s">${nB ? `운영 중 ${nB}개 브랜드 · 직영 ${T.own} · 가맹 ${T.fr} · 최근 12개월 ${sg(T.net12)}` : canSb ? `아직 가게가 없습니다 · 주문 가능 ${F.big(avail)}원 — 지금 열 수 있습니다` : `첫 가게까지 ${F.big(sbMin - avail)}원 더 필요 · 투자로 불리는 중`}</div>${nB ? '' : bar(avail, sbMin)}
+        <button class="btn ${recSb ? 'pri' : ''}" data-act="set" data-k="bz.sb" data-v="true">${nB ? '점포 관리' : '첫 가게 열기'} →</button></div>
+      <div class="bzp-arrow">→</div>
+      <div class="bzp-card ${!recSb ? 'rec' : ''}"><div class="bzp-h"><span class="bzp-step">STEP 2</span>${!recSb && !hasCo ? '<span class="chip gold">지금 추천</span>' : ''}</div>
+        <b class="bzp-t">${ic('plus')} 기업 창업</b>
+        <div class="bzp-d">제품을 개발해 파는 회사. 첫 제품 출시까지 약 <b>${F.big(coNeed)}원</b> (최소 출자금 ${F.big(coMin)}원).<br>제품 개발 → 시장 점유 → 투자 유치 → 상장 · 인수합병</div>
+        <div class="bzp-s">${canCo ? '창업 자금이 모였습니다 — 아래에서 시장을 고르세요' : `창업 자금까지 ${F.big(coNeed - avail)}원 더 필요${nB ? ' · 점포 이익이 모이는 중' : ''}`}</div>
+        ${bar(avail, coNeed)}</div>
+    </div></section>`;
+  }
+
   V.business = {
     render() {
       const { M, P } = S, B = MM.ensureBiz(P), v = S.v.bz, live = B.cos.filter(c => !c.dead && c.owner === 'me'); let c = live.find(x => x.id == v.id) || live[0]; if (c) v.id = c.id;
       if (v.sb && v.sb !== 'false' && UI.sbView) return UI.sbView();
       if (v.ma && v.ma !== 'false') return UI.maView();
-      if (!c || v.neu) return `<div class="grid"><section class="pn c12"><div class="pn-h"><h3>창업</h3><div class="r"><button class="btn sm" data-act="set" data-k="bz.sb" data-v="true">${ic('layers')} 점포 · 프랜차이즈</button> <button class="btn sm" data-act="exChron">${ic('history')} 연대기</button> <button class="btn sm" data-act="set" data-k="bz.ma" data-v="true">인수 · 합병</button>${c ? ` <button class="btn sm" data-act="set" data-k="bz.neu" data-v="false">${ic('x')} 돌아가기</button>` : ''}</div></div><div class="pn-b">${founding(B, P, M)}</div></section></div>`;
+      /* 회사가 없고 가게만 있으면 처음 들어올 때 바로 점포 화면으로 — 돈 없을 때의 본업이 점포이기 때문. 「← 사업 경로」로 나오면 v.sb=false가 되어 다시 끼어들지 않는다 */
+      if (!c && v.sb === undefined && UI.sbView && S.G.P.sb && S.G.P.sb.brands.length) return UI.sbView();
+      if (!c || v.neu) return `<div class="grid">${bizPath(P, M, !!c)}<section class="pn c12" id="bz-found"><div class="pn-h"><h3><span class="bzp-step">STEP 2</span> 기업 창업</h3><div class="r"><button class="btn sm" data-act="exChron">${ic('history')} 연대기</button> <button class="btn sm" data-act="set" data-k="bz.ma" data-v="true">인수 · 합병</button>${c ? ` <button class="btn sm" data-act="set" data-k="bz.neu" data-v="false">${ic('x')} 돌아가기</button>` : ''}</div></div><div class="pn-b">${founding(B, P, M)}</div></section></div>`;
       if (c.hold) return UI.holdView(c, live);
       const mk = MK(c.mk), K = c.mkt, f = c.fin[c.fin.length - 1], val = MM.bizValue(P, M, c), mine = MM.bizMyValue(P, M, c), ps = c.prods.filter(p => p.alive), r12 = MM.bizTTM(c, 'rev'), n12 = MM.bizTTM(c, 'ni'), burn = c.fin.length >= 3 ? -(MM.bizTTM(c, 'ni', 3) + MM.bizTTM(c, 'dep', 3)) / 3 : 0, D = c.dev, b0 = mk.devBase / mk.devMon, U = K.size / 12 / K.pref;
       let body = '';
