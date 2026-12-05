@@ -44,6 +44,9 @@
     const x = Math.min(-amt, p.debt); if (!(x > 0)) return no('갚을 대출이 없습니다.'); if (MM.availCash(P, M) < x) return no('주문 가능 현금이 부족합니다.'); MM.flow(P, M, -x); p.debt -= x; return ok(`대출 ${big(x)}원 상환`); };
   MM.reView = function (G) { const S = st(G); return S.props.map(p => { const t = T_(p.k), v = valOf(G, p), n = noiM(G, p), it = intM(G, p); return { p, t, rg: RG(p.rg), value: v, eq: v - p.debt, noi: n * 12, int: it * 12, net: (n - it) * 12, yld: (n * 12) / v, cap: capNow(G, t), ltv: v > 0 ? p.debt / v : 0, gain: v - p.price }; }); };
   MM.reTotals = function (G) { const V = G.P.re ? MM.reView(G) : []; return { n: V.length, value: V.reduce((s, x) => s + x.value, 0), debt: V.reduce((s, x) => s + x.p.debt, 0), net: V.reduce((s, x) => s + x.net, 0), cost: V.reduce((s, x) => s + x.p.price, 0), vac: V.length ? V.reduce((s, x) => s + x.p.vac * x.value, 0) / Math.max(1, V.reduce((s, x) => s + x.value, 0)) : 0 }; };
+  /* 건물 상세 화면 자료: 최근 12개월 합계, 보유 기간 누계, 이력. 이력이 없는(8.6.8 이전에 산) 건물은 다음 정산부터 쌓인다 */
+  MM.reDetail = function (G, id) { const x = MM.reView(G).find(v => v.p.id === +id); if (!x) return null; const H = x.p.hist || [], L = H.slice(-12), s = k => L.reduce((a, h) => a + h[k], 0), A = x.p.acc || { r: 0, o: 0, i: 0, f: 0, m: 0 };
+    return { x, hist: H, n: L.length, rent: s('r'), opx: s('o'), int: s('i'), fix: s('f'), net: s('r') - s('o') - s('i') - s('f'), vac: L.length ? s('vac') / L.length : x.p.vac, vacMax: L.reduce((a, h) => Math.max(a, h.vac), 0), chg: L.length > 1 ? x.value / L[0].v - 1 : 0, acc: A, accNet: A.r - A.o - A.i - A.f, full: rentOf(G, x.p) }; };
   MM.reAudit = function (G) { const e = []; if (!G.P.re) return e; for (const p of G.P.re.props) { const v = valOf(G, p); if (!isFinite(v) || v < 0) e.push('부동산 평가액 오류'); if (p.debt < -1) e.push('부동산 대출 음수'); if (!(p.vac >= 0 && p.vac <= 1)) e.push('공실률 범위 오류'); } return e; };
   const w0 = MM.wealth; MM.wealth = function (P, M) { const w = w0(P, M); if (P.re && P.re.props.length) { const t = MM.reTotals({ P, M }); w.re = t.value - t.debt; w.life += w.re; w.total += w.re; } return w; };
   /* 달마다: 임대료 지수, 공실, 임대 수입·운영비·이자 정산, 대수선 */
@@ -52,7 +55,10 @@
       if (t.one) { if (p.out > 0) { p.out--; p.vac = 1; if (!p.out) { p.vac = 0.02; out.push({ t: 'ok', k: 'life', m: `${nm}: 새 임차인이 들어왔습니다` }); } } else if (R.chance(0.012 * (1 + Math.max(0, -y) * t.cyc * 2))) { p.out = 4 + Math.floor(R.u() * 7); p.vac = 1; out.push({ t: 'bad', k: 'life', pause: 1, m: `${nm}: 임차인이 계약을 끝내고 나갔습니다 — 새 임차인을 구할 때까지 임대료가 끊깁니다 (예상 ${p.out}개월)` }); } }
       else { const tg = clamp(t.vac - t.cyc * 0.04 * y, 0.01, 0.9); p.vac = clamp(p.vac + (tg - p.vac) * 0.15 + (R.u() - 0.5) * 0.02, 0.005, 0.95); }
       const r = rentOf(G, p) / 12, a = r * (1 - p.vac), b = r * t.opx, c = intM(G, p); rent += a; opx += b; int += c; net += a - b - c;
-      if (M.day >= p.fix) { const f = rnd(valOf(G, p) * 0.025); fix += f; net -= f; p.fix = M.day + 252 * 7; out.push({ t: 'warn', k: 'life', m: `${nm}: 대수선 — 설비 교체와 외벽 보수에 ${big(f)}원이 들었습니다` }); } }
+      let fx = 0; if (M.day >= p.fix) { const f = rnd(valOf(G, p) * 0.025); fx = f; fix += f; net -= f; p.fix = M.day + 252 * 7; out.push({ t: 'warn', k: 'life', m: `${nm}: 대수선 — 설비 교체와 외벽 보수에 ${big(f)}원이 들었습니다` }); }
+      /* 건물별 이력(UI RELEASE 2): 값 · 받은 임대료 · 운영비 · 이자 · 대수선 · 공실. 최근 60개월만 두고, 보유 기간 누계는 p.acc에 따로 쌓는다 */
+      (p.hist || (p.hist = [])).push({ d: M.day, v: rnd(valOf(G, p)), r: rnd(a), o: rnd(b), i: rnd(c), f: fx, vac: Math.round(p.vac * 1000) / 1000 }); if (p.hist.length > 60) p.hist.shift();
+      const A = p.acc || (p.acc = { r: 0, o: 0, i: 0, f: 0, m: 0 }); A.r += rnd(a); A.o += rnd(b); A.i += rnd(c); A.f += fx; A.m++; }
     net = rnd(net); if (net >= 0) MM.flow(P, M, net); else { const pay = Math.min(-net, Math.max(0, P.cash)); if (pay > 0) MM.flow(P, M, -pay); if (pay < -net) { P.arrears = (P.arrears || 0) + (-net - pay); out.push({ t: 'bad', k: 'life', pause: 1, m: `부동산 운영 적자 ${big(-net - pay)}원을 내지 못했습니다 — 미납금이 정리될 때까지 매수 주문을 낼 수 없습니다` }); } }
     S.led.push({ d: M.day, rent: rnd(rent), opx: rnd(opx), int: rnd(int), fix, net }); if (S.led.length > 36) S.led.shift(); }
   const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), { M, P } = G, S = P.re; if (!S || M.day <= S.d0 || (M.day - S.d0) % 21 !== 0) return res; const out = []; month(G, out);
