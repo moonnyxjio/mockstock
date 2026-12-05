@@ -134,7 +134,7 @@
     const opt = options(G, c).find(z => z.i === +i); if (!opt) return { ok: false, msg: '지금 고를 수 없는 답장입니다.' };
     const o = opt.o, d = G.M.day, def = defs().by[c.id]; c.log.push({ d, me: 1, t: o.t }); c.later = 0;
     if (o.fx) { if (def.who === 'grp') { for (const k in o.fx) { const p = person(G, k); if (p) bump(x, p.key, o.fx[k]); } } else bump(x, c.key, o.fx); }
-    if (o.tag) tagSet(x, c.key, o.tag, d);
+    if (o.tag) { const m = /^(\w+):(.+)$/.exec(o.tag), p = m && person(G, m[1]); if (m) { if (p) tagSet(x, p.key, m[2], d); } else tagSet(x, c.key, o.tag, d); }   // 단체 대화: "momo:태그" = 그 사람의 기억
     remember(G, 'reply', { who: c.key, conv: c.id, node: c.node, n: opt.i, t: o.t.slice(0, 40) });
     let act = null;
     if (o.act === 'duel' && MM.duelStart && def.who !== 'grp') { const p = person(G, def.who); act = p && p.rk ? MM.duelStart(G, p.rk) : null; if (act) c.log.push({ d, sys: 1, t: act.msg }); }
@@ -149,7 +149,9 @@
   /* ═════════ 6. 직접 말 걸기 ═════════ 인물마다 주제(on:'manual'), 같은 사람에게 하루 한 번 */
   MM.cxTopics = function (G, code) {
     const x = X(G.P), p = person(G, code); if (!p) return [];
-    return defs().list.filter(df => df.on === 'manual' && df.who === code).map(df => ({ id: df.id, label: df.label || df.title, ok: !!canOpen(G, df) && x.man[p.key] !== G.M.day && !x.cv.some(c => c.key === p.key) }));
+    /* 게임 행동(분기 승부 신청)이 있는 주제는 늘 보이고, 나머지는 공식 원고가 있으면 공식만 */
+    const all = defs().list.filter(df => df.on === 'manual' && df.who === code), hasAct = df => Object.values(df.n).some(nd => (nd.q || []).some(o => o.act));
+    return all.filter(hasAct).concat(best(all.filter(df => !hasAct(df)))).map(df => ({ id: df.id, label: df.label || df.title, ok: !!canOpen(G, df) && x.man[p.key] !== G.M.day && !x.cv.some(c => c.key === p.key) }));
   };
   MM.cxTalk = function (G, id) {
     const df = defs().by[id]; if (!df || df.on !== 'manual') return { ok: false, msg: '없는 주제입니다.' }; const x = X(G.P), p = person(G, df.who); if (!p) return { ok: false, msg: '지금 연락할 수 없는 사람입니다.' };
@@ -178,8 +180,12 @@
   };
 
   /* ═════════ 8. 먼저 연락 ═════════ 실제 상태만 읽는다 */
+  /* 내용 우선순위: GPT 공식 원고 > GPT 프로토타입 > Claude 임시 대사. 열 수 있는 것 중 가장 높은 등급 안에서만 고른다(임시 대사 정의는 저장·기록 호환을 위해 남긴다) */
+  const RANK = { official: 2, pilot: 1, temp: 0 }, rank = df => RANK[df.src] != null ? RANK[df.src] : 0;
+  MM.cxRank = rank;
+  const best = L => { if (!L.length) return L; const top = Math.max(...L.map(rank)); return L.filter(df => rank(df) === top); };
   function pickDef(G, on, code, vars, salt) {
-    const L = defs().list.filter(df => df.on === on && (code == null || df.who === code)).filter(df => canOpen(G, df, vars));
+    const L = best(defs().list.filter(df => df.on === on && (code == null || df.who === code)).filter(df => canOpen(G, df, vars)));
     return L.length ? L[h32(G.M.seed, G.M.day, on, code, salt || '', L.length) % L.length] : null;
   }
   function daily(G) {
@@ -225,7 +231,8 @@
   const ans0 = MM.ciAnswer;
   MM.ciAnswer = function (G, iid, n) {
     const D = MM.ciState(G.P), p = D.pend.find(z => z.iid === +iid), r = ans0(G, iid, n);
-    try { if (r && r.ok && p) { const df = defs().list.find(z => z.on === 'after_event' && z.ev === p.id && z.ch === +n); if (df && lvl(G.P).open) { const c = open(G, df, {}, 'after_event'); if (c) r.cx = c.iid; } } } catch (e) { }
+    try { if (r && r.ok && p) { if (lvl(G.P).open) { const L = defs().list.filter(z => z.on === 'after_event' && z.ev === p.id && z.ch === +n).sort((a, b) => rank(b) - rank(a));   // 공식 확장이 먼저, 없으면 임시
+        for (const df of L) { const c = open(G, df, {}, 'after_event'); if (c) { r.cx = c.iid; break; } } } } } catch (e) { }
     return r;
   };
   /* 기존 빈도 설정(모두 · 중요한 사건만 · 받지 않음)을 바꾸면 이쪽 등급도 맞춘다 */

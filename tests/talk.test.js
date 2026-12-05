@@ -22,7 +22,7 @@ test('대화 그래프: 모든 노드 연결 · 화자 · 태그 설명이 맞�
     for (const id in d.n) { const nd = d.n[id];
       assert.ok(nd.end || nd.go || (nd.q && nd.q.length), `${d.id}.${id} 끝도 다음도 없음`);
       if (nd.go) assert.ok(d.n[nd.go], `${d.id}.${id} go→${nd.go}`);
-      for (const o of nd.q || []) { assert.ok(d.n[o.to], `${d.id}.${id} → ${o.to}`); if (o.tag) assert.ok(MM.CX_TAG_TXT[o.tag], '태그 설명 없음 ' + o.tag); }
+      for (const o of nd.q || []) { assert.ok(d.n[o.to], `${d.id}.${id} → ${o.to}`); if (o.tag) assert.ok(MM.CX_TAG_TXT[o.tag.replace(/^\w+:/, '')], '태그 설명 없음 ' + o.tag); }
       if (nd.tag) assert.ok(MM.CX_TAG_TXT[nd.tag], '태그 설명 없음 ' + nd.tag);
       for (const l of (nd.s || []).concat(...(nd.alt || []).map(a => a.s))) if (typeof l !== 'string') assert.ok(codes.has(l[0]), `${d.id}.${id} 화자 ${l[0]}`); }
   }
@@ -99,7 +99,7 @@ test('연락 빈도: 음소거 0 · 등급이 오를수록 많아지고 · 열�
 
 test('답하지 않으면 한 번 재촉하고, 그 뒤 지나간 대화가 되며 불만이 남는다', () => {
   const G = game(7); MM.cxSetLevel(G, 'min'); const c = MM.cxOpen(G, 'TMP-C-MOMO-03', {}); for (let i = 0; i < 45; i++) MM.advance(G);
-  assert.ok(c.log.some(l => /읽씹/.test(l.t)), '재촉 없음'); assert.strictEqual(c.st, 'missed'); assert.ok(MM.cxRel(G, 'rv:momo').grudge >= 2);
+  assert.ok(c.log.some(l => MM.cxDefs().nudge.momo.includes(l.t)), '재촉 없음'); assert.ok(MM.cxDefs().nudge.momo.length === 3, '공식 재촉 한마디가 임시보다 먼저'); assert.strictEqual(c.st, 'missed'); assert.ok(MM.cxRel(G, 'rv:momo').grudge >= 2);
   assert.ok(MM.cxRecall(G, 'rv:momo').some(m => /지나간/.test(m.t)));
 });
 
@@ -113,5 +113,53 @@ test('공식 원고 사건 E041의 답장 뒤에 이어지는 대화', () => {
   const G = game(7), { P, M } = G; MM.flow(P, M, 8e12); const O = MM.ofState(G), m = Math.floor((M.day - O.d0) / 21); for (const r of ['wm', 'sec']) MM.ofHire(G, `${m}-${r}-0`);
   const D = MM.ciState(P), sym = M.stocks.filter(s => M.assets[s].active).sort((x, y) => M.assets[x].v.slice(-20).reduce((s, v) => s + v, 0) - M.assets[y].v.slice(-20).reduce((s, v) => s + v, 0))[0];
   MM.placeOrder(P, M, { sym, side: 'buy', type: 'market', qty: Math.floor(3e11 / M.assets[sym].last) }); const ev = D.pend.find(p => p.id === 'MM-KO-E041'); assert.ok(ev);
-  const r = MM.ciAnswer(G, ev.iid, 3); assert.ok(r.ok && r.cx, '이어지는 대화 없음'); const c = MM.cxGet(G, r.cx); assert.strictEqual(c.key, 'rv:momo'); assert.ok(replyAll(G, c) >= 1);
+  const r = MM.ciAnswer(G, ev.iid, 3); assert.ok(r.ok && r.cx, '이어지는 대화 없음'); const c = MM.cxGet(G, r.cx);
+  assert.strictEqual(c.id, 'MM-KO-C0006', '공식 확장이 임시 대사(TMP-X-E041-3)보다 먼저여야 함'); assert.ok(replyAll(G, c) >= 3);
+  assert.strictEqual(MM.cxState(P).cv.concat(MM.cxState(P).hist).filter(z => /E041|C000[4-6]/.test(z.id)).length, 1, '같은 사건 확장이 두 번 열림');
+});
+
+/* ───────── 공식 VOL.01 (GPT, CONV_GRAPH_SPEC) 통합 ───────── */
+const OFF = require('../docs/content/conv-vol01-manifest.json');
+test('공식 VOL.01: 활성 64개만 등록, 비활성 14개는 등록 안 됨, 원문 해시 그대로', () => {
+  const X = MM.cxDefs(), off = X.list.filter(d => d.src === 'official');
+  assert.strictEqual(off.length, 64); for (const id in OFF.blocked) assert.ok(!X.by[id], id + ' 비활성인데 등록됨');
+  const src = fs.readFileSync(path.join(ROOT, 'docs/content/conv-vol01.md'), 'utf8'); assert.strictEqual((src.match(/```json/g) || []).length, 78);
+});
+test('공식 VOL.01: 64개 대화의 모든 길(분기 전부)을 실제 게임 엔진에서 끝까지 — 3번 답장 · 빈 값 없음 · 화자 실재', () => {
+  const G = game(7); MM.flow(G.P, G.M, 8e12); const O = MM.ofState(G), m = Math.floor((G.M.day - O.d0) / 21); MM.ofHire(G, `${m}-chief-0`);
+  const x = MM.cxState(G.P), V = { w: 2, l: 1, won: 1 }; let paths = 0, lines = 0;
+  for (const d of MM.cxDefs().list.filter(z => z.src === 'official')) {
+    const p = MM.cxPerson(G, d.who); assert.ok(p, d.id + ' 화자 없음 ' + d.who);
+    const play = route => { x.cv = []; delete x.used[d.id];
+      if (d.need && d.need.tag) { (x.tags[p.key] = x.tags[p.key] || {})[d.need.tag] = { d: G.M.day - (d.need.ago || 0) - 1, n: 1 }; }
+      const c = MM.cxOpen(G, d.id, V); assert.ok(c, d.id + ' 열리지 않음'); let k = 0;
+      while (c.st === 'wait') { const o = MM.cxOptions(G, c.iid); const pick = o[(route >> k) & 1] || o[0]; assert.ok(MM.cxReply(G, c.iid, pick.i).ok); k++; assert.ok(k < 8); }
+      assert.strictEqual(c.st, 'done'); assert.ok(k >= 3, `${d.id} 답장 ${k}번`);
+      for (const l of c.log) { assert.ok(!/\{\w+\}/.test(l.t), `${d.id} 빈 값: ${l.t}`); if (!l.me && !l.sys) { assert.ok(l.nm, d.id + ' 이름 없음'); lines++; } }
+      paths++; };
+    for (let r = 0; r < 8; r++) play(r);
+  }
+  assert.strictEqual(paths, 512); assert.ok(lines > 2000, '발화 ' + lines);
+});
+test('우선순위: 같은 때 열 수 있으면 공식 > 프로토타입 > 임시, 공식 수동 주제가 있으면 임시 주제는 숨김', () => {
+  const G = game(7); MM.cxSetLevel(G, 'vhigh'); const ids = [];
+  for (let i = 0; i < 504; i++) { MM.advance(G); for (const c of MM.cxState(G.P).cv.slice()) { if (!c._s) { c._s = 1; ids.push(c.id); } const o = MM.cxOptions(G, c.iid).find(z => !z.act); if (o) MM.cxReply(G, c.iid, o.i); } }
+  const off = ids.filter(id => /^MM-KO-C/.test(id)).length, tmp = ids.filter(id => /^TMP-/.test(id)).length;
+  assert.ok(off > 0 && off > tmp * 2, `공식 ${off} · 임시 ${tmp}`);
+  for (const code of ['momo', 'value', 'risk', 'contra']) assert.ok(MM.cxTopics(G, code).every(t => /^MM-KO-C/.test(t.id) || t.id === 'TMP-C-MOMO-06'), code + ' 임시 주제가 보임');
+});
+test('G05 프로토타입: 공식 G05가 나온 날 단체방이 열리고, 놀린 기억은 강태오에게 남아 30거래일 뒤 콜백', () => {
+  const G = game(7), D = MM.ciState(G.P); D.inbox.push({ n: ++D.seq, d: G.M.day, kind: 'group', id: 'MM-KO-G05', title: 't', lines: [] }); D.last['market.crash'] = G.M.day;
+  MM.cxDaily(G); const c = MM.cxState(G.P).cv.find(z => z.key === 'grp:rivals'); assert.ok(c && c.id === 'MM-KO-G05.v2', c && c.id);
+  assert.ok(new Set(c.log.map(l => l.who)).size >= 4); const o = MM.cxOptions(G, c.iid).find(z => /안 닫혀/.test(z.t)); MM.cxReply(G, c.iid, o.i);
+  while (c.st === 'wait') MM.cxReply(G, c.iid, MM.cxOptions(G, c.iid)[0].i);
+  assert.ok(MM.cxTags(G, 'rv:momo').g05_tease, '강태오 기억에 없음'); assert.ok(!MM.cxTags(G, 'grp:rivals').g05_tease);
+  assert.strictEqual(MM.cxOpen(G, 'MM-KO-G05.v2-c1', {}), null, '30거래일 전에 열림');
+  for (let i = 0; i < 32; i++) MM.advance(G); const x = MM.cxState(G.P); x.cv = x.cv.filter(z => z.key !== 'rv:momo');
+  const cb = MM.cxOpen(G, 'MM-KO-G05.v2-c1', {}); assert.ok(cb && /지난번에 네가/.test(cb.log[0].t));
+});
+test('예전 저장 호환: 임시 대사(TMP) 대화가 열린 저장을 불러와도 이어서 답장되고 기록이 남는다', () => {
+  const G = game(7), c = MM.cxOpen(G, 'TMP-C-MOMO-01', {}); MM.cxReply(G, c.iid, 0); const s = MM.serialize(G);
+  const R = MM.restore(s), c2 = MM.cxState(R.P).cv.find(z => z.iid === c.iid); assert.ok(c2 && c2.id === 'TMP-C-MOMO-01');
+  while (c2.st === 'wait') assert.ok(MM.cxReply(R, c2.iid, MM.cxOptions(R, c2.iid)[0].i).ok); assert.ok(MM.cxState(R.P).hist.some(z => z.id === 'TMP-C-MOMO-01'));
 });

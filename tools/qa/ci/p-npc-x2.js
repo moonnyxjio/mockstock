@@ -37,6 +37,8 @@ const replyThrough = async (page, max) => { let n = 0; for (; n < (max || 8); n+
   for (let m = 0; m < 30 && !got; m++) { await page.evaluate(() => MM.UI.advance(21)); await settle(); got = await page.$('.mg-peek [data-act="mgConv"]'); }
   ok(!!got, 'NPC가 먼저 연락 — 시장 화면에서 미리보기 카드가 뜸');
   ok(await page.evaluate(() => MM.UI.S.view) === 'market', '연락이 와도 화면은 시장 그대로, 시간 진행은 멈추지 않음(자동 진행 버튼 상태 유지)');
+  const firstId = await page.evaluate(() => { const x = MM.cxState(MM.UI.S.P); const all = x.cv.concat(x.hist); return all.length ? all[0].id : null; });
+  ok(/^MM-KO-C\d{4}/.test(firstId || ''), '먼저 온 연락이 GPT 공식 대화(VOL.01): ' + firstId);
   if (got) { await page.screenshot({ path: path.join(SHOTS, 'npcx2-peek-desk.png') }); await got.click(); await page.waitForTimeout(200);
     ok(!!(await page.$('.mg-pn .mg-opts')), '미리보기 「답장」 → 작은 대화창에 답장 선택지');
     const n = await replyThrough(page); ok(n >= 2, `먼저 온 대화에 ${n}번 답장`); ok(await page.evaluate(() => MM.UI.S.view) === 'market', '답장하는 동안 시장 화면을 떠나지 않음'); }
