@@ -85,13 +85,14 @@
        사장이 직접 뛰는 몫의 매출이 나뉘고, 고객 만족(품질) · 재계약(단골) · 평판(인지도)이 떨어지고, 고객 관리 사고가 난다.
        CAREER 세션과 공유하는 인터페이스: MM.sbOwnerCap(G) — CAREER가 체력 · 능력치로 감당량을 정하면 이 함수를 덮어쓴다. 따로 시간 엔진을 만들지 않는다 */
   const HRW = h => (h > 0 ? 1.35 : h < 0 ? 0.7 : 1), BUSY = 1.35;
-  function oLoad(G, b) { const t = T_(b.k); if (!t || !t.solo || b.cid) return 0; return HRW(b.hr || 0) * (b.mgr ? 0.3 : b.own > 1 ? 0.7 : 1) * (t.hit ? 0.6 : 1); }
+  function oLoad(G, b) { const t = T_(b.k); if (!t || !t.solo || b.cid) return 0; if (b.id && b.k === 'tutor' && MM.tuLoad) return MM.tuLoad(G, b);   /* 과외: 실제 수업 · 준비 시간 (js/solo.js) */ return HRW(b.hr || 0) * (b.mgr ? 0.3 : b.own > 1 ? 0.7 : 1) * (t.hit ? 0.6 : 1); }
   if (!MM.sbOwnerCap) MM.sbOwnerCap = () => 1;
   function labor(G) { const S = G.P.sb, tot = S ? S.brands.reduce((s, b) => s + oLoad(G, b), 0) : 0, cap = Math.max(0.3, +MM.sbOwnerCap(G) || 1), r = tot / cap; return { tot, cap, r, strain: Math.min(1, Math.max(0, r - BUSY)), eff: tot > 0 ? Math.min(1, Math.pow((BUSY * cap) / tot, 0.7)) : 1 }; }
   MM.sbOwnerLoad = oLoad; MM.sbLabor = labor;
   /* 사장 시간 나누기: 업무량이 감당량을 넘으면 사장이 직접 뛰는 첫 단위의 매출이 줄어든다. 사람을 쓴 단위는 그대로 */
   function soloSplit(G, b) { const f = labor(G).eff; if (f >= 1) return 1; return (Math.max(0, b.own - 1) + f) / Math.max(1, b.own); }
-  function unit(G, b, fr) { const S = st(G), t = T_(b.k), M = G.M, c = S.cpi, y = M.macro.y, yrs = (M.day - S.d0) / 252, n = b.own + b.fr, X = mix(b);
+  function unit(G, b, fr) { if (!fr && b.id && b.k === 'tutor' && !b.cid && MM.tuUnit) return MM.tuUnit(G, b);   /* 과외: 학생 명단으로 매출 · 비용 (js/solo.js) */
+    const S = st(G), t = T_(b.k), M = G.M, c = S.cpi, y = M.macro.y, yrs = (M.day - S.d0) / 252, n = b.own + b.fr, X = mix(b);
     const dem = (1 + t.cyc * (X ? X.cm : 1) * 0.05 * y) * Math.pow(1 - (t.dec || 0), yrs), q = fr ? b.q * (0.85 + 0.05 * (b.fz ? b.fz.sup : 0)) : b.q, mk = t.ad ? 0.35 + 0.3 * b.mkt : 1;
     const L = lev(b, q, S.mk[b.k].crowd), sp = t.solo && !fr ? soloSplit(G, b) : 1, rev = sp * t.rev * c * dem * (0.55 + 0.7 * q) * (0.65 + 0.7 * b.b) * b.tr * (1 - S.mk[b.k].crowd * L.crowdK) * (X ? X.rm : 1 / (1 + n / t.cap)) * mk * (b.inc > 0 ? 0.7 : 1) * L.rev * (1 - (t.cp ? b.cp || 0 : 0)), cg = t.cogs * (1 + Math.max(0, M.macro.pi - 2) * 0.02 * t.mat) * L.cg + (t.hireR && !fr ? (t.hireR * Math.max(0, b.own - 1)) / Math.max(1, b.own) : 0);
     const lab = t.solo && !fr ? (t.hire * Math.max(0, b.own - 1)) / Math.max(1, b.own) : t.labor, fixed = (lab * (b.mgr && !fr ? 1.25 : 1) * L.lab + t.rent * (X ? X.rent : 1)) * c + (fr ? 0 : OPSC[b.ops] * t.rev * c), roy = fr && b.fz ? MM.SB_PLANS[b.fz.plan].roy : 0; return { rev, cg, fixed, profit: rev * (1 - cg - roy) - fixed, margin: (rev * (1 - cg - roy) - fixed) / Math.max(1, rev), roy: rev * roy }; }

@@ -43,6 +43,14 @@
     for (const f of F.slots) { if (f.pid !== pid) continue; const age = f.done != null && f.st === 'ok' ? Math.max(0, (G.M.day - f.done) / 252) : 0; v += (f.spent || 0) * R.keep * (f.st === 'ok' ? (f.cond || 100) / 100 : 1) * Math.max(R.floor, 1 - R.perYr * age); }
     return rnd(v); };
 
+  /* 7차: 장소 인터페이스 — 여가 활동 · NPC 초청(APPOINTMENTS & VIP ACCESS 담당 세션)이 시설을 장소로 쓸 때 읽는다. 상태를 바꾸지 않는다.
+     쓰임새(uses)는 제안이다: 일정 엔진이 PLACE_FIT로 고른다. 수용 인원 = 기본 × 단계, 상태 60 미만이면 「손님을 들이기 어려움」 */
+  MM.FAC_USES = { theater: { uses: ['screening', 'party'], cap: 20 }, pool: { uses: ['leisure', 'party'], cap: 12 }, hall: { uses: ['banquet', 'party', 'meeting'], cap: 80 }, gallery: { uses: ['exhibit', 'meal', 'tour'], cap: 30 }, garden: { uses: ['party', 'walk', 'meal'], cap: 50 }, guest: { uses: ['stay'], cap: 6 }, library: { uses: ['meeting', 'talent'], cap: 8 }, lab: { uses: ['talent', 'research'], cap: 6 }, vault: { uses: [], cap: 0 }, garage: { uses: ['tour'], cap: 10 } };
+  MM.facVenues = function (G, use) { const L = G.P.lx, F = L && L.fac; if (!F) return []; const H = MM.facHomes(G), out = [];
+    for (const f of F.slots) { if (f.st !== 'ok' && !(f.lv > 1 && f.to)) continue; const U = MM.FAC_USES[f.k] || { uses: [], cap: 0 }; if (use && !U.uses.includes(use)) continue; const h = H.find(x => x.p.id === f.pid);
+      out.push({ id: f.id, k: f.k, ko: MM.FAC_TYPES[f.k].ko, pid: f.pid, home: h ? h.H.ko : '', live: !!(L.home && L.home.pid === f.pid), lv: lvOf(f), cond: f.cond, uses: U.uses.slice(), cap: U.cap * Math.max(1, lvOf(f)), ready: f.cond >= 60 }); }
+    return out; };
+
   /* 집별 슬롯 현황 */
   MM.facHomes = function (G) { const L = G.P.lx; if (!L) return []; const F = st(G); return L.props.map(p => { const H = HOME(p.k), n = MM.FAC_SLOTS[p.k] || 0; return { p, H, n, used: F.slots.filter(f => f.pid === p.id), live: L.home && L.home.pid === p.id }; }).filter(x => x.n > 0); };
   MM.facCost = (G, k, lv) => rnd(MM.FAC_TYPES[k].cost * (lv > 1 ? 1.5 * (lv - 1) : 1) * cpi(G) / 1e6) * 1e6;

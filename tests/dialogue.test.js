@@ -27,7 +27,9 @@ test('엔진 연동: 대사 엔진이 있어도 시장·장부·회사 결과가
   for (let i = 0; i < 504; i++) { MM.advance(g1); B.advance(g2); if (i === 30) { MM.duelStart(g1, 'value'); B.duelStart(g2, 'value'); } }
   const J = x => JSON.stringify(x);   // 두 실행 환경(vm)의 객체라 내용으로 비교한다
   assert.strictEqual(J(MM.rngState(g1.M)), J(B.rngState(g2.M))); assert.strictEqual(J(g1.M.idx.ALL.c), J(g2.M.idx.ALL.c));
-  const a = JSON.parse(JSON.stringify(g1.P)), b = JSON.parse(JSON.stringify(g2.P)); delete a.dlg; delete a.feed; delete b.feed; assert.strictEqual(J(a), J(b));
+  const a = JSON.parse(JSON.stringify(g1.P)), b = JSON.parse(JSON.stringify(g2.P)); delete a.dlg; delete a.feed; delete b.feed;
+  delete a.appt; delete b.appt; delete a.icev; delete b.icev;   // 2026-12-06 일정 세션: 일정 계층(js/appt.js)은 대사 계층처럼 NPC와의 관계에 따라 달라지는 층이라 비교에서 뺀다 — 일정 엔진의 경제 불변은 tools/qa/appt/t-appt-1.js [1]
+  assert.strictEqual(J(a), J(b));
   assert.ok(g1.P.dlg.inbox.length > 0, '두 해 동안 대사가 하나도 없음'); assert.deepStrictEqual(g1.P.dlgErr || [], []);
 });
 test('엔진 연동: 대량 주문 → 실제 화자만, 답장은 장부를 바꾸지 않음, 사건은 한 번', () => {

@@ -49,7 +49,7 @@
 
   /* ═════════ 비상장: 실사 · 평가 · 제안 ═════════ */
   /* 책임자 실사: 숨은 품질 q를 능력에 따른 오차로 추정. 같은 거래는 한 번만 (기록은 F.dd) */
-  function dd(G, d) { const F = st(G), m = F.mgr; F.pdd = F.pdd || {}; if (F.pdd[d.id]) return F.pdd[d.id]; const R = MM.rng(h32(G.M.seed, 'pwdd', d.id, m.key)), err = (1 - m.sk / 100) * 0.35 * (m.trait === 'QUANT_EDGE' ? 0.5 : 1), est = clamp(d.q + err * (2 * R.u() - 1), 0, 1);
+  function dd(G, d) { const F = st(G), m = F.mgr; F.pdd = F.pdd || {}; if (F.pdd[d.id]) return F.pdd[d.id]; const R = MM.rng(h32(G.M.seed, 'pwdd', d.id, m.key)), err = Math.max(0.06, (1 - m.sk / 100) * 0.35) * (m.trait === 'QUANT_EDGE' ? 0.7 : 1)   /* 실사 오차: 최고 운용역도 최소 ±6%p는 틀린다 (7차) */, est = clamp(d.q + err * (2 * R.u() - 1), 0, 1);
     const fail3 = 1 - Math.pow(1 - (1 - est) * 0.3, 3), mult = (1 - fail3) * (1 + 0.3 + 1.2 * est) ** 3 * 0.8 * 1.15 / 1.25;   // 세 라운드 생존 확률 × 라운드당 평균 가치 상승 × 희석 — 엔진 공식으로 만든 추정
     const r = { est, score: rnd(est * 100), fail: fail3, mult, note: est > 0.7 ? '팀과 기술 모두 검증됨' : est > 0.45 ? '성장 가능성과 위험 공존' : '핵심 가정이 검증되지 않음', by: m.name, at: G.M.day }; F.pdd[d.id] = r; return r; }
   MM.pwPrivScan = function (G) { const F = st(G); if (!F.mgr) return []; return (G.P.priv.deals || []).filter(d => d.exp > G.M.day).map(d => Object.assign({ d, fld: MM.pwField(d.name) }, dd(G, d))).sort((a, b) => b.est - a.est); };
@@ -69,7 +69,7 @@
     MM.icEvent(G, 'fo.priv.invest', mgrWho(F), { inv: iv.id, name: iv.name, amt: p.amt }); if (out) out.push({ t: 'ok', k: 'fo', m: `패밀리오피스 · ${iv.name}에 ${big(p.amt)}원 투자` }); return ok(`${iv.name}에 ${big(p.amt)}원 투자했습니다`); }
   function followPlan(G, out) { const F = st(G), b = F.man.pw.priv; if (!b.on || !b.follow) return; const nav = MM.foNav(G);
     for (const e of F.pv) { const iv = ivOf(G, e.id); if (!iv || !iv.fo || G.M.day > iv.fo.until || F.pend.some(p => p.type === 'follow' && p.id2 === iv.id) || e.fwd === iv.stage) continue; e.fwd = iv.stage;
-      const x = (F.pdd || {})[iv.id] || { est: iv.q, score: 50 }, R = MM.rng(h32(G.M.seed, 'pwfo', iv.id, iv.stage)), est2 = clamp(x.est + (1 - F.mgr.sk / 100) * 0.2 * (2 * R.u() - 1), 0, 1);
+      const x = (F.pdd || {})[iv.id] || { est: iv.q, score: 50 }, R = MM.rng(h32(G.M.seed, 'pwfo', iv.id, iv.stage)), est2 = clamp(x.est + Math.max(0.04, (1 - F.mgr.sk / 100) * 0.2) * (2 * R.u() - 1), 0, 1);
       if (est2 < b.minScore / 100) { plog(G, `${iv.name} 후속 투자 건너뜀 (재평가 ${rnd(est2 * 100)}점)`); continue; }
       const amt = Math.floor(Math.min(iv.fo.max, b.maxDeal, Math.max(0, nav * b.maxPct / 100 - privTot(G)), F.cash - F.man.minCash) / 1e6) * 1e6; if (amt < 1e6) continue;
       const p = { id: ++F.seq, type: 'follow', id2: iv.id, d: G.M.day, side: 'buy', amt, name: iv.name, risk: { score: rnd(est2 * 100) } };

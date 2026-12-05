@@ -1,0 +1,29 @@
+// 개인 과외 화면 확인(브라우저): 점포 사업 화면에서 과외 카드가 카페 메뉴 대신 과외 전용 화면으로 나오는지, 탭 · 문의 수락 · 정책 · 강사 고용이 실제 단추로 되는지. 폭 1280 · 390.
+// 사용: CHROME=/usr/bin/google-chrome SHOTS=/tmp/shots node tools/qa/fable/uisolo.js   (화면 폭 시험이지 실제 휴대폰 시험이 아니다)
+const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../../..'), { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const MM = require(ROOT + '/tests/load-engine.js')(), mon = G => { for (let i = 0; i < 21; i++) { if (G.P.pend) MM.decide(G, G.P.pend.def); MM.advance(G); } };
+let failed = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FAIL  ') + m); if (!c) failed++; };
+const G = MM.newGame({ seed: 41, camp: 'free', diff: 'normal' }); MM.flow(G.P, G.M, 5e8); MM.sbFound(G, 'tutor', '에이라 영어', 'std'); MM.sbFound(G, 'cafe', '모퉁이 카페', 'std'); const b = G.P.sb.brands[0];
+for (let m = 0; m < 14; m++) { mon(G); for (const s of b.tu.off.slice(0, 1)) MM.tuOffer(G, b.id, s.id, 'disc'); }
+const SAVE = MM.serialize(G), TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
+const server = http.createServer((req, res) => { const rel = path.normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^[/\\]+/, '') || 'index.html', f = path.join(ROOT, rel); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
+(async () => { await new Promise(r => server.listen(0, '127.0.0.1', r)); const BASE = `http://127.0.0.1:${server.address().port}/`, SH = process.env.SHOTS, browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  for (const [W, H] of [[1280, 860], [390, 844]]) { const ctx = await browser.newContext({ viewport: { width: W, height: H } }), page = await ctx.newPage(), errors = [];
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errors.push(m.text().slice(0, 200)); }); page.on('pageerror', e => errors.push('PE ' + String(e).slice(0, 240)));
+    await page.goto(BASE); await page.waitForTimeout(400); await page.evaluate(v => { localStorage.clear(); localStorage.setItem(MM.UI.KEY, v); }, SAVE); await page.reload(); await page.waitForTimeout(900); for (let i = 0; i < 8 && await page.$('#modal.on'); i++) { await page.evaluate(() => MM.UI.closeModal()); await page.waitForTimeout(80); }
+    await page.evaluate(() => { const S = MM.UI.S; S.view = 'business'; S.v.bz = Object.assign(S.v.bz || {}, { sb: true }); MM.UI.render(); }); await page.waitForTimeout(300);
+    const txt = () => page.evaluate(() => document.querySelector('main') ? document.querySelector('main').innerText : document.body.innerText), bad = t => (t.match(/.{0,30}(undefined|NaN|\[object).{0,30}/) || [''])[0];
+    let t = await txt(); ok(/학생/.test(t) && /새 문의/.test(t) && /시간표/.test(t), `${W}: 과외 전용 화면 (학생 · 새 문의 · 시간표 탭)`);
+    const card = await page.evaluate(() => [...document.querySelectorAll('.sb-card')].map(c => c.innerText)); const tc = card.find(c => /에이라 영어/.test(c)) || '', cc = card.find(c => /모퉁이 카페/.test(c)) || '';
+    ok(!/직영점 \+1/.test(tc) && /직영점 \+1/.test(cc), `${W}: 과외에는 직영점 추가가 없고 카페에는 그대로`); ok(!bad(t), `${W}: undefined/NaN 없음 ${bad(t)}`);
+    if (SH) await page.screenshot({ path: `${SH}/solo-${W}-st.png`, fullPage: false });
+    for (const k of ['off', 'tt', 'pol', 'ins', 'rp']) { await page.click(`[data-act="tuTab"][data-k="${k}"]`); await page.waitForTimeout(150); t = await txt(); ok(!bad(t), `${W}: 탭 ${k} 표시 ${bad(t)}`); if (SH) await page.screenshot({ path: `${SH}/solo-${W}-${k}.png`, fullPage: true }); }
+    await page.click('[data-act="tuTab"][data-k="off"]'); await page.waitForTimeout(120); const n0 = await page.evaluate(() => MM.UI.S.P.sb.brands[0].tu.st.length), btn = await page.$('[data-act="tuOff"][data-a="ok"]:not([disabled])') || await page.$('[data-act="tuOff"][data-a="disc"]');
+    if (btn) { await btn.click(); await page.waitForTimeout(200); const n1 = await page.evaluate(() => MM.UI.S.P.sb.brands[0].tu.st.length); ok(n1 === n0 + 1 || /자리가 없습니다/.test(await page.evaluate(() => document.body.innerText)), `${W}: 문의 받기 단추 (${n0} → ${n1})`); }
+    await page.click('[data-act="tuTab"][data-k="pol"]'); await page.waitForTimeout(120); await page.click('[data-act="tuSet"][data-k="cap"][data-v="8"]'); await page.waitForTimeout(150); ok(await page.evaluate(() => MM.UI.S.P.sb.brands[0].tu.cap) === 8, `${W}: 정원 단추`);
+    await page.click('[data-act="tuSet"][data-k="mk"][data-v="1"]'); await page.waitForTimeout(150); ok(await page.evaluate(() => MM.UI.S.P.sb.brands[0].tu.mk) === 1, `${W}: 교재 제작 단추`);
+    await page.click('[data-act="tuTab"][data-k="ins"]'); await page.waitForTimeout(120); const hb = await page.$('[data-act="tuHire"]'); if (hb) { await hb.click(); await page.waitForTimeout(200); ok(await page.evaluate(() => MM.UI.S.P.sb.brands[0].tu.ins.length) === 1, `${W}: 강사 고용 단추`); }
+    await page.click('[data-act="tuTab"][data-k="st"]'); await page.waitForTimeout(120); const sel = await page.$('select[data-chg="tuMode"]'); if (sel) { await sel.selectOption('grp'); await page.waitForTimeout(200); ok(await page.evaluate(() => MM.UI.S.P.sb.brands[0].tu.st.some(s => s.mode === 'grp')), `${W}: 수업 방식 바꾸기`); }
+    const ov = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2); ok(!ov, `${W}: 가로 넘침 없음`);
+    ok(errors.length === 0, `${W}: 콘솔 오류 0 ${errors.slice(0, 3).join(' | ')}`); await ctx.close(); }
+  await browser.close(); server.close(); console.log(failed ? `FAIL ${failed}` : 'ALL OK'); process.exit(failed ? 1 : 0); })().catch(e => { console.error(e); process.exit(1); });
