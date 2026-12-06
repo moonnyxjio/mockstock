@@ -94,7 +94,18 @@
       const persona = temper === 'cautious' && R.chance(0.6) ? 'cautious' : temper === 'bold' && R.chance(0.5) ? 'aggressive' : sk >= 85 && R.chance(0.5) ? 'genius' : PS[Math.floor(R.u() * PS.length)];
       const t = clamp(0.55 * pos + 0.2 * clamp((rep + 0.05) / 0.15, 0, 1) + 0.1 * clamp(yrs / 25, 0, 1) + (trait ? 0.15 : 0), 0, 1), base = rnd(g[3] * Math.pow(g[4] / g[3], t) / 1e6) * 1e6;   // 등급 범위 안에서 로그 보간
       list.push({ key: `${q}-${i}`, name: SUR[Math.floor(R.u() * SUR.length)] + GIV[Math.floor(R.u() * GIV.length)], age: clamp(26 + yrs + Math.floor(R.u() * 6), 28, 64), sk, grade: g[0], yrs, rep, style: ST[Math.floor(R.u() * ST.length)], temper, persona, trait, base, term: sk >= 62 ? 3 : 2, sevM: sk >= 72 ? 6 : 3 }); }
+    /* 8차: 능력 10가지 — 등급(sk) 둘레로 흩어진다. 성향과 따로 뽑는다(허세형이 무능하거나 신중형이 유능한 게 아니다). 국면 특기: 호황형 · 불황형.
+       화면에는 「추정치」만 보인다 — 허세형은 부풀리고(+8), 소통이 서툰 사람은 깎아(−6) 말하며 오차가 있다. 1년 함께 일하면 실제 값이 드러난다 */
+    for (const c of list) Object.assign(c, MM.foGenAb(G.M.seed, c.key, c.sk, c.persona));
     F.cand = { q, v: 6, list }; return list; }
+  MM.foGenAb = function (seed, key, sk, persona) { const A = MM.rng(h32(seed, 'foab', key)), g = () => (A.u() + A.u() + A.u() - 1.5) * 2, ab = {};
+    for (const k of MM.FO_ABK) ab[k] = rnd(clamp(sk + 13 * g(), 20, 99)); if (sk < 70 && A.chance(0.06)) ab[MM.FO_ABK[Math.floor(A.u() * MM.FO_ABK.length)]] = rnd(85 + 10 * A.u());   // 숨은 한 가지 재능
+    const regime = A.chance(0.12) ? 'boom' : A.chance(0.1) ? 'bear' : null, bias = persona === 'showoff' ? 8 : persona === 'awkward' ? -6 : 0, abShow = {}; for (const k of MM.FO_ABK) abShow[k] = rnd(clamp(ab[k] + bias + 9 * g(), 20, 99)); return { ab, regime, abShow }; };
+  MM.FO_ABK = ['pick', 'val', 'macro', 'risk', 'exec', 'liq', 'crisis', 'verify', 'control', 'consist'];
+  MM.FO_ABKO = { pick: '종목 선정', val: '가치평가', macro: '거시 분석', risk: '위험 관리', exec: '대규모 집행', liq: '유동성 관리', crisis: '위기 대응', verify: '정보 검증', control: '자기 통제', consist: '전략 일관성' };
+  MM.FO_REGIME = { boom: '호황형 — 오르는 장에서 강하고 꺾이는 장에서 과신한다', bear: '불황형 — 떨어지는 장에서 강하고 오르는 장에서 소심하다' };
+  const AB = (m, k) => (m && m.ab && m.ab[k] != null ? m.ab[k] : m ? m.sk : 50);   /* 예전 저장의 책임자는 모든 능력 = 종합 능력 */
+  MM.foAb = AB;
   MM.foCands = G => cands(G).map(c => Object.assign({}, c, MM.foAsk(G, c), { taken: (st(G).mgr && st(G).mgr.key === c.key) || st(G).past.some(p => p.key === c.key) }));
   /* 고용: 제시 연봉이 최소 희망 연봉보다 낮으면 거절. 희망보다 낮게 주면 만족도가 낮게 시작한다 */
   MM.foHire = function (G, key, offer) { const F = st(G); if (!F.on) return no('패밀리오피스를 먼저 설립하세요.'); const c = cands(G).find(x => x.key === key); if (!c) return no('지난 후보입니다.'); if (F.past.some(p => p.key === key)) return no('이미 함께 일했던 사람입니다.');
@@ -120,7 +131,7 @@
   /* 7차: 유동성을 보는 집행 — 시장 엔진(MM.walk)은 하루 평균 거래량의 10%를 넘는 주문에 가격 충격을 준다. 운용역은 하루에 거래량의 일정 몫만 내고 나머지는 다음 거래일로 넘긴다(분할 체결).
      하루 몫: 능력이 높을수록 참을성 있게(작게) — 0.06 ~ 0.3 × 하루 거래량. COST_CUTTER는 절반. 엔진의 체결 · 가격 공식은 바꾸지 않는다 */
   const adv = (G, s) => { const v = A(G, s).v, n = v.length; let t = 0, k = 0; for (let i = Math.max(0, n - 20); i < n; i++) { t += v[i]; k++; } return k ? t / k : 0; };
-  const sliceF = m => clamp(0.06 + 0.3 * (1 - m.sk / 100) - (m.sk >= 55 ? 0.04 : 0), 0.06, 0.3) * (m.trait === 'COST_CUTTER' ? 0.5 : 1);
+  const sliceF = m => clamp(0.06 + 0.3 * (1 - AB(m, 'exec') / 100) - (AB(m, 'exec') >= 55 ? 0.04 : 0), 0.06, 0.3) * (m.trait === 'COST_CUTTER' ? 0.5 : 1);
   MM.foSliceF = sliceF;
   function work(G, s, side, qty, why, out) { const F = st(G), m = F.mgr, a = A(G, s); if (!m || !(qty > 0)) return trade(G, s, side, qty, why, out); const cap = MM.rq(a.cls, adv(G, s) * sliceF(m));
     if (!(cap > 0) || qty <= cap) return trade(G, s, side, qty, why, out);
@@ -139,7 +150,8 @@
     const x = work(G, p.sym, 'sell', p.qty, '승인 거래'); return x ? ok(`승인 — ${A(G, p.sym).ko} ${big(x.amt)}원 매도${F.work && F.work[p.sym] ? ' (나머지는 나눠 체결)' : ''}`) : no('체결되지 않았습니다.'); };
 
   /* 종목 선정: 운용역의 스타일 · 능력 · 특성. 판단 오차는 능력이 낮을수록 크다 */
-  function pickStocks(G, n) { const { M } = G, F = st(G), m = F.mgr, S = MM.FO_STRATS[F.man.strat], R = MM.rng(h32(M.seed, 'fop', F.seq++, M.day)), noise = Math.max(0.08, (1 - m.sk / 100) * 0.9 * (m.trait === 'QUANT_EDGE' ? 0.5 : 1)), aErr = Math.max(0.06, (1 - m.sk / 100) * 0.5) * (m.trait === 'QUANT_EDGE' ? 0.6 : 1), ins = clamp((m.sk - 55) / 40, 0, 1) * (m.trait === 'QUANT_EDGE' ? 1.25 : 1);
+  function pickStocks(G, n) { const { M } = G, F = st(G), m = F.mgr, S = MM.FO_STRATS[F.man.strat], R = MM.rng(h32(M.seed, 'fop', F.seq++, M.day)), ixc = M.idx.ALL.c, ixn = ixc.length, r126 = ixn > 126 ? ixc[ixn - 1] / ixc[ixn - 127] - 1 : 0, reg = m.regime === 'boom' ? (r126 > 0 ? 1.4 : 0.3) : m.regime === 'bear' ? (r126 < 0 ? 1.4 : 0.5) : 1,   /* 국면 특기: 맞는 장에선 판단이 날카롭고, 안 맞는 장에선 과신 · 소심 */
+      noise = Math.max(0.08, (1 - AB(m, 'pick') / 100) * 0.9 * (m.trait === 'QUANT_EDGE' ? 0.5 : 1)) * (reg < 1 ? 1.3 : 1), gErr = Math.max(0.06, (1 - AB(m, 'pick') / 100) * 0.5), aErr = Math.max(0.06, (1 - AB(m, 'val') / 100) * 0.5) * (m.trait === 'QUANT_EDGE' ? 0.6 : 1), ins = clamp((AB(m, 'pick') - 55) / 40, 0, 1) * (m.trait === 'QUANT_EDGE' ? 1.25 : 1) * reg;
     const rows = Object.keys(M.assets).filter(s => A(G, s).cls === 'stock' && A(G, s).active && A(G, s).d0 <= M.day).map(s => ({ s, r: MM.ratios(M, s), c: A(G, s).c })).filter(o => o.r && o.r.per > 0 && isFinite(o.r.per)); if (!rows.length) return [];
     const med = rows.map(o => o.r.per).sort((a, b) => a - b)[rows.length >> 1], style = S.tilt || m.style;
     const bySec = {}; for (const o of rows) (bySec[A(G, o.s).sec] = bySec[A(G, o.s).sec] || []).push(o.r.per); const secMed = {}; for (const k in bySec) { const a = bySec[k].sort((x, y) => x - y); secMed[k] = a[a.length >> 1]; }
@@ -148,29 +160,33 @@
       /* 7차: 분석 — 공개된 정보만 쓴다. ① 최근 발표 실적의 전년 대비 매출 성장(co.fin, 이미 발표된 분기)과 시장 기대 성장(co.gHat, 공개 컨센서스)의 차이 ② 같은 업종 중간값 대비 PER.
          엔진 내부의 실제 성장(co.g) · 가격 괴리(co.m) · 앞으로의 난수는 읽지 않는다. 추정마다 분석 오차(능력이 높아도 최소 6%)가 붙어 고급 운용역도 틀린다 (6차의 내부 상태 참조는 7차에서 제거 — docs/inner-circle-7.md) */
       const co = M.cos && M.cos[o.s], fin = co && co.fin, nf = fin ? fin.length : 0;
-      if (ins > 0 && co && nf >= 5 && fin[nf - 5].rev > 0) { const gPub = fin[nf - 1].rev / fin[nf - 5].rev - 1, sm = secMed[A(G, o.s).sec] || med, gEst = gPub + aErr * 0.3 * (2 * R.u() - 1), vEst = clamp(Math.log(sm / r.per), -1, 1) + aErr * (2 * R.u() - 1);
-        v += ins * ((gEst - co.gHat) * 3 + vEst * 0.8); }
+      if (ins > 0 && co && nf >= 5 && fin[nf - 5].rev > 0) { const gPub = fin[nf - 1].rev / fin[nf - 5].rev - 1, sm = secMed[A(G, o.s).sec] || med, gEst = gPub + gErr * 0.3 * (2 * R.u() - 1), vEst = clamp(Math.log(sm / r.per), -1, 1) + aErr * (2 * R.u() - 1);
+        v += ins * (gEst - co.gHat) * 3 + clamp((AB(m, 'val') - 50) / 40, 0, 1) * vEst * 0.8; }
       return v + noise * (2 * R.u() - 1); };
     return rows.map(o => ({ s: o.s, v: sc(o) })).sort((a, b) => b.v - a.v).slice(0, n).map(o => o.s); }
 
   /* 목표 비중 → 종목별 목표 금액 */
   function targets(G, nav, out) { const { M } = G, F = st(G), m = F.mgr, man = F.man, S = MM.FO_STRATS[man.strat], w = Object.assign({}, man.strat === 'custom' && man.w ? man.w : S.w), tilt = MM.FO_TEMPERS[m.temper][1];
     const eq = ['core', 'div', 'tec', 'stk'], eqSum = eq.reduce((s, k) => s + (w[k] || 0), 0); if (eqSum > 0 && tilt) { const f = clamp((eqSum + tilt) / eqSum, 0.5, 1.5); let moved = 0; for (const k of eq) if (w[k]) { const nw = w[k] * f; moved += nw - w[k]; w[k] = nw; } w.bond = Math.max(0, (w.bond || 0) - moved * 0.6); w.cash = Math.max(0, (w.cash || 0) - moved * 0.4); }
+    if (F.drift && eqSum > 0) { for (const k of eq) if (w[k]) w[k] *= 1 + F.drift; }   /* 8차: 전략 일관성이 낮으면 분기마다 주식 비중이 흔들린다 */
     const ix = M.idx.ALL, n = ix.c ? ix.c.length : 0, r21 = n > 21 ? ix.c[n - 1] / ix.c[n - 22] - 1 : 0, hi63 = n > 63 ? Math.max(...ix.c.slice(n - 63)) : 0, d63 = hi63 ? ix.c[n - 1] / hi63 - 1 : 0;   // 시장 지수 한 달 수익률 · 석 달 고점 대비
-    if (m.trait === 'CRISIS_ALPHA' && (F.crisisOn || r21 < -0.06 || d63 < -0.12)) { let cut = 0; for (const k of eq) if (w[k]) { const x = Math.min(w[k], 40 * w[k] / eqSum); w[k] -= x; cut += x; } w.cash = (w.cash || 0) + cut * 0.5; w.bond = (w.bond || 0) + cut * 0.5; if (!F.crisisLog || G.M.day - F.crisisLog > 42) { F.crisisLog = G.M.day; log(G, `시장 급락(한 달 ${(r21 * 100).toFixed(1)}% · 석 달 고점 대비 ${(d63 * 100).toFixed(1)}%) — CRISIS ALPHA로 주식 비중 축소`, 'warn'); } }
+    const crisisCut = m.trait === 'CRISIS_ALPHA' ? 40 : AB(m, 'crisis') >= 75 ? 10 + (AB(m, 'crisis') - 75) : 0;   /* 8차: 위기 대응 능력 75 이상도 급락 때 주식을 줄인다(특성보다 약하게) */
+    if (crisisCut && (F.crisisOn || r21 < -0.06 || d63 < -0.12)) { let cut = 0; for (const k of eq) if (w[k]) { const x = Math.min(w[k], crisisCut * w[k] / eqSum); w[k] -= x; cut += x; } w.cash = (w.cash || 0) + cut * 0.5; w.bond = (w.bond || 0) + cut * 0.5; if (!F.crisisLog || G.M.day - F.crisisLog > 42) { F.crisisLog = G.M.day; log(G, `시장 급락(한 달 ${(r21 * 100).toFixed(1)}% · 석 달 고점 대비 ${(d63 * 100).toFixed(1)}%) — CRISIS ALPHA로 주식 비중 축소`, 'warn'); } }
     if (m.trait === 'RISK_GUARDIAN' && F.dd > man.lossRep / 100) for (const k of eq) if (w[k]) { w.cash = (w.cash || 0) + w[k] * 0.2; w[k] *= 0.8; }
     if (!man.allow.stock) { w.cash = (w.cash || 0) + (w.stk || 0); w.stk = 0; } if (!man.allow.etf) { for (const k of ['core', 'div', 'tec', 'gld']) { w.bond = (w.bond || 0) + (w[k] || 0); w[k] = 0; } } if (!man.allow.bond) { w.cash = (w.cash || 0) + (w.bond || 0); w.bond = 0; }
     const tot = Object.values(w).reduce((s, x) => s + x, 0) || 1, T = {}, add = (s, v) => { T[s] = (T[s] || 0) + v; };
     for (const k in BUCKET) if (w[k]) BUCKET[k].forEach(s => add(s, nav * w[k] / tot / BUCKET[k].length));
     if (w.bond) { const bs = BOND[man.strat] || BOND.def; bs.forEach(s => add(s, nav * w.bond / tot / bs.length)); }
     if (w.stk) { const q = Math.floor((G.M.day - F.d0) / 63); if (F.picked !== q || !F.picks.length) { F.picks = pickStocks(G, S.n || 6); F.picked = q; if (F.picks.length) log(G, `종목 선정 (${MM.FO_STYLES[S.tilt || m.style]}): ${F.picks.map(s => A(G, s).ko).join(', ')}`); }
-      const cap = nav * (man.maxName / 100) * (m.trait === 'RISK_GUARDIAN' ? 0.5 : 1), liqD = m.sk >= 55 ? 15 : 60; let spare = 0;
+      const cap = nav * (man.maxName / 100) * (m.trait === 'RISK_GUARDIAN' ? 0.5 : 1) * (AB(m, 'risk') >= 70 ? 0.8 : AB(m, 'risk') < 45 ? 1.3 : 1), liqD = AB(m, 'liq') >= 55 ? 15 : 60; let spare = 0;
       /* 7차: 규모 감각 — 한 종목 보유 상한 = 하루 거래량 × 15일치(능력 55 미만은 60일치: 큰 돈이 작은 종목에 묶이는 걸 덜 신경 쓴다). 넘치는 몫은 종합지수 ETF로 */
       for (const s of F.picks) { const v = nav * w.stk / tot / F.picks.length, lc = adv(G, s) * px(G, s) * liqD, c2 = Math.min(cap, lc > 0 ? lc : cap); add(s, Math.min(v, c2)); spare += Math.max(0, v - c2); } if (spare > 0) add('MKT', man.allow.etf ? spare : 0); }
     return { T, cashW: (w.cash || 0) / tot, w, tot }; }
 
   /* 월 운용: 급여 → 유동성 → 부채 → 리밸런싱 → 손실 감시 */
   function month(G, out) { const { M, P } = G, F = st(G), man = F.man, m = F.mgr, k = Math.floor((M.day - F.d0) / MON);
+    if (m.ab && !m.abSeen && M.day - m.d >= 252) { m.abSeen = 1; log(G, `${m.name}과(와) 1년 — 능력 평가가 실제 기록으로 바뀌었습니다`); }   /* 8차: 1년 지나면 실제 능력이 보인다 */
+    if (k % 3 === 0) { const c = AB(m, 'consist'), Rd = MM.rng(h32(M.seed, 'fodrift', k)); F.drift = c < 55 ? +((2 * Rd.u() - 1) * (55 - c) / 60).toFixed(3) : 0; }
     const pay = rnd(m.pay / 12);
     /* 7차: 줄 돈이 없으면(위탁 현금 · 개인 현금 모두 모자람) 책임자가 떠난다 — 개인 현금을 음수로 만들며 급여를 주지 않는다 */
     if (F.cash < pay && P.cash - F.cash < pay) { if (MM.icEvent) MM.icEvent(G, 'fo.quit', MM.foWho ? MM.foWho(F) : null, { why: '급여 체불' }); MM.foFire(G, '급여를 받지 못해 사직'); out.push({ t: 'bad', k: 'fo', pause: 1, m: `패밀리오피스 · 급여를 줄 현금이 없어 책임자가 떠났습니다` }); return; }
@@ -187,7 +203,7 @@
     watch(G, out); report(G, k); }
   /* 리밸런싱 */
   function rebalance(G, out, pay) { const { M } = G, F = st(G), man = F.man, m = F.mgr; pay = pay || 0;
-    const nav = Math.max(0, (MM.foLiquid ? MM.foLiquid(G) : MM.foNav(G)) - (MM.pwReserve ? MM.pwReserve(G) : 0)), { T } = targets(G, nav, out),   /* 5차: 증권 비중은 현금·증권 몫으로만 계산 (비상장·건물은 팔 수 없거나 느리다) */ band = nav * 0.03 * (m.trait === 'COST_CUTTER' ? 2 : 1) * (1.4 - m.sk / 100), cur = s => (F.pos[s] ? F.pos[s].qty : 0) * px(G, s);
+    const nav = Math.max(0, (MM.foLiquid ? MM.foLiquid(G) : MM.foNav(G)) - (MM.pwReserve ? MM.pwReserve(G) : 0)), { T } = targets(G, nav, out),   /* 5차: 증권 비중은 현금·증권 몫으로만 계산 (비상장·건물은 팔 수 없거나 느리다) */ band = nav * 0.03 * (m.trait === 'COST_CUTTER' ? 2 : 1) * (1.4 - m.sk / 100) * (AB(m, 'control') >= 70 ? 1.3 : AB(m, 'control') < 45 ? 0.7 : 1),   /* 자기 통제가 낮으면 자주 사고판다 */ cur = s => (F.pos[s] ? F.pos[s].qty : 0) * px(G, s);
     const syms = new Set([...Object.keys(T), ...Object.keys(F.pos)]), sells = [], buys = [];
     const W = F.work || {}, resv = Object.keys(W).filter(k => W[k].side === 'buy').reduce((t, k) => t + W[k].left * px(G, k), 0);
     for (const s of syms) { if (W[s]) continue; const d = (T[s] || 0) - cur(s); if (!T[s] && F.pos[s]) sells.push([s, cur(s)]); else if (d < -band) sells.push([s, -d]); else if (d > band) buys.push([s, d]); }
@@ -228,7 +244,7 @@
       if (F.pend.length) F.pend = F.pend.filter(p => M.day - p.d <= MON);   // 결재 대기는 한 달이 지나면 취소
       if (F.work) workRun(G, out);
       /* CRISIS ALPHA: 월 운용을 기다리지 않고 닷새마다 시장을 본다 */
-      if (F.mgr && F.mgr.trait === 'CRISIS_ALPHA' && (M.day - F.d0) % 5 === 0) { const c = M.idx.ALL.c, n = c.length, r21 = n > 21 ? c[n - 1] / c[n - 22] - 1 : 0, hi = n > 63 ? Math.max(...c.slice(n - 63)) : 0, d63 = hi ? c[n - 1] / hi - 1 : 0, on = F.crisisOn ? !(r21 > 0.03 && d63 > -0.08) : (r21 < -0.06 || d63 < -0.12); if (on !== !!F.crisisOn) { F.crisisOn = on ? 1 : 0; rebalance(G, out); } }
+      if (F.mgr && (F.mgr.trait === 'CRISIS_ALPHA' || AB(F.mgr, 'crisis') >= 75) && (M.day - F.d0) % 5 === 0) { const c = M.idx.ALL.c, n = c.length, r21 = n > 21 ? c[n - 1] / c[n - 22] - 1 : 0, hi = n > 63 ? Math.max(...c.slice(n - 63)) : 0, d63 = hi ? c[n - 1] / hi - 1 : 0, on = F.crisisOn ? !(r21 > 0.03 && d63 > -0.08) : (r21 < -0.06 || d63 < -0.12); if (on !== !!F.crisisOn) { F.crisisOn = on ? 1 : 0; rebalance(G, out); } }
       const k = Math.floor((M.day - F.d0) / MON); if (F.mgr && k !== F.mon && (M.day - F.d0) % MON === 0) { F.mon = k; month(G, out); } }
     if (out.length) { res.out.push(...out); if (out.some(e => e.pause)) res.pause = true; } return res; };
 })(typeof window !== 'undefined' ? window : globalThis);
