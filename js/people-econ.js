@@ -15,8 +15,9 @@
   const MM = root.MM; if (!MM || !MM.hfX) return;
   const X = MM.hfX, YEAR = X.YEAR, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rnd = Math.round, T = () => MM.HF_TXT;
   const SUBSIST = 1.5e6;                       // 한 달 최저 생활비
-  const TAXB = [[14e6, 0.06], [50e6, 0.15], [88e6, 0.24], [150e6, 0.35], [300e6, 0.38], [500e6, 0.40], [1e9, 0.42], [Infinity, 0.45]];
-  const taxY = y => { let t = 0, lo = 0; for (const [hi, r] of TAXB) { if (y <= lo) break; t += (Math.min(y, hi) - lo) * r; lo = hi; } return t; };
+  /* 소득세: 플레이어와 같은 세법을 쓴다 — 개인 세제 엔진(js/ptax.js)의 종합과세 표(MM.PTAX.comp)와 기본 공제(MM.PTAX.base). 그 엔진이 없을 때만 아래 표 */
+  const TAXB = [[1e8, 0.08], [5e8, 0.16], [30e8, 0.24], [100e8, 0.30], [Infinity, 0.35]], TAX0 = 2400e4;
+  const taxY = y => { const B = (MM.PTAX && MM.PTAX.comp) || TAXB, base = MM.PTAX && MM.PTAX.base != null ? MM.PTAX.base : TAX0; let t = 0, lo = 0; y -= base; for (const [hi, r] of B) { if (y <= lo) break; t += (Math.min(y, hi) - lo) * r; lo = hi; } return t; };
   MM.hfTax = taxY;
   const idxNow = G => { const c = G.M.idx.ALL.c; return +c[c.length - 1].toFixed(4); };
   const drawdown = G => { const c = G.M.idx.ALL.c, n = c.length; let mx = 0; for (let i = Math.max(0, n - 252); i < n; i++) if (c[i] > mx) mx = c[i]; return c[n - 1] / mx - 1; };

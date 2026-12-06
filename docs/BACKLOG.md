@@ -64,11 +64,30 @@
 | A3 VIP 접근 (라이벌 · 조사된 인재) | **완료 (8.6.24)** | 산업 영향력 · 평판은 대용치 — THE POWER GAME W1이 생기면 `basis()`의 `rep` · `ind`를 바꾼다 |
 | 2차 (8.6.24, [appointments-vip-2](appointments-vip-2.md)) | **구현 · 배포 (8.6.24)** | 접근 경로(투자 실적 · 전문성 · 소개) · 멈춤 수준 4단계 · 비서 위임 · 자동 조정. 남음: 반복 약속, 분야별 전문성(대용치 교체), NPC의 투자 · 공동사업 · 매각 · 재협상 · 연구비 제안(엔진 진입점 필요) |
 | 병합 · 배포 | **완료 (8.6.24, main = gh-pages = `b6a2796`, 아티팩트 6파일)** | Airtable 업무 **MM-R30A**(이 세션 전용 — MM-R30의 「증거·결과」는 INNER CIRCLE 세션과 동시에 쓰게 되어 따로 뗐다). 다른 세션용 인터페이스: [APPT_INTERFACE](APPT_INTERFACE.md) |
+| 3차 SOCIAL CAPITAL (8.6.32, [appointments-vip-3](appointments-vip-3.md)) | **구현** | 내가 여는 행사 6종(손님끼리의 일 · 소개 · 제안 · 소문) · 정기 약속 · 소원해짐 · 메신저 미루기/대리 · 투자 설명회 주장/인상 · 인재 협상 재개. 남음: 행사 중 선택, 자선 행사 · 프라이빗 경매, A7 계약 진입점(deal · talent · academy3 담당과 합의), H1이 main에 온 뒤 새 인물군 · 생일 · 기념일 |
 | A4 메신저 · 다중 턴 대화 | 연결 지점만 | `P.icev`의 `ap.req` · `ap.counter`와 `MM.icAction` 응답은 준비됨. `js/talk.js` `icScan`의 `IC_TALK`에 `ap.*` 추가(화자 = `who.key`)는 NPC EXPERIENCE 세션, 대화 원고는 GPT |
 | A5 공통 인물 연동 | **대기 — HUMAN FACTOR H1** (2026-12-06 원격에 H1 브랜치 없음) | `js/appt.js` `person()` · `people()` · `typesFor()`와 `P.appt.rec` 키. 금융기관 경영진 · 상장사 경영진 · 대학 총장 · 정책 관계자 · 언론인 · 예술가 · 재단 관계자를 연다. 임시 인물 엔진은 만들지 않는다 |
 | A6 저택 초청 · 사교 행사 · 의전 | 일부 (가진 저택 시설을 면담 장소로) | 여러 손님 행사 · 초청장 · 연회장 수용 인원 · 숙박 — `attendEvent`에 유형 추가. 학술 행사는 ACADEMY III, 자선 행사는 THE LEGACY, 사교 모임은 SOCIAL & HOBBY, 기자 인터뷰는 THE POWER GAME, 프라이빗 경매 초청은 H1(경쟁 응찰자) 뒤 |
 | A7 실제 투자 · 사업 · 연구 연결 | 일부 (분기 승부 · 인재 조사 단계) | 인수 협상 → `js/deal.js` 협상력, 인재 면담 → 영입 제안 `neg`, 투자 제안 · 공동 사업 · 연구 지원 계약(엔진 없음). 면담만으로 돈 · 지분이 생기지 않는 원칙 유지 |
 | 미검증 | — | 사람 플레이테스트, 실제 휴대폰, 긴 자연 플레이에서 인재 요청 · 인수 협상 · 집 초청이 저절로 나오는지 |
+
+## 개인 세제 · 위험 사건 (지시 2026-12-05d, 8.6.31 뒤)
+
+지시 원문: [specs/directive-2026-12-05d-tax-threat.md](specs/directive-2026-12-05d-tax-threat.md). 개발 순서 1~7 완료: 조사 · 세제 설계 · 세제 엔진 · 세무 자문 인터페이스 · 위험 사건 엔진 · 경호 인터페이스 · 통합 회귀. 설계: [personal-tax-design](personal-tax-design.md) · [threat-design](threat-design.md).
+
+| 남은 것 | 시작 위치 |
+|---|---|
+| **INNER CIRCLE 세무사** (사람 · 급여 · 보고 · 위임 실행) | INNER CIRCLE 세션. `js/office.js` `MM.OF_ROLES`에 역할, `MM.OF_CMDS`에 명령 — 값은 `MM.taxForecast` · `taxReport` · `taxFunding` · `taxCompare` · `taxCalendar` · `taxStrategies`, 실행은 `MM.taxPay` · `MM.taxAuto` |
+| **INNER CIRCLE 경호 인력 · 경호시설** | INNER CIRCLE 세션. 사람 · 시설을 만들고 `MM.riskGuard(G, src, { person, asset, fac, cyber, staff, legal })`로 보호 수준만 알린다. `MM.FAC_SOON`의 「경호시설」 선행 조건이 풀렸다 |
+| 메신저 · 대사 연결 | 대사 세션. `P.prev`(`MM.prEvents`)의 `tax.*` · `risk.*` — 문장은 원고가 고른다. 사건 대응 단추를 메신저에 둘지는 `MM.riskOptions` · `MM.riskRespond`로 |
+| 세제 밸런스 확정 (창립자) | 세율 · 공제 · 난이도 배수는 `MM.PTAX` 한 곳. 공격적 연쇄 창업 봇은 10년에 100억~170억(순자산 + 낸 세금의 11~18%)을 냈다 — 플레이로 판단 필요. 출시 범위에서 빼려면 `MM.PTAX.on = false` · `MM.RISK.on = false` ([RELEASE_SCOPE](RELEASE_SCOPE.md) 2-1) |
+| 위험 사건 밸런스 · 재미 (창립자) | 기본 빈도 `MM.RISK_TYPES[k].base`, 예방 비용 `MM.RISK_PROT`. 사람 플레이 체감 미검증 |
+| 상속 · 증여 | LEGACY 엔진이 생기면 `js/ptax.js`의 바구니 구조에 연결 (자리만 있음) |
+| 금융소득 종합과세 · 근로소득 확대 · 세무 조사 | 미착수. [personal-tax-design](personal-tax-design.md) 6장 |
+| 읽지 않는 소득 | 남의 회사 소수 지분(`inv[].by === 'me'`) 매각 대금, 구 개인 자산(`P.life`) 매각 |
+| 공통 인물 ID | `P.prev`의 `who.pid`가 비어 있다 — HUMAN FACTOR H1 뒤에 채운다 |
+| 사건 종류 · 연쇄 확대 | 1인 업종 전용 사건(사기 거래 · 악성 후기 — BAL-2 잔여), 기업 법률 책임 · 다차원 평판은 V8.8 |
+| 낼 세금을 순자산 합계에서 빼기 | 하지 않음(`taxDue` 따로). 바꾸면 순위 · 다른 세션 시험에 영향 — 창립자 결정 |
 
 ## V8.6에서 남은 것 (2026-12-05, 8.6.0 뒤)
 
@@ -113,7 +132,14 @@
 - [x] BUSINESS MODEL REFACTOR(창업자 지시 2026-12-06, [business-models](specs/business-models.md)): 전 업종 감사 · 모델 12종 분류 · 업종별 조작 정리 (8.6.27)
 - [x] P3 프리랜서 개발 전용 모델 · 화면 — 업무 환경 4종 · 견적 · 계약 · 외주 · 팀 · 자체 제품(SaaS) (8.6.27)
 - [x] P4 디지털 콘텐츠 전용 모델 · 화면 (8.6.27) · 과외 수업 장소 4종 (8.6.27)
-- [ ] **다음 시작점: 온라인 커머스 전용 모델**(중고 · 온라인 소매 · 쇼핑몰: 매입 · 재고 · 상품 등록 · 광고 · 반품 — 재고는 V8.7 연결점)
+- [x] 온라인 커머스 전용 모델 — 중고 · 온라인 소매 · 쇼핑몰, 재고 자산 회계, 공급업체(`js/supply.js`), 자동경영 (8.6.30)
+- [x] 밸런스 1차 — 프리랜서 평판(요구 품질 · 고객 만족 · 둔화 · 팀 편차 · 재계약), 콘텐츠 종류별 수명 · 포화, 과외 과로 이탈 (8.6.30; 창업자 플레이 확인 남음)
+- [x] 30개 업종 창업자 분류 12종 채택 · 현황표 · 미니타이쿤 명세([mini-tycoon](specs/mini-tycoon.md)) · STEP 2 명세([corporate-tycoon](specs/corporate-tycoon.md)) (8.6.30, 설계)
+- [x] 과외 과로 창업자 결정 반영 — 피로 누적 구간 · 해지 · 여유 구간 실력 상승, 교재 판매 · 온라인 강의 (8.6.33)
+- [x] 공급망 인터페이스 v0 확정 문서 · 상품 ID · 원자재 가격 연동 · 공급 부족 ([supply-chain-interface](specs/supply-chain-interface.md)) — V8.7 담당 세션 없음(확인 2026-12-06), 이어받을 출발점 (8.6.33)
+- [x] 업종 모듈 개발 가이드 · 세션 분담표([business-module-guide](specs/business-module-guide.md)) · 진행도 12항목 현황표 (8.6.33)
+- [ ] **다음 시작점: V8.7 세션 개설 시 공급망 ①유통기한 재고 ②매입 · 판매 계약 ③생산 레시피** (이 세션은 그동안 기존 6개 업종 미니 이벤트 20종 · HEALTH · CAREER 피로 연결 인터페이스 확인)
+- [ ] STEP 2 산업 모듈 C-1~C-8 ([corporate-tycoon §8](specs/corporate-tycoon.md)) — 기업 엔진 담당 세션 확인 후
 - [ ] SaaS 단독 사업 · 게임 출시 · 라이선스 판매, 노점 · 자판기(V8.7), 요식 · 소매 · 서비스 · 제조 · 숙박 특화(지금은 점포 모델 + 조작 정리)
 - [ ] 과외 → 학원 전환 · 교재 출판 · 온라인 강의(디지털 콘텐츠 연결), 디지털 노마드 국가 이동(MOBILITY), 기술 스택 ↔ CAREER 스킬
 - [ ] 밸런스: 프리랜서 팀 평판이 쉽게 최고치(시드 3에서 99), 템플릿 연속 제작이 다른 콘텐츠보다 훨씬 강함(5년차 6,420만), 콘텐츠 제작자 고용은 강의로는 적자

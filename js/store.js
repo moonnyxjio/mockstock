@@ -96,7 +96,7 @@
     const dem = (1 + t.cyc * (X ? X.cm : 1) * 0.05 * y) * Math.pow(1 - (t.dec || 0), yrs), q = fr ? b.q * (0.85 + 0.05 * (b.fz ? b.fz.sup : 0)) : b.q, mk = t.ad ? 0.35 + 0.3 * b.mkt : 1;
     const L = lev(b, q, S.mk[b.k].crowd), sp = t.solo && !fr ? soloSplit(G, b) : 1, rev = sp * t.rev * c * dem * (0.55 + 0.7 * q) * (0.65 + 0.7 * b.b) * b.tr * (1 - S.mk[b.k].crowd * L.crowdK) * (X ? X.rm : 1 / (1 + n / t.cap)) * mk * (b.inc > 0 ? 0.7 : 1) * L.rev * (1 - (t.cp ? b.cp || 0 : 0)), cg = t.cogs * (1 + Math.max(0, M.macro.pi - 2) * 0.02 * t.mat) * L.cg + (t.hireR && !fr ? (t.hireR * Math.max(0, b.own - 1)) / Math.max(1, b.own) : 0);
     const lab = t.solo && !fr ? (t.hire * Math.max(0, b.own - 1)) / Math.max(1, b.own) : t.labor, fixed = (lab * (b.mgr && !fr ? 1.25 : 1) * L.lab + t.rent * (X ? X.rent : 1)) * c + (fr ? 0 : OPSC[b.ops] * t.rev * c), roy = fr && b.fz ? MM.SB_PLANS[b.fz.plan].roy : 0; return { rev, cg, fixed, profit: rev * (1 - cg - roy) - fixed, margin: (rev * (1 - cg - roy) - fixed) / Math.max(1, rev), roy: rev * roy }; }
-  const ttm = (b, k) => b.hist.slice(-12).reduce((s, h) => s + h[k], 0), liq = (G, b) => b.own * T_(b.k).capex * st(G).cpi * 0.3;
+  const ttm = (b, k) => b.hist.slice(-12).reduce((s, h) => s + h[k], 0), liq = (G, b) => b.own * T_(b.k).capex * st(G).cpi * 0.3 + (MM.SOLO_V && MM.SOLO_V[b.k] ? MM.SOLO_V[b.k](G, b) : 0);   /* 업종 모델의 실물 자산(재고 원가 등, js/solo-ec.js) */
   /* 가치평가 (8.6.7). 값 = 집기 처분가 + 최근 12개월 이익 × 배수. 배수는 일률 2.5배가 아니라 업종과 실제 성과에서 나온다.
        업종 base · 경기 민감도(cyc) · 사람 의존(key) · 유행 변동(tv)  →  업종 배수
        × 매출 성장률(전년 대비) × 수익 안정성(월 이익의 들쭉날쭉 · 적자 달) × 브랜드 인지도 × 규모 · 업종 포화(점유율 대용)

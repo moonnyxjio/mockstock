@@ -24,9 +24,16 @@ const server = http.createServer((req, res) => { const rel = path.normalize(deco
     await page.click('[data-act="dgMake"][data-t="tpl"][data-c="0"]'); await page.waitForTimeout(200); ok(await page.evaluate(() => !!MM.UI.S.P.sb.brands.find(b => b.dg).dg.wip), `${W}: 제작 시작 단추`); if (SH) await page.screenshot({ path: `${SH}/dg-${W}.png`, fullPage: false });
     for (const k of ['wk', 'ops', 'rp']) { await page.click(`[data-act="dgTab"][data-k="${k}"]`); await page.waitForTimeout(120); t = await card('노트상점'); ok(!bad(t), `${W}: 콘텐츠 탭 ${k}`); }
     await found('tutor', '화상과외', 'online'); t = await card('화상과외'); ok(/온라인 \(화상\)|학생/.test(t) && !/직영점 \+1/.test(t), `${W}: 과외 온라인 시작`); ok(await page.evaluate(() => MM.UI.S.P.sb.brands.find(b => b.tu).tu.place) === 'online', `${W}: 과외 수업 장소 저장`);
-    t = await card('중고상'); ok(/사람 \+1/.test(t) && !/점장|상권|직영점 \+1|가맹사업/.test(t) && /취급 품목/.test(t), `${W}: 중고 판매 — 점장 · 상권 · 가맹 없음, '취급 품목' · '사람 +1'`);
-    t = await card('온샵'); ok(!/점장|가맹사업/.test(t) && /상품 구색/.test(t), `${W}: 온라인 소매 — 점장 · 가맹 없음`);
+    t = await card('중고상'); ok(/물건 찾기/.test(t) && !/점장|상권|직영점|가맹사업|메뉴/.test(t), `${W}: 중고 판매 전용 화면 — 점장 · 상권 · 직영점 · 가맹 · 메뉴 없음`);
+    const eid = await page.evaluate(() => MM.UI.S.P.sb.brands.find(b => b.name === '중고상').id); await page.click(`[data-act="ecTab"][data-id="${eid}"][data-k="src"]`); await page.waitForTimeout(120);
+    await page.click(`[data-act="ecHunt"][data-id="${eid}"]`); await page.waitForTimeout(150); const nf = await page.evaluate(() => MM.UI.S.P.sb.brands.find(b => b.name === '중고상').ec.finds.length); ok(nf >= 3, `${W}: 물건 찾기 단추 (매물 ${nf})`);
+    await page.click(`[data-act="ecDeal"][data-id="${eid}"][data-m="buy"]`); await page.waitForTimeout(150); ok(await page.evaluate(() => MM.UI.S.P.sb.brands.find(b => b.name === '중고상').ec.items.length) >= 1, `${W}: 매물 사기 단추`); if (SH) await page.screenshot({ path: `${SH}/ec-used-${W}.png`, fullPage: false });
+    t = await card('온샵'); ok(/매입/.test(t) && !/점장|상권|직영점|가맹사업|메뉴/.test(t), `${W}: 온라인 소매 전용 화면 — 점포 조작 없음`);
+    const oid = await page.evaluate(() => MM.UI.S.P.sb.brands.find(b => b.name === '온샵').id); await page.click(`[data-act="ecTab"][data-id="${oid}"][data-k="src"]`); await page.waitForTimeout(120);
+    const w0 = await page.evaluate(() => MM.wealth(MM.UI.S.P, MM.UI.S.M).total); await page.click(`[data-act="ecBuy"][data-id="${oid}"]`); await page.waitForTimeout(150); const st = await page.evaluate(() => { const b = MM.UI.S.P.sb.brands.find(b => b.name === '온샵'); return [MM.ecInv(b), MM.wealth(MM.UI.S.P, MM.UI.S.M).total]; });
+    ok(st[0] > 0 && Math.abs(st[1] - w0) < 2, `${W}: 매입 단추 — 재고 ${Math.round(st[0])}원, 순자산 그대로`); if (SH) await page.screenshot({ path: `${SH}/ec-retail-${W}.png`, fullPage: false });
+    for (const k of ['st', 'sl', 'cr', 'au', 'rp']) { await page.click(`[data-act="ecTab"][data-id="${oid}"][data-k="${k}"]`); await page.waitForTimeout(100); t = await card('온샵'); ok(!bad(t), `${W}: 소매 탭 ${k}`); }
     for (let i = 0; i < 3; i++) { await page.evaluate(() => { for (let d = 0; d < 21; d++) { const G = MM.UI.S.G; if (G.P.pend) MM.decide(G, G.P.pend.def); MM.advance(G); } MM.UI.render(); }); }
-    await go(); await page.waitForTimeout(250); for (const nm of ['노마드랩', '노트상점', '화상과외']) { t = await card(nm); ok(t && !bad(t), `${W}: 석 달 뒤 ${nm} 표시`); }
+    await go(); await page.waitForTimeout(250); for (const nm of ['노마드랩', '노트상점', '화상과외', '중고상', '온샵']) { t = await card(nm); ok(t && !bad(t), `${W}: 석 달 뒤 ${nm} 표시`); }
     const ov = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2); ok(!ov, `${W}: 가로 넘침 없음`); ok(errors.length === 0, `${W}: 콘솔 오류 0 ${errors.slice(0, 3).join(' | ')}`); await ctx.close(); }
   await browser.close(); server.close(); console.log(failed ? `FAIL ${failed}` : 'ALL OK'); process.exit(failed ? 1 : 0); })().catch(e => { console.error(e); process.exit(1); });
