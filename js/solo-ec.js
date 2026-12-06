@@ -27,7 +27,7 @@
     if (b.hist.length && b.hist[b.hist.length - 1].rev > 0) { ec.auto.re = 1; ec.log.push({ d: G.M.day, t: '', m: '예전 장부를 이어받았습니다 — 재고 기록이 없어 빈 진열대로 시작합니다. 매입 탭에서 물건을 채우거나 자동 재주문을 켜 두세요 (켜 둠)' }); }
     MM.sbSetOwn(b, 1 + ec.staff); return ec; }
   MM.ecEnsure = ensure;
-  function refresh(G, b, R) { const ec = b.ec, c = cpiOf(G); if (ec.kind === 'used') { ec.finds = [0, 1, 2].map(() => mkFind(G, b, R)); return; } const cats = Object.keys(MM.SUP_CAT); ec.sup = [0, 1, 2, 3].map(() => Object.assign(MM.supMake(R, R.pick(cats), c), { id: ++ec.seq })); if (ec.pl && ec.pl.st === 'done') ec.sup.unshift(Object.assign({}, ec.pl.sup, { id: ++ec.seq })); }
+  function refresh(G, b, R) { const ec = b.ec, c = cpiOf(G); if (ec.kind === 'used') { ec.finds = [0, 1, 2].map(() => mkFind(G, b, R)); return; } const cats = Object.keys(MM.SUP_CAT); ec.sup = [0, 1, 2, 3].map(() => Object.assign(MM.supMake(R, R.pick(cats), c, G), { id: ++ec.seq })); if (ec.pl && ec.pl.st === 'done') ec.sup.unshift(Object.assign({}, ec.pl.sup, { id: ++ec.seq })); }
   function mkFind(G, b, R) { const ec = b.ec, T = R.pick(USED_CAT), rare = R.chance(0.06), cond = +clamp(0.25 + R.u() * 0.7, 0.1, 0.98).toFixed(2), mv = rnd(T.mv * cpiOf(G) * (0.5 + cond) * (rare ? 2.5 + R.u() * 3 : 0.8 + R.u() * 0.4) / 1e3) * 1e3; return { id: ++ec.seq, nm: (rare ? '희귀 ' : '') + T.ko, cond, rare: rare ? 1 : 0, mv, ask: rnd(mv * (0.45 + R.u() * 0.35) / 1e3) * 1e3 }; }
 
   /* 재고 원가 (실제 자산) */
@@ -77,7 +77,7 @@
     ec.rcv = rnd(rp.sales - rp.ret); ec.cost = rnd(rp.fee + rp.ship); ec.cogsBill = rnd(rp.cogs); ec.woBill += rnd(rp.wo); rp.cogs = rnd(rp.cogs);
     /* 5. 장기 미판매 · 자동 할인 · 자동 재주문 */
     for (const it of ec.items) { if (it.q > 0 && it.age >= 6 && (it.last || 0) === 0) { if (!it.oldW) { it.oldW = 1; ev('bad', `${it.nm} ${it.q}개가 ${it.age}개월째 안 팔립니다 — 재고 ${man(it.q * it.cost)}원이 묶여 있습니다. 할인하거나 처분하세요`); } if (ec.auto.md && !it.md) { it.md = 1; it.px = rnd(it.px * 0.75 / 100) * 100; ev('', `${it.nm} 자동 할인 25% — ${man(it.px)}원`); } } }
-    if (ec.kind !== 'used' && ec.auto.re) for (const it of ec.items) { if (!it.sup || it.off) continue; const need = Math.max(it.last || 0, 5) * (ec.auto.wk + 0.5) - it.q - ec.inb.filter(o => o.sku === it.sku).reduce((a, o) => a + o.q, 0); if (need <= 0) continue; const q = Math.max(it.sup.moq, rnd(need)), r = buy(G, b, it.sup, q, it, true); if (!r.ok) { ev('bad', `자동 재주문 실패 — ${it.nm}: ${r.msg}`); break; } }
+    if (ec.kind !== 'used' && ec.auto.re) for (const it of ec.items) { if (!it.sup || it.off) continue; const need = Math.max(it.last || 0, 5) * (ec.auto.wk + 0.5) - it.q - ec.inb.filter(o => o.sku === it.sku).reduce((a, o) => a + o.q, 0); if (need <= 0) continue; if (R.chance(0.03)) { ev('bad', `공급 부족 — ${it.sup.nm}에 ${it.nm} 재고가 없어 이번 달 재주문을 못 했습니다`); continue; } const q = Math.max(it.sup.moq, rnd(need)), r = buy(G, b, it.sup, q, it, true); if (!r.ok) { ev('bad', `자동 재주문 실패 — ${it.nm}: ${r.msg}`); break; } }
     /* 6. 사건 */
     if (ec.kind === 'used') { if (R.chance(0.08)) { const f = mkFind(G, b, R); f.rare = 1; f.mv = rnd(f.mv * 2.5 / 1e3) * 1e3; f.nm = '희귀 ' + f.nm.replace('희귀 ', ''); ec.finds.unshift(f); ev('ok', `제보: ${f.nm} 매물 — 시세 ${man(f.mv)}원짜리를 ${man(f.ask)}원에 판다고 합니다`, 1); } if (R.chance(0.03 * ec.items.length)) { const it = R.pick(ec.items); if (it) { ev('bad', `${it.nm} 거래 사기 시도 — 입금 확인 전에 물건을 보내지 않아 피했습니다. 그달 문의가 줄었습니다`); } } }
     else { if (R.chance(0.025) && ec.items.length) { const it = R.pick(ec.items.filter(i => i.q > 0)); if (it) { it.rv = Math.min(5, (it.rv || 4) + 0.3); ev('ok', `${it.nm} 리뷰가 커뮤니티에 퍼졌습니다 — 한동안 잘 팔립니다`); it.age = Math.max(0, it.age - 3); } } if (R.chance(0.02)) { ev('bad', '경쟁 판매자가 같은 상품을 원가에 풀었습니다 — 이번 달 순위가 밀립니다'); ec.rep = Math.max(0.02, ec.rep - 0.04); } }
@@ -88,10 +88,10 @@
 
   /* 매입: 현금 → 재고 자산 (순자산 그대로). 지분이 있으면 내 몫만큼 낸다 */
   function buy(G, b, s, q, it, auto) { const ec = b.ec, c = cpiOf(G); q = Math.floor(q); if (!(q >= s.moq)) return no(`최소 주문 수량은 ${s.moq}개입니다.`);
-    const rel = it ? Math.min(0.12, (it.sold || 0) / 5000) : 0, unit = rnd(s.cost * (1 - rel)), cost = unit * q, pay = rnd(cost * (b.corp ? b.corp.own : 1));
+    const rel = it ? Math.min(0.12, (it.sold || 0) / 5000) : 0, drift = it && s.k0 ? MM.supCostK(G, s.cat) / s.k0 : 1, unit = rnd(s.cost * (1 - rel) * drift),   /* 재주문 단가는 그사이 원자재 가격 변동을 따른다 */ cost = unit * q, pay = rnd(cost * (b.corp ? b.corp.own : 1));
     const capV = [Infinity, 500e4, 2000e4, 1e8][ec.auto.cap] * c; if (invVal(ec) + cost > capV) return no(`재고 한도 ${man(capV)}원을 넘습니다 (자동경영 탭).`);
     if (MM.availCash(G.P, G.M) < pay) return no(`현금이 모자랍니다 (${man(pay)}원 필요).`);
-    MM.flow(G.P, G.M, -pay); const sku = it ? it.sku : `${s.cat}:${s.item}:${s.nm}`; const ord = { sku, nm: s.item, cat: s.cat, q, cost: unit, qual: s.qual, sup: { nm: s.nm, cost: s.cost, moq: s.moq, lead: s.lead, qual: s.qual, cat: s.cat, item: s.item }, px: it ? it.px : MM.supRef(s.cat, c), sold: it ? it.sold : 0, rv: it ? it.rv : 0, rn: it ? it.rn : 0, age: 0 };
+    MM.flow(G.P, G.M, -pay); const sku = it ? it.sku : `${s.cat}:${s.item}:${s.nm}`; const ord = { sku, pid: s.pid || MM.supId(s.cat, s.item), nm: s.item, cat: s.cat, q, cost: unit, qual: s.qual, sup: { nm: s.nm, cost: s.cost, moq: s.moq, lead: s.lead, qual: s.qual, cat: s.cat, item: s.item, k0: s.k0 || 1, pid: s.pid }, px: it ? it.px : MM.supRef(s.cat, c), sold: it ? it.sold : 0, rv: it ? it.rv : 0, rn: it ? it.rn : 0, age: 0 };
     if (s.lead > 0) ec.inb.push(ord); else { const ex = ec.items.find(i => i.sku === sku); if (ex) { ex.cost = rnd((ex.cost * ex.q + unit * q) / (ex.q + q)); ex.q += q; ex.age = 0; ex.oldW = 0; } else { ec.items.push(ord); if (ec.rp) ec.rp.newList = (ec.rp.newList || 0) + 1; } }
     return ok(`${s.item} ${q}개 매입 — ${man(cost)}원 (개당 ${man(unit)}원)${s.lead ? ' · 다음 결산에 입고' : ''}${auto ? ' · 자동 재주문' : ''}`); }
 
