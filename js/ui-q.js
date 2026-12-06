@@ -46,7 +46,12 @@
   const IC_T = { 'fo.priv.propose': '비상장 투자 결재', 'fo.re.propose': '부동산 결재', 'fo.trade.ask': '증권 매매 결재', 'fo.raise.ask': '연봉 인상 요청', 'fo.offer': '책임자 이직 제안', 'fo.strat.suggest': '전략 변경 제안' };
   const IC_A = { approve: '승인', reject: '거절', accept: '받아들이기', decline: '거절', match: '조건 맞춰 붙잡기', letgo: '보내 주기' };
   const icBig = v => { const a = Math.abs(v); return a >= 1e12 ? (v / 1e12).toFixed(1) + '조' : a >= 1e8 ? Math.round(v / 1e8).toLocaleString('ko-KR') + '억' : Math.round(v / 1e4).toLocaleString('ko-KR') + '만'; };
-  const icDesc = e => { const d = e.data || {}; return [d.name, d.sym, d.side === 'buy' ? '매수' : d.side === 'sell' ? '매도' : null, d.amt != null ? icBig(d.amt) + '원' : null, d.pay != null ? '연봉 ' + icBig(d.pay) + '원' : null, d.pct != null ? '+' + Math.round(d.pct * (d.pct < 1 ? 100 : 1)) + '%' : null, d.score != null ? '점수 ' + d.score : null, d.from && d.to ? `${d.from} → ${d.to}` : null, d.why].filter(Boolean).join(' · '); };
+  /* 일정 요청(APPOINTMENTS ap.req · ap.counter) — 종류 · 날짜 · 시간대 · 사유는 일정 엔진의 글(MM.AP_TXT)과 일정 항목에서 읽는다(사유 키를 그대로 보이지 않는다) */
+  const apItem = e => { try { const A = S.P.appt; return A && A.items.find(i => i.id === e.data.appt) || null; } catch (er) { return null; } };
+  const apTitle = e => { const T = MM.AP_TXT, ty = T && T.types && T.types[e.data.type], org = e.who && e.who.role === 'org'; return e.kind === 'ap.counter' ? `${ty ? ty.ko : '약속'} 날짜 변경 요청` : `${ty ? ty.ko : '면담'} ${org ? '초청' : '요청'}`; };
+  const apDesc = e => { const T = MM.AP_TXT, d = e.data, it = apItem(e), slot = T && T.slots && it && T.slots[it.slot]; const day = e.kind === 'ap.counter' && d.day2 != null ? d.day2 : d.day;
+    return [day != null ? MM.dateOf(day) + (slot ? ' ' + slot : '') : null, it && it.why ? it.why : null].filter(Boolean).join(' · '); };
+  const icDesc = e => { if (/^ap\./.test(e.kind)) return apDesc(e); const d = e.data || {}; return [d.name, d.sym, d.side === 'buy' ? '매수' : d.side === 'sell' ? '매도' : null, d.amt != null ? icBig(d.amt) + '원' : null, d.pay != null ? '연봉 ' + icBig(d.pay) + '원' : null, d.pct != null ? '+' + Math.round(d.pct * (d.pct < 1 ? 100 : 1)) + '%' : null, d.score != null ? '점수 ' + d.score : null, d.from && d.to ? `${d.from} → ${d.to}` : null, d.why].filter(Boolean).join(' · '); };
   /* 대화(운용 책임자 연락)가 열려 있는 결재는 대화 안에서 답한다 — 카드는 대화가 없는 결재만(원고 없음 · 연락 꺼짐 · 지나간 대화) */
   const icPending = () => { const inConv = new Set(MM.cxOpenList(S.G).map(c => c.vars && c.vars.ev).filter(v => v != null).map(Number)); return ((S.P.icev && S.P.icev.list) || []).filter(e => e.data && Array.isArray(e.data.act) && !e.done && S.M.day - e.d <= 42 && !inConv.has(e.id)); };
   UI.mgIcPending = icPending;
@@ -106,7 +111,7 @@ body.has-mg #toasts{right:80px}
     const rows = cv.map(c => `<button class="mg-row${c.seen ? '' : ' new'}" data-act="mgConv" data-iid="${c.iid}"><span class="mg-row-h"><b>${esc(c.name)}</b><small>${esc((MM.cxDefs().by[c.id] || {}).title || '')}</small>${c.seen ? '' : '<span class="chip gold">새 연락</span>'}${c.imp >= 2 ? '<span class="chip">중요</span>' : ''}</span><span class="mg-row-t">${esc(lastNpc(c).t)}</span></button>`).join('');
     const lines = nl.map(i => `<div class="mg-row" style="cursor:default"><span class="mg-row-h"><b>${esc(i.who ? i.who.name : '')}</b><small>${esc(roleOf(i.who))} · ${MM.dateOf(i.d)}</small></span>${UI.ciWhat(i)}<span class="mg-row-t" style="color:var(--t1);font-size:15px">${esc(i.text)}</span></div>`).join('');
     const ev = MM.ciPending(S.G).map(p => `<div class="mg-row new" style="cursor:default"><span class="mg-row-h"><span class="chip gold">사건</span><b>${esc(p.E.title)}</b></span>${UI.ciWhatEv(p)}<div class="mg-chat">${p.E.intro.map(l => `<div class="mg-nm">${esc(p.map[l.spk] ? p.map[l.spk].name : l.spk)}</div><div class="mg-b npc">${esc(l.text)}</div>`).join('')}</div><div style="display:flex;flex-direction:column;gap:5px">${p.E.choices.map(c => `<button class="btn" style="text-align:left;justify-content:flex-start;white-space:normal" data-act="mgAns" data-iid="${p.iid}" data-n="${c.n}">${esc(c.choice)}</button>`).join('')}</div></div>`).join('');
-    const ic = icPending().map(e => `<div class="mg-row new" style="cursor:default"><span class="mg-row-h"><span class="chip gold">결재</span><b>${esc(IC_T[e.kind] || e.kind)}</b><small>${esc(e.who ? e.who.name : '')} · ${MM.dateOf(e.d)}</small></span><span class="mg-row-t" style="color:var(--t1)">${esc(icDesc(e))}</span><div style="display:flex;gap:6px;flex-wrap:wrap">${e.data.act.map(a => `<button class="btn${a === 'approve' || a === 'accept' || a === 'match' ? ' gold-on' : ''}" data-act="mgIc" data-id="${e.id}" data-v="${a}">${esc(IC_A[a] || a)}</button>`).join('')}</div><small class="t3" style="font-size:11.5px">FAMILY OFFICE 화면의 결재와 같은 처리입니다. 기한이 지났거나 조건이 바뀌면 거절됩니다.</small></div>`).join('');
+    const ic = icPending().map(e => `<div class="mg-row new" style="cursor:default"><span class="mg-row-h"><span class="chip gold">${/^ap\./.test(e.kind) ? '일정' : '결재'}</span><b>${esc(/^ap\./.test(e.kind) ? apTitle(e) : IC_T[e.kind] || '결재')}</b><small>${esc(e.who ? e.who.name : '')} · ${MM.dateOf(e.d)}</small></span><span class="mg-row-t" style="color:var(--t1)">${esc(icDesc(e))}</span><div style="display:flex;gap:6px;flex-wrap:wrap">${e.data.act.map(a => `<button class="btn${a === 'approve' || a === 'accept' || a === 'match' ? ' gold-on' : ''}" data-act="mgIc" data-id="${e.id}" data-v="${a}">${esc(IC_A[a] || a)}</button>`).join('')}</div><small class="t3" style="font-size:11.5px">${/^ap\./.test(e.kind) ? 'PRIVATE OFFICE › APPOINTMENTS 화면의 응답과 같은 처리입니다. 기한이 지났으면 처리되지 않습니다.' : 'FAMILY OFFICE 화면의 결재와 같은 처리입니다. 기한이 지났거나 조건이 바뀌면 거절됩니다.'}</small></div>`).join('');
     return ic + ev + (rows ? `<div class="t3" style="font-size:12px">답장을 기다리는 대화</div>${rows}` : ev || ic ? '' : '<div class="t3" style="font-size:13px;padding:4px">지금 답장을 기다리는 대화가 없습니다.</div>')
       + (lines ? `<div class="t3" style="font-size:12px;margin-top:6px">새로 온 한마디</div>${lines}<button class="btn sm" data-act="mgLinesRead">한마디 모두 읽음</button>` : '');
   }
@@ -141,18 +146,23 @@ body.has-mg #toasts{right:80px}
       <div style="padding:8px 12px;border-bottom:1px solid var(--line)"><div class="t3" style="font-size:11.5px;margin-bottom:4px">연락 빈도 — 일상 연락은 시간을 멈추지 않습니다</div>${lvs}</div>
       <div class="mg-tabs">${tabs.map(([k, l]) => `<button class="${v.tab === k ? 'on' : ''}" data-act="mgTab" data-v="${k}">${l}</button>`).join('')}</div><div class="mg-body">${body}</div>`;
   }
-  let peekIid = null, peekLine = null, peekT = null;
+  let peekIid = null, peekLine = null, peekT = null, lastHtml = null, lastKey = null;
   function draw() {
     let root = document.getElementById('mg-root'); if (!root) { root = document.createElement('div'); root.id = 'mg-root'; document.body.appendChild(root); }
-    if (!live()) { root.innerHTML = ''; document.body.classList.remove('has-mg'); return; }
+    if (!live()) { root.innerHTML = ''; lastHtml = null; document.body.classList.remove('has-mg'); return; }
     document.body.classList.add('has-mg'); if (X().lineRd == null) X().lineRd = D().seq;   // 처음 켤 때: 예전 한마디를 한꺼번에 「새 것」으로 세지 않는다
     const v = V(), n = badge(), sc = document.getElementById('mg-scroll'), keep = sc ? sc.scrollTop : null;
     let peek = '';
     if (!v.open && peekIid) { const c = X().cv.find(z => z.iid === peekIid); if (c) { const l = c.log.find(z => !z.me && !z.sys) || { t: '' };
       peek = `<div class="mg-peek" role="status"><div class="mg-peek-h"><b>${esc(c.name)}</b><small>${esc(roleOf(c))}</small></div><div class="mg-peek-t">${esc(l.t)}</div><div class="mg-peek-a"><button class="btn gold-on" data-act="mgConv" data-iid="${c.iid}">답장</button><button class="btn" data-act="mgPeekX">닫기</button></div></div>`; } }
     else if (!v.open && peekLine) { const i = D().inbox.find(z => z.n === peekLine); if (i) peek = `<div class="mg-peek" role="status"><div class="mg-peek-h"><b>${esc(i.who ? i.who.name : '')}</b><small>${esc(roleOf(i.who))}</small></div>${UI.ciWhat(i)}<div class="mg-peek-t">${esc(i.text)}</div><div class="mg-peek-a"><button class="btn" data-act="mgOpen">메시지 열기</button><button class="btn" data-act="mgPeekX">닫기</button></div></div>`; }
-    root.innerHTML = `${v.open ? `<div class="mg-pn" role="dialog" aria-label="메시지">${panelHtml()}</div>` : ''}${peek}<button class="mg-fab" data-act="${v.open ? 'mgClose' : 'mgOpen'}" aria-label="메시지${n ? ' ' + n + '건' : ''}">${ICON}${n ? `<span class="mg-n">${n > 99 ? '99+' : n}</span>` : ''}</button>`;
+    const html = `${v.open ? `<div class="mg-pn" role="dialog" aria-label="메시지">${panelHtml()}</div>` : ''}${peek}<button class="mg-fab" data-act="${v.open ? 'mgClose' : 'mgOpen'}" aria-label="메시지${n ? ' ' + n + '건' : ''}">${ICON}${n ? `<span class="mg-n">${n > 99 ? '99+' : n}</span>` : ''}</button>`;
+    /* 바뀐 게 없으면 DOM을 그대로 둔다 — 시간이 흐르는 동안(하루마다 그리기) 단추가 계속 새로 만들어져 누르기가 씹히고 스크롤이 튀던 문제 */
+    if (html === lastHtml && root.firstChild) return;
+    const key = `${v.open}|${v.tab}|${v.iid || ''}|${v.hist || ''}|${v.who || ''}`, lb = root.querySelector('.mg-body:not(#mg-scroll)'), lbTop = lb && key === lastKey ? lb.scrollTop : null;
+    root.innerHTML = html; lastHtml = html; lastKey = key;
     const sc2 = document.getElementById('mg-scroll'); if (sc2) sc2.scrollTop = keep != null && V().keep ? keep : sc2.scrollHeight;
+    const lb2 = root.querySelector('.mg-body:not(#mg-scroll)'); if (lb2 && lbTop != null) lb2.scrollTop = lbTop;
   }
   UI.mgDraw = draw;
   const peekOff = () => { peekIid = null; peekLine = null; clearTimeout(peekT); };
