@@ -16,7 +16,7 @@
 
   const F = (UI.F = {
     won: v => Math.round(v).toLocaleString(KO),
-    big: v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e12 ? s + (a / 1e12).toFixed(a >= 1e13 ? 1 : 2) + '조' : a >= 1e8 ? s + Math.round(a / 1e8).toLocaleString(KO) + '억' : a >= 1e4 ? s + Math.round(a / 1e4).toLocaleString(KO) + '만' : s + Math.round(a).toLocaleString(KO); },
+    big: v => MM.money(v, { unit: false }),   // 8.6.39 K-04: 1.5억을 「2억」, 3천 원을 「0만」으로 반올림하지 않는다
     eok: v => (v == null ? '–' : Math.round(v / 1e8).toLocaleString(KO)),
     pct: (v, d = 2) => (v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + (v * 100).toFixed(d) + '%'),
     p0: (v, d = 1) => (v == null || !isFinite(v) ? '–' : (v * 100).toFixed(d) + '%'),
@@ -26,7 +26,9 @@
     qty: v => v.toLocaleString(KO, { maximumFractionDigits: 4 }),
     cls: v => (v > 0 ? 'up' : v < 0 ? 'dn' : 'flat'),
     sgn: v => (v > 0 ? '+' : '') + Math.round(v).toLocaleString(KO),
-    ax: v => { const a = Math.abs(v); return a >= 1e12 ? (v / 1e12).toFixed(1) + '조' : a >= 1e10 ? Math.round(v / 1e8).toLocaleString(KO) + '억' : a >= 1e8 ? (v / 1e8).toFixed(2) + '억' : Math.round(v / 1e4).toLocaleString(KO) + '만'; },
+    ax: v => MM.money(v, { unit: false }),   // 8.6.39 K-04: 그래프 축 — 크기에 맞는 단위(3만 원 손실이 「0만」 · 「-0.0억」으로 보이지 않게)
+    axE: v => MM.money(v * 1e8, { unit: false }),   // 값을 억 단위로 넘기는 옛 그래프용
+    money: (v, o) => MM.money(v, o), pnl: (v, o) => MM.pnl(v, o),
     num: s => { const v = parseFloat(String(s).replace(/,/g, '')); return isFinite(v) ? v : NaN; }
   });
   const ic = (UI.ic = (n, st) => `<svg class="ic" viewBox="0 0 24 24"${st ? ` style="${st}"` : ''} aria-hidden="true">${MM.ICONS[n] || ''}</svg>`);
@@ -246,7 +248,7 @@
     if (fills.length) UI.fillFx('체결', fills.length > 1 ? `대기 주문 ${fills.length}건` : fills[0].m, fills[0].side);
     const fx = evs.filter(e => e.fx).pop(); if (fx && !fills.length) UI.fillFx(fx.k === 'duel' ? '승리' : '추월', fx.m, 'gold');
     if (divs.length) UI.toast(divs.length > 1 ? `배당·이자 ${divs.length}건, 합계 ${F.won(divs.reduce((s, e) => s + e.net, 0))}원 입금` : divs[0].m, 'ok');
-    rest.slice(-4).forEach(e => UI.toast(e.m, e.t === 'gold' ? 'gold' : e.t)); if (rest.length > 4) UI.toast(`그 외 알림 ${rest.length - 4}건 — HOME에서 확인`, '');
+    if (UI.deliver) UI.deliver(evs); else { rest.slice(-4).forEach(e => UI.toast(e.m, e.t === 'gold' ? 'gold' : e.t)); if (rest.length > 4) UI.toast(`그 외 알림 ${rest.length - 4}건 — HOME에서 확인`, ''); }   // 8.6.39: 알림 등급 · 묶음 · 알림함은 js/ui-notify.js
     if (stopped) { UI.setAuto(false, true); if (n > 1 && !S.long) UI.toast(`${done}거래일 진행 후 주요 사건으로 일시정지`, ''); } else if (rep && repM && cfg.report && S.auto) UI.setAuto(false, true);
     if (!M.assets[S.sym].active) S.sym = M.stocks.find(s => M.assets[s].active);
     UI.save(); UI.render(); if (P.peak > peak0 * 1.0005) { const e = $('#nwv'); if (e) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
