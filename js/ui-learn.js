@@ -1,6 +1,7 @@
 /* MARKET MASTERS — 화면: 배움터(LEARN). 체험형 「첫 투자」 튜토리얼 카드 · 시작 화면 세 갈래 · 도움말(?) · 초보자 판단 도우미.
    상태와 판정은 js/learn.js, 문장은 js/learn-text.js. 기존 화면 코드는 고치지 않고 감싼다(js/onboard.js 뒤에 불러온다).
    - 카드는 모달이 아니다: 화면을 막지 않고, 대기 시간 · 애니메이션 강제가 없고, 언제든 접기 · 건너뛰기 · 끝내기.
+   - 8.6.39 CONNECTED INVESTMENT(js/ui-link.js)의 고정 id(#lk-buy · #lk-sell · #lk-rsbar)가 있으면 리서치에서 그 단추를 강조한다 — 없으면 자체 이동 단추.
    - 「처음이에요」는 기존 「첫 투자」 시나리오와 메뉴 단계 개방(js/onboard.js)을 그대로 쓰고, 옛 5단계 가이드 카드 자리를 대신한다. */
 (function () {
   const MM = window.MM, UI = MM.UI, S = UI.S, F = UI.F, ic = UI.ic, esc = UI.esc;
@@ -48,11 +49,11 @@
       case 'price': { if (v !== 'market') return navSel('market'); const b = $('[data-k="mk.range"]'); return b ? b.closest('.seg') : null; }
       case 'research': return v !== 'market' && v !== 'research' ? navSel('market') : '.qhead [data-act="research"]';
       case 'fund': return v !== 'research' ? navSel('research') : '#ln-brief';
-      case 'qty': return v !== 'market' ? navSel('market') : t.side !== 'buy' ? '[data-k="mk.side"][data-v="buy"]' : '#tk-qty';
-      case 'buy': return v !== 'market' ? navSel('market') : t.side !== 'buy' ? '[data-k="mk.side"][data-v="buy"]' : !(F.num(t.qty) > 0) ? '#tk-qty' : '#tk-go';
+      case 'qty': return v === 'research' && $('#lk-buy') ? '#lk-buy' : v !== 'market' ? navSel('market') : t.side !== 'buy' ? '[data-k="mk.side"][data-v="buy"]' : '#tk-qty';
+      case 'buy': return v === 'research' && $('#lk-buy') ? '#lk-buy' : v !== 'market' ? navSel('market') : t.side !== 'buy' ? '[data-k="mk.side"][data-v="buy"]' : !(F.num(t.qty) > 0) ? '#tk-qty' : '#tk-go';
       case 'hold': return navSel('portfolio');
       case 'time': return '#top [data-act="adv"][data-n="5"]';
-      case 'sell': return v !== 'market' ? navSel('market') : t.side !== 'sell' ? '[data-k="mk.side"][data-v="sell"]' : !(F.num(t.qty) > 0) ? '#tk-qty' : '#tk-go';
+      case 'sell': return v === 'research' && $('#lk-sell:not([disabled])') ? '#lk-sell' : v !== 'market' ? navSel('market') : t.side !== 'sell' ? '[data-k="mk.side"][data-v="sell"]' : !(F.num(t.qty) > 0) ? '#tk-qty' : '#tk-go';
       case 'spread': return v === 'portfolio' ? null : navSel('portfolio');
       default: return null;
     }
@@ -91,7 +92,7 @@
     if (k === 'buy' && S.P.orders.some(o => o.st === 'open' && o.side === 'buy')) extra += `<small class="warn">${esc(u.openOrder)}</small>`;
     const goBtn = (() => {   /* 이동만 도와준다 — 주문 · 선택은 플레이어가 한다 */
       if ((k === 'find' || k === 'price' || k === 'qty' || k === 'buy' || k === 'sell' || k === 'research') && S.view !== 'market' && S.view !== 'research') return `<button class="btn sm" data-act="nav" data-v="market">${esc(u.toMarket)}</button>`;
-      if ((k === 'qty' || k === 'buy' || k === 'sell') && S.view === 'research') return `<button class="btn sm" data-act="pick" data-sym="${esc(k === 'sell' ? heldSym() || S.sym : S.sym)}">${esc(u.toOrder)}</button>`;
+      if ((k === 'qty' || k === 'buy' || k === 'sell') && S.view === 'research' && !$('#lk-rsbar')) return `<button class="btn sm" data-act="pick" data-sym="${esc(k === 'sell' ? heldSym() || S.sym : S.sym)}">${esc(u.toOrder)}</button>`;
       if (k === 'research' && S.view === 'research') return '';
       if (k === 'fund' && S.view !== 'research') return `<button class="btn sm" data-act="research" data-sym="${esc(S.sym)}">${esc(u.toResearch)}</button>`;
       if ((k === 'hold' || k === 'spread') && S.view !== 'portfolio') return `<button class="btn sm" data-act="nav" data-v="portfolio">${esc(u.toPortfolio)}</button>`;
