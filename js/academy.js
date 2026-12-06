@@ -98,7 +98,7 @@
   function auto(G, A, v, out) { const log = m => { A.auto.log.push({ d: G.M.day, m }); if (A.auto.log.length > 12) A.auto.log.shift(); };
     if ((A.tight || v.runway < 3) && A.schol > 0) { A.schol--; log(`재정이 빠듯해 장학 제도를 「${MM.AC_SCHOL[A.schol].ko}」로 낮춤`); }
     const c = MM.acProfCands(G).filter(x => !x.full && x.grant > x.pay)[0]; if (c) { const r = MM.acProfHire(G, c.t.id); if (r.ok) log(`${c.t.name} 교수 임용 (연구비 ${big(c.grant)}원 > 연봉 ${big(c.pay)}원)`); }
-    for (const p of A.pats) if (p.st === 'new' && A.fund >= 10e8) { const r = MM.acTransfer(G, p.id); log(`특허 기술 이전 시도 — ${r.msg.slice(0, 30)}`); break; }
+    for (const p of A.pats) if (p.st === 'new' && A.fund >= 10e8 && !(MM.ac4Hold && MM.ac4Hold(G, A, p))) { const r = MM.acTransfer(G, p.id);   /* 4차: 기업 제안을 기다리는 특허는 건드리지 않는다 */ log(`특허 기술 이전 시도 — ${r.msg.slice(0, 30)}`); break; }
     if (v.net2 > 12e8 && v.runway > 8) for (const dk of DK) if (A.profs.some(t => t.field === dk && idle(A, t))) { const r = MM.acProjStart(G, dk, 8e8); if (r.ok) { log(`${MM.AC_DEPTS[dk].ko} 연구 과제 시작 (연 8억)`); break; } } }
 
   const a0 = MM.acAudit; MM.acAudit = function (G) { const e = a0(G), A = G.P.ac; if (!A || !A.v2) return e; const ids = new Set(MM.talents(G.P).map(t => t.id)); for (const t of A.profs) { if (ids.has(t.id)) e.push(`교수 ${t.name}이(가) 인재 시장에도 있음 (인물 중복)`); if (!t.prof || !(t.prof.pay > 0)) e.push(`교수 ${t.name} 연봉 오류`); } for (const k of DK) if (A.profs.filter(t => t.field === k).length > A.dept[k] * 2) e.push(`${k} 교수 정원 초과`); for (const p of A.proj) if (p.st === 'run' && !A.profs.some(t => t.id === p.lead)) e.push(`책임 교수 없는 연구 과제 ${p.id}`); if (!(A.fund >= -1)) e.push('대학 기금 음수'); return e; };
