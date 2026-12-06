@@ -18,7 +18,7 @@ node tools/content/conv-rev.cjs check             # 작업 트리 원고 ↔ mai
 
 | 단계 | 하는 일 |
 |---|---|
-| 1 대조 | READY마다 main의 `docs/content/factory/<이름>.receipt.json`. 영수증의 `ready.blob` = 지금 READY blob이고 INTEGRATED/BLOCKED면 끝난 것. PENDING_CI면 같은 커밋으로 이어 봄. READY를 다시 쓰면(blob 변경) 다시 인수 |
+| 1 대조 | READY마다 main의 `docs/content/factory/<이름>.receipt.json`. 영수증의 `ready.blob` = 지금 READY blob이고 INTEGRATED+`deploy.state` DEPLOYED 또는 BLOCKED면 끝난 것. PENDING_CI면 같은 커밋으로 이어 봄(영수증 `pending_ci_checks`에 몇 회째인지 누적). INTEGRATED인데 배포 PENDING·FAILED, 또는 영수증 JSON 해석 불가면 다시 인수하지 않고 「확인 필요」(종료 코드 4). READY를 다시 쓰면(blob 변경) 다시 인수. 원격 목록·영수증 조회 실패는 「0건」·「영수증 없음」으로 바꾸지 않고 실패(종료 코드 1). `--list` 끝 줄 「요약:」이 READY 파일 수 · 인수 대상 · 완료 · BLOCKED · PENDING_CI · 확인 필요를 센다 |
 | 2 원고 확인 | READY가 가리키는 파일만: 원고 통째(`docs/content/conv-volNN.md · .json · -manifest.json`) 또는 개정 패치(`docs/content/factory/revisions/*.json`, `basePath` · `baseBlob` · `revisions[{id, graph}]`). 기록된 blob = 원고 브랜치의 실제 blob(다르면 BLOCKED). READY의 `status`가 있으면 `READY`여야 함 |
 | 3 content 브랜치 | 최신 main + 원고 파일만 커밋(패치는 `conv-rev.cjs apply`가 해당 json 블록만 교체, 패치 기준 원고와 지금 원고의 그 블록이 같을 때만) → `content/conv-volNN-<이름>-<READY blob 7자리>` 푸시 → **GitHub Actions `conv-content`**: 원고 영역만 바뀌었는지 · 개정 구조 대조 · conv-build · 단위 시험 전체 · 규모 예산 |
 | 4 로컬 검증 | 같은 커밋으로 같은 검사를 이쪽에서도 |
@@ -34,7 +34,7 @@ node tools/content/conv-rev.cjs check             # 작업 트리 원고 ↔ mai
 - GitHub Actions 요약: content 커밋 · md blob · 구조 대조 · conv-build 결과
 
 정기 실행
-- **Claude 정기 인수 작업**(예약 작업): `factory-intake.cjs --deploy` → Pages build.js id 재조회 → 아티팩트에 바뀐 js만 게시 → Airtable. 충돌 · 같은 이유로 거듭 BLOCKED면 멈추고 보고.
+- **Claude 정기 인수 작업**(예약 작업): `factory-intake.cjs --deploy` → Pages build.js id 재조회 → 아티팩트에 바뀐 js만 게시 → Airtable. 충돌 · 같은 이유로 거듭 BLOCKED면 멈추고 보고. BLOCKED는 그 READY blob에 한 번만 시험하고(같은 blob은 다시 안 돌림) 만든 실행이 바로 알린다. 다음 실행부터는 `--list`에 「GPT 수정 대기」로 남고, GPT가 READY를 다시 써야(blob 변경) 다시 시험한다.
 - **GitHub Actions `conv-factory`**(매시 40분, main): `--list` · `--dry`만(쓰기 없음).
 
 아래 1~2절(`content/conv-volNN`을 GPT가 직접 쓰는 방식 · `conv-intake.sh`)은 공장 이전 방식으로 남겨 둔다. 이제 `content/` 브랜치는 factory-intake가 만든다.

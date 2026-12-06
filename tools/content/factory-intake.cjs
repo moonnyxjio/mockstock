@@ -69,18 +69,32 @@ function waitCi(sha, secs) {
 if (!LIST && sh('git status --porcelain')) die('커밋하지 않은 변경이 있음');
 try { sh(`git fetch -q ${R} +refs/heads/main:${MR} +refs/heads/${SRC}:${SR}`); } catch (e) { die(`원격을 받지 못함 (${R} main · ${SRC}): ${e.stderr || e.message}`); }
 const srcCommit = sh(`git rev-parse ${SR}`), mainCommit = sh(`git rev-parse ${MR}`);
-const readyFiles = (tryv(`git ls-tree --name-only ${SR} ${FD}/`) || '').split('\n').filter(f => /\/vol\d+[A-Za-z0-9._-]*\.ready\.json$/.test(f));
+/* 조회 실패를 「READY 0건」·「영수증 없음」으로 바꾸지 않는다 — 실패면 멈춘다 */
+const lsTree = (ref, dir) => { try { return sh(`git ls-tree --name-only ${ref} ${dir}/`).split('\n').filter(Boolean); } catch (e) { die(`${ref}의 ${dir}/ 목록 조회 실패: ${(e.stderr || e.message).toString().trim()}`); } };
+const readyFiles = lsTree(SR, FD).filter(f => /\/vol\d+[A-Za-z0-9._-]*\.ready\.json$/.test(f));
+const mainReceipts = new Set(lsTree(MR, FD));
 const rows = readyFiles.map(f => {
   const stem = path.basename(f).replace(/\.ready\.json$/, ''), vol = +stem.match(/^vol(\d+)/)[1], blob = sh(`git rev-parse ${SR}:${f}`), rp = `${FD}/${stem}.receipt.json`;
-  let rc = null; const t = tryv(`git show ${MR}:${rp}`); if (t) try { rc = JSON.parse(t); } catch (e) { rc = { status: 'UNREADABLE' }; }
-  const same = rc && rc.ready && rc.ready.blob === blob, done = same && /^(INTEGRATED|BLOCKED)$/.test(rc.status);
-  return { stem, vol, f, blob, rp, rc: same ? rc : null, old: rc && !same ? rc.status : null, pending: !done && (!ONLY || ONLY === stem) };
+  let rc = null;
+  if (mainReceipts.has(rp)) { let t; try { t = sh(`git show ${MR}:${rp}`); } catch (e) { die(`main 영수증 ${rp} 읽기 실패: ${(e.stderr || e.message).toString().trim()}`); } try { rc = JSON.parse(t); } catch (e) { rc = { status: 'UNREADABLE' }; } }
+  const same = rc && rc.ready && rc.ready.blob === blob;
+  /* INTEGRATED는 배포까지 끝나야(DEPLOYED) 완료. 배포 PENDING · FAILED면 다시 인수하지 않고(원고는 이미 main) 확인 필요로 띄운다 */
+  const deployOk = same && rc.status === 'INTEGRATED' && rc.deploy && rc.deploy.state === 'DEPLOYED';
+  const attention = rc && rc.status === 'UNREADABLE' ? '영수증 JSON 해석 불가 — 같은 READY인지 알 수 없어 인수하지 않음' : same && rc.status === 'INTEGRATED' && !deployOk ? `INTEGRATED인데 배포 ${(rc.deploy && rc.deploy.state) || '기록 없음'}` : null;
+  const done = !!attention || same && (deployOk || rc.status === 'BLOCKED');
+  return { stem, vol, f, blob, rp, rc: same ? rc : null, old: rc && !same && !attention ? rc.status : null, attention, pending: !done && (!ONLY || ONLY === stem) };
 }).sort((a, b) => a.vol - b.vol || a.stem.localeCompare(b.stem));
 console.log(`원고 브랜치 ${SRC} @ ${srcCommit.slice(0, 7)} · main @ ${mainCommit.slice(0, 7)} · READY ${rows.length}건`);
-for (const r of rows) console.log(`  ${r.stem}  READY ${r.blob.slice(0, 7)}  영수증 ${r.rc ? r.rc.status : r.old ? `이전 READY의 ${r.old} — 새로 인수` : '없음'}${r.pending ? '  ← 인수 대상' : ''}`);
-const todo = rows.filter(r => r.pending);
-if (LIST) process.exit(0);
-if (!todo.length) { console.log('NO PENDING: 인수할 새 READY 없음'); process.exit(0); }
+const tag = r => r.attention ? `  ← 확인 필요: ${r.attention}` : r.pending ? `  ← 인수 대상${r.rc && r.rc.status === 'PENDING_CI' ? ` (PENDING_CI 확인 ${r.rc.pending_ci_checks || 1}회 뒤 이어서)` : ''}`
+  : r.rc && r.rc.status === 'BLOCKED' ? `  ← GPT 수정 대기(같은 READY는 다시 시험 안 함, 막힌 시각 ${r.rc.checked_at}): ${r.rc.reason}` : '';
+for (const r of rows) console.log(`  ${r.stem}  READY ${r.blob.slice(0, 7)}  영수증 ${r.attention && !r.rc ? '해석 불가' : r.rc ? r.rc.status + (r.rc.status === 'INTEGRATED' ? ` · 배포 ${(r.rc.deploy && r.rc.deploy.state) || '?'}` : '') : r.old ? `이전 READY의 ${r.old} — 새로 인수` : '없음'}${tag(r)}`);
+const todo = rows.filter(r => r.pending), attn = rows.filter(r => r.attention);
+const cnt = s => rows.filter(r => r.rc && r.rc.status === s && !r.attention).length;
+console.log(rows.length ? `요약: READY 파일 ${rows.length}건 · 인수 대상 ${todo.length} · 완료(INTEGRATED+DEPLOYED) ${cnt('INTEGRATED')} · BLOCKED(GPT 수정 대기) ${cnt('BLOCKED')} · PENDING_CI ${rows.filter(r => r.rc && r.rc.status === 'PENDING_CI').length} · 확인 필요 ${attn.length}`
+  : `요약: READY 파일 0건 (원고 브랜치 ${srcCommit.slice(0, 7)}, ${sh(`git log -1 --format=%cI ${SR}`)} 커밋)`);
+/* 종료 코드(--list 포함): 0 정상 · 4 확인 필요(배포 미완 INTEGRATED · 해석 불가 영수증) — 사람이 봐야 함 */
+if (LIST) process.exit(attn.length ? 4 : 0);
+if (!todo.length) { console.log('NO PENDING: 인수할 새 READY 없음'); process.exit(attn.length ? 4 : 0); }
 if (todo.filter(r => !r.rc).length >= 3) console.log(`주의: 영수증 없는 READY ${todo.length}건 — 인수 병목`);
 
 const startBranch = tryv('git rev-parse --abbrev-ref HEAD');
@@ -159,7 +173,9 @@ for (const r of todo) {
   rc.content_branch = { name: cbName, head_sha: head };
   console.log(`  ${r.stem}: ${cbName} @ ${head.slice(0, 7)} — Actions conv-content 기다림(최대 ${CI_WAIT}초)`);
   rc.ci = waitCi(head, CI_WAIT);
-  if (rc.ci.status !== 'completed') { rc.status = 'PENDING_CI'; rc.reason = `Actions 결과 아직 없음(${rc.ci.error || rc.ci.status || '?'}) — 다음 실행이 같은 커밋으로 이어서 확인`; console.log(`  ${r.stem} PENDING_CI`); continue; }
+  if (rc.ci.status !== 'completed') { /* 몇 번째 PENDING_CI인지 main 영수증에 남긴다 — 새 세션이 추측하지 않도록 */
+    rc.pending_ci_checks = (resumed && prev.pending_ci_checks ? prev.pending_ci_checks : resumed ? 1 : 0) + 1; rc.pending_ci_since = resumed && prev.pending_ci_since || prev && prev.status === 'PENDING_CI' && prev.checked_at || rc.checked_at;
+    rc.status = 'PENDING_CI'; rc.reason = `Actions 결과 아직 없음(${rc.ci.error || rc.ci.status || '?'}) — PENDING_CI ${rc.pending_ci_checks}회째, 다음 실행이 같은 커밋으로 이어서 확인`; console.log(`  ${r.stem} PENDING_CI ${rc.pending_ci_checks}회째`); continue; }
   if (!/^(success|skipped\(MM_NO_CI\))$/.test(rc.ci.conclusion)) { block(`Actions conv-content ${rc.ci.conclusion}: ${rc.ci.url}`); continue; }
 
   /* 5. 인수: 인수 브랜치에 원고 커밋 + 생성물 · 상태 기록 */
