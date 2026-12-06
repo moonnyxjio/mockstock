@@ -46,6 +46,7 @@
   const EXT = { person: { imperson: 0.3, trespass: 0.3 }, asset: { theft: 0.6 }, fac: { trespass: 0.5, accident: 0.4, theft: 0.2 }, cyber: { privacy: 0.6, secret: 0.5, imperson: 0.3 }, staff: { insider: 0.6, secret: 0.2 }, legal: { dispute: 0.4, scam: 0.4, repute: 0.3 } };
 
   /* 8.6.32 확장 자리(js/threat2.js가 쓴다): 실제 상태 읽기 · 노출도 · 징후 · 발생 · 종료 · 하루 · 달 · 조회에 끼어드는 함수 */
+  K.where = ' → 메뉴 TAX & SECURITY › 위험 · 보안';
   K.hooks = { facts: [], expo: [], sign: [], hit: [], close: [], day: [], month: [], view: [], block: [] }; const hk = (k, ...a) => { for (const f of K.hooks[k]) f(...a); };
   const st = G => (G && G.P && G.P.risk) || null, on = G => { const R = st(G); return !!(R && R.on); };
   MM.riskState = st; MM.riskOn = on;
@@ -176,7 +177,8 @@
     for (const k in TY) { const h = hz[k]; if (h.busy || !(h.p > 0)) continue; const p = k === 'theft' && R.heat > d ? Math.min(0.5, h.p * 1.5) : h.p; if (rng(G, 'roll', k, m).u() >= p) continue; const I = sign(G, k, h, f, m); if (!I) continue;
       out.push(k === 'scam' ? { t: 'warn', k: 'risk', pause: 1, m: `투자 제안: ${I.tg.name} — ${big(I.tg.ask)}원을 넣으면 ${I.tg.mult}배로 돌려준다고 합니다. 확인되지 않은 곳입니다${I.tg.known ? (I.tg.known === 'fraud' ? ' · 검증 결과: 사기' : ' · 검증 결과: 실체 있음') : ''} (${I.due - d}거래일 안에 답)` } : { t: 'warn', k: 'risk', pause: 1, m: `위험 징후 — ${TY[k].ko}: ${TY[k].sign}. 원인: ${I.why.map(w => w[0]).join(' · ') || '규모'}. ${I.due - d}거래일 안에 대비하면 막을 수 있습니다` }); } }
   const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), R = st(G); if (!R || !R.on) return res; const { M, P } = G, out = [], k = M.day - R.d0; daily(G, out); hk('day', G, R, out); if (k > 0 && k % K.MON === 0) { monthly(G, out); hk('month', G, R, out); }
-    if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; } return res; };
+    for (const e of out) if (e.pause || e.t === 'bad' || e.t === 'warn') { e.m += K.where; e.go = 'tax'; e.tab = 'risk'; }   /* 어디서 처리하는지 알림에 적는다 (창립자 피드백 2026-12-06) */
+    if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d: M.day, t: e.t, m: e.m, go: e.go, tab: e.tab }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; } return res; };
 
   /* ═════════ 켜기 · 끄기 ═════════ 기본 적용: 자유 플레이 새 게임(SANDBOX 제외). cfg.risk로 강제(true · false). 기존 저장은 MM.riskEnable로만 켠다 */
   function init(G, optIn) { const P = G.P; P.risk = { v: 1, on: 1, opt: optIn ? 1 : 0, d0: G.M.day, seq: 0, mon: 0, rep: 60, prot: { sec: 0, ins: 0, acc: 0, vault: 0, audit: 0, vet: 0, er: 0 }, ext: {}, chk: 0, leak: 0, heat: 0, inc: [], cool: {}, gone: [], flag: {}, led: [], tot: {} }; MM.prEvent(G, 'risk.on', null, { opt: optIn ? 1 : 0 }); return P.risk; }

@@ -64,5 +64,5 @@ P.icev = { seq: 42, list: [   // 최근 300건
 
 `js/appt.js`가 같은 기록에 `ap.req` · `ap.counter`(응답 `accept` · `decline`) · `ap.set` · `ap.refused` · `ap.declined` · `ap.due` · `ap.done` · `ap.missed` · `ap.expired` · `ap.cancel` · `ap.withdrawn`을 남긴다. `who.src = 'appt'`, `who.key`는 인물 키(`rv:` · `tl:` · `org:`). `MM.icAction`은 `ap.*` 사건이면 `MM.apAnswer`를, 그 밖에는 기존 처리기를 부른다. 메신저(`icScan`)는 아직 `ap.*`를 읽지 않는다 — [appointments-vip-1](appointments-vip-1.md) 「연결 지점」.
 
-**세금 · 위험 사건(8.6.31)** 은 같은 모양의 다른 기록 `P.prev`에 쌓인다 (`MM.prEvents(G, sinceId)`, 종류 `tax.*` · `risk.*`) — [TAX_RISK_API](TAX_RISK_API.md) 3절. 두 기록은 `d`(날짜)로 합쳐 읽으면 된다. `id`는 기록마다 따로 센다.
+**세금 · 위험 사건(8.6.31)** 은 같은 모양의 다른 기록 `P.prev`에 쌓인다 (`MM.prEvents(G, sinceId)`, 종류 `tax.*` · `risk.*`) — [TAX_RISK_API](TAX_RISK_API.md) 3절. 두 기록은 `d`(날짜)로 합쳐 읽으면 된다. `id`는 기록마다 따로 센다. 8.6.37 추가 종류: `tax.prepay` · `tax.xfer` · `tax.raise` · `risk.probe` · `risk.fx`. 당사자 키는 대사 엔진의 인물 키(`of:` · `rv:` · `tl:`). 같은 사건을 대사 엔진 발동(`tax_*` · `risk_*`, `js/pr-talk.js`)으로도 보낸다 — [TAX_RISK_API](TAX_RISK_API.md) 5.6.
 8.6.30: `ap.req`의 `act`에 `later`(며칠 뒤로 미루기) · `proxy`(직원을 대신 보내기, 행사 초청만)가, `ap.due`에 `later`(사람) · `proxy`(행사)가 더해졌다. 일정이 끝나면 답하지 않은 사건에 `done = { act: 'closed', by: 'engine' }`. [appointments-vip-3](appointments-vip-3.md).

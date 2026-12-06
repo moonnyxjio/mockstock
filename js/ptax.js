@@ -27,6 +27,7 @@
   const X = MM.PTAX;
   /* 8.6.32 확장 자리: scans = 관찰할 때 함께 도는 원가 추적(소수 지분 …), hooks = 달 · 정산 · 체납 시점에 부르는 함수. js/ptax2.js가 쓴다 */
   X.scans = []; X.hooks = { day: [], month: [], settle: [], late: [] }; X.wageRe = /(보수|성과급|급여|수당|자문료|강연료)$/;
+  X.where = ' → 메뉴 TAX & SECURITY › 세금';
   const st = G => (G && G.P && G.P.tax) || null, on = G => { const T = st(G); return !!(T && T.on); };
   MM.taxState = st; MM.taxOn = on;
   const newY = () => ({ wage: 0, biz: 0, rent: 0, other: 0, fin: 0, eq: 0, re: 0, fg: 0, fw: 0, fu: 0, don: 0, wh: 0, ex: 0 });
@@ -167,7 +168,8 @@
   const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), T = st(G); if (!T) return res; const { M, P } = G, out = [], k = M.day - T.d0, month = k > 0 && k % X.MON === 0;
     if (T.on) { observe(G); if (month) { T.mon++; T.cpi *= 1 + clamp(M.macro.pi, 0, 8) / 1200; } if (month) for (const f of X.hooks.month) f(G, T, out); if (k > 0 && k % X.YEAR === 0) { settle(G, out); for (const f of X.hooks.settle) f(G, T, out); } }
     bills(G, out, month); if (T.on) for (const f of X.hooks.day) f(G, T, out);
-    if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; } return res; };
+    for (const e of out) if (e.pause || e.t === 'bad' || e.t === 'warn') { e.m += X.where; e.go = 'tax'; e.tab = 'tax'; }   /* 어디서 처리하는지 알림에 적는다 (창립자 피드백 2026-12-06: 알림만 보고는 화면을 찾기 어려웠다) */
+    if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d: M.day, t: e.t, m: e.m, go: e.go, tab: e.tab }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; } return res; };
   /* 순자산에는 더하지도 빼지도 않는다(기존 화면 · 순위 · 시험을 바꾸지 않기 위해). 낼 세금은 w.taxDue로 따로 알린다 */
   const w0 = MM.wealth; MM.wealth = function (P, M) { const w = w0(P, M), T = P.tax; if (T) w.taxDue = unpaid(T) + (T.on && T.est ? Math.max(0, T.est.due) : 0); return w; };
 

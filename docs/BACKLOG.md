@@ -88,22 +88,27 @@
 | A7 실제 투자 · 사업 · 연구 연결 | 일부 (분기 승부 · 인재 조사 단계) | 인수 협상 → `js/deal.js` 협상력, 인재 면담 → 영입 제안 `neg`, 투자 제안 · 공동 사업 · 연구 지원 계약(엔진 없음). 면담만으로 돈 · 지분이 생기지 않는 원칙 유지 |
 | 미검증 | — | 사람 플레이테스트, 실제 휴대폰, 긴 자연 플레이에서 인재 요청 · 인수 협상 · 집 초청이 저절로 나오는지 |
 
-## 개인 세제 · 위험 사건 (지시 2026-12-05d, 8.6.31 뒤)
+## 개인 세제 · 위험 사건 (지시 2026-12-05d · 2026-12-06 II, 8.6.37 뒤)
 
-지시 원문: [specs/directive-2026-12-05d-tax-threat.md](specs/directive-2026-12-05d-tax-threat.md). 개발 순서 1~7 완료: 조사 · 세제 설계 · 세제 엔진 · 세무 자문 인터페이스 · 위험 사건 엔진 · 경호 인터페이스 · 통합 회귀. 설계: [personal-tax-design](personal-tax-design.md) · [threat-design](threat-design.md).
+지시 원문: [specs/directive-2026-12-05d-tax-threat.md](specs/directive-2026-12-05d-tax-threat.md) · [specs/directive-2026-12-06-tax-threat-2.md](specs/directive-2026-12-06-tax-threat-2.md).
+8.6.31 기반(세제 · 위험 엔진 · 화면) main · Pages · 아티팩트 배포 완료. 8.6.37 II: 과세 범위 · 취득원가 대장 · 납부 계획 · 상속·증여 계약 / 조건 확장 · 인물 연결 · 조사 · 후속 영향 · 비용 대비 효과 / 대사 발동 등록 / 처리할 일 단추. [personal-tax-2](personal-tax-2.md) · [threat-2](threat-2.md) · [TAX_RISK_API](TAX_RISK_API.md) 5절.
 
 | 남은 것 | 시작 위치 |
 |---|---|
-| **INNER CIRCLE 세무사** (사람 · 급여 · 보고 · 위임 실행) | INNER CIRCLE 세션. `js/office.js` `MM.OF_ROLES`에 역할, `MM.OF_CMDS`에 명령 — 값은 `MM.taxForecast` · `taxReport` · `taxFunding` · `taxCompare` · `taxCalendar` · `taxStrategies`, 실행은 `MM.taxPay` · `MM.taxAuto` |
-| **INNER CIRCLE 경호 인력 · 경호시설** | INNER CIRCLE 세션. 사람 · 시설을 만들고 `MM.riskGuard(G, src, { person, asset, fac, cyber, staff, legal })`로 보호 수준만 알린다. `MM.FAC_SOON`의 「경호시설」 선행 조건이 풀렸다 |
-| 메신저 · 대사 연결 | 대사 세션. `P.prev`(`MM.prEvents`)의 `tax.*` · `risk.*` — 문장은 원고가 고른다. 사건 대응 단추를 메신저에 둘지는 `MM.riskOptions` · `MM.riskRespond`로 |
-| 세제 밸런스 확정 (창립자) | 세율 · 공제 · 난이도 배수는 `MM.PTAX` 한 곳. 공격적 연쇄 창업 봇은 10년에 100억~170억(순자산 + 낸 세금의 11~18%)을 냈다 — 플레이로 판단 필요. 출시 범위에서 빼려면 `MM.PTAX.on = false` · `MM.RISK.on = false` ([RELEASE_SCOPE](RELEASE_SCOPE.md) 2-1) |
-| 위험 사건 밸런스 · 재미 (창립자) | 기본 빈도 `MM.RISK_TYPES[k].base`, 예방 비용 `MM.RISK_PROT`. 사람 플레이 체감 미검증 |
-| 상속 · 증여 | LEGACY 엔진이 생기면 `js/ptax.js`의 바구니 구조에 연결 (자리만 있음) |
-| 금융소득 종합과세 · 근로소득 확대 · 세무 조사 | 미착수. [personal-tax-design](personal-tax-design.md) 6장 |
-| 읽지 않는 소득 | 남의 회사 소수 지분(`inv[].by === 'me'`) 매각 대금, 구 개인 자산(`P.life`) 매각 |
-| 공통 인물 ID | `P.prev`의 `who.pid`가 비어 있다 — HUMAN FACTOR H1 뒤에 채운다 |
-| 사건 종류 · 연쇄 확대 | 1인 업종 전용 사건(사기 거래 · 악성 후기 — BAL-2 잔여), 기업 법률 책임 · 다차원 평판은 V8.8 |
+| **대사 원고**(GPT · 대사 세션) | 발동 10종이 등록돼 있고 실제 사건마다 보내고 있다(`js/pr-talk.js`, `MM.PR_TALK`). 원고가 없어 대화가 열리지 않는다. 자리표시자 · 화자는 TAX_RISK_API 5.6. 메신저에서 바로 대응하게 하려면 대사 엔진에 `act: "risk:<대응>"` → `MM.riskRespond` 검증 연결이 필요 |
+| **세무 고문 전용 직무 · 위임 실행**(INNER CIRCLE) | 지금은 자산관리 담당 · 법률고문을 고문으로 읽는다(`MM.taxAdvisor`). 전용 직무를 만들면 `js/ptax2.js`의 직무 목록에 넣고, 위임 규칙 안에서 `MM.taxPrepay` · `MM.taxRaise`를 부른다 |
+| 약속 달력에 세금 일정(APPOINTMENTS) | `MM.taxCalendar(G)`를 `MM.apCalendar`가 읽는다 |
+| **상속 · 증여세**(LEGACY · HUMAN FACTOR) | 계약 `MM.taxTransfer`만 있다(세금 0). 세율 · 공제 · 납세자 · 자산 이전은 가족 · 가문 엔진과 함께 |
+| HUMAN FACTOR 인물(친구 · 가족 · 옛 동료)을 사건 당사자로 | 공통 인물 ID가 코드에 들어오면 `MM.RISK.hooks.sign`에서 고른다. 지금 당사자는 비서실 직원 · 라이벌 · 인재뿐 |
+| 직원 개인 상태(재정 · 질투 · 충성)의 반영 | 지금은 만족도 · 직무 권한 · 직원 신뢰(`P.risk.trust`). 인물 체계가 생기면 `MM.RISK.hooks.facts` |
+| 기업 운영 차질 · 자산 회수 소송 같은 후속 영향 | `MM.RISK_AFTER` · `MM.RISK_FX`에 더한다. 회사 매출 · 고객에 손대는 영향은 기업 엔진 세션과 맞춰야 한다 |
+| 예방 비용을 지키는 대상별로 | 지금은 순자산의 제곱근 비례. 피해 계산식은 8.6.37에서 대상별로 바꿨다 |
+| 세제 밸런스 확정(창립자) | 세율 · 공제 · 난이도 배수는 `MM.PTAX` 한 곳. 장기 지표는 personal-tax-2 8절 |
+| 위험 사건 밸런스 · 재미(창립자) | 기본 빈도 `MM.RISK_TYPES[k].base`, 예방 비용 `MM.RISK_PROT`. 사람 플레이 체감 미검증 |
+| 금융소득 종합과세 · 세무 조사 · 해외 소득 | 미착수 |
+| 지주회사에서 떼어 낸 회사(`grpOut`)의 원가 나누기 | 미착수(그 회사에 들어간 돈으로 다시 시작) |
+| 투자 부동산의 자본적 지출(리모델링) 원가 | 그런 지출이 생기면 `MM.taxBasis`의 `parts`에 더한다 |
+| 사건 종류 확대 | 1인 업종 전용 사건(사기 거래 · 악성 후기 — BAL-2 잔여), 기업 법률 책임 · 다차원 평판은 V8.8 |
 | 낼 세금을 순자산 합계에서 빼기 | 하지 않음(`taxDue` 따로). 바꾸면 순위 · 다른 세션 시험에 영향 — 창립자 결정 |
 
 ## V8.6에서 남은 것 (2026-12-05, 8.6.0 뒤)

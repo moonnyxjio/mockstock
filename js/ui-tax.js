@@ -69,6 +69,23 @@
     return `<div class="grid">${head}${pn('징후 · 제안', warn, 'c6')}${pn('진행 중인 사건', open, 'c6')}${pn('사건별 가능성', hz, 'c12')}${pn('예방 수단', prot, 'c12')}${pn('비용 대비 효과', cbH, 'c8')}${pn('사건의 뒤 · 상태', fxH, 'c4')}${pn('기록', done_, 'c12')}
       ${pn('안내', `<div class="edu"><b>사건은 이유 없이 일어나지 않습니다</b> 노출도는 내 자산 · 집 · 회사 · 직원 · 평판 같은 실제 상태에서 계산합니다. 징후가 나타난 뒤 기한까지 예방 수단을 올리거나 선제 대응을 하면 막을 가능성이 커집니다. 순자산 5억 원 아래에서는 사건이 없습니다.</div>${v.canOff ? `<div class="btns" style="margin-top:10px"><button class="btn sm ghost" data-act="rkOpt" data-v="0">위험 · 사건 끄기</button></div>` : ''}`, 'c12')}</div>`; }
 
+  /* ═════════ 처리할 일 단추 ═════════ 어느 화면에서든 보인다(창립자 피드백 2026-12-06: 알림이 떴는데 어디서 처리하는지 찾기 어려웠다).
+     답해야 할 징후 · 제안, 대응을 고르지 않은 사건, 직접 챙겨야 하는 세금(기한 지남 · 현금 부족 · 자동 납부 꺼짐)이 있을 때만 뜬다. 누르면 그 탭으로 바로 간다. 저장 상태만 읽는다(계산 없음) */
+  UI.txTodo = function () { const P = S.P; if (!P) return null; const R = P.risk, T = P.tax, d = S.M.day; let sign = 0, open = 0, soon = 1e9;
+    if (R && R.on) for (const i of R.inc) { if (i.st === 'sign' && !(i.k === 'scam' && i.inv)) { sign++; soon = Math.min(soon, i.due - d); } else if (i.st === 'open' && !i.resp) { open++; soon = Math.min(soon, i.until - d); } }
+    let due = 0, late = 0, dIn = 1e9; if (T) for (const b of T.bills) { const o = b.amt + b.pen - b.paid; if (o > 0) { due += o; if (b.late) late = 1; dIn = Math.min(dIn, b.due - d); } }
+    const cash = due > 0 ? Math.max(0, MM.availCash(P, S.M)) : 0, tax = due > 0 && (late || !T.auto || cash < due);
+    return { sign, open, soon: soon === 1e9 ? null : soon, tax, due, late: !!late, short: due > 0 && cash < due, dueIn: dIn === 1e9 ? null : dIn, n: sign + open + (tax ? 1 : 0) }; };
+  UI.txOpen = function (tab) { V().tab = tab === 'risk' ? 'risk' : 'tax'; UI.nav('tax'); try { window.scrollTo(0, 0); const m = document.querySelector('#main, .main'); if (m) m.scrollTop = 0; } catch (e) {} };
+  const css = document.createElement('style'); css.textContent = `.tx-todo{position:fixed;right:78px;bottom:50px;z-index:73;display:flex;gap:6px;align-items:center;max-width:calc(100vw - 110px)}.tx-todo button{border:1px solid var(--gold,#f2b84b);background:var(--p2,#151c2b);color:var(--t1,#e8ecf4);border-radius:20px;padding:8px 13px;font-size:12.5px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);white-space:nowrap}.tx-todo button b{color:var(--gold,#f2b84b)}.tx-todo button.bad{border-color:var(--dn,#ff5c7a)}.tx-todo button.bad b{color:var(--dn,#ff5c7a)}@media(max-width:760px){.tx-todo{right:72px;bottom:78px;flex-direction:column;align-items:flex-end}}`; document.head.appendChild(css);
+  let todoEl = null, todoHtml = '';
+  function todoDraw() { if (!todoEl) { todoEl = document.createElement('div'); todoEl.className = 'tx-todo'; todoEl.id = 'tx-todo'; todoEl.addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) UI.txOpen(b.dataset.tab); }); document.body.appendChild(todoEl); }
+    const t = S.G && S.view !== 'start' ? UI.txTodo() : null, here = S.view === 'tax' ? V().tab : null, parts = [];
+    if (t && here !== 'risk' && t.sign + t.open > 0) parts.push(`<button data-tab="risk" class="${t.open ? 'bad' : ''}" title="TAX &amp; SECURITY › 위험 · 보안으로 이동">${t.open ? `사건 <b>${t.open}건</b> 대응 필요` : ''}${t.open && t.sign ? ' · ' : ''}${t.sign ? `징후 <b>${t.sign}건</b>` : ''}${t.soon != null ? ` · ${Math.max(0, t.soon)}거래일` : ''} →</button>`);
+    if (t && here !== 'tax' && t.tax) parts.push(`<button data-tab="tax" class="${t.late || t.short ? 'bad' : ''}" title="TAX &amp; SECURITY › 세금으로 이동">세금 <b>${pr(t.due)}원</b> ${t.late ? '기한 지남' : t.short ? '현금 부족' : '납부 대기'}${!t.late && t.dueIn != null ? ` · ${Math.max(0, t.dueIn)}거래일` : ''} →</button>`);
+    const html = parts.join(''); if (html !== todoHtml) { todoEl.innerHTML = html; todoHtml = html; } todoEl.style.display = html ? '' : 'none'; }
+  const render0 = UI.render; UI.render = function () { const r = render0.apply(this, arguments); try { todoDraw(); } catch (e) { /* 단추가 그려지지 않아도 화면은 그대로 */ } return r; };
+
   UI.views.tax = { render() { const v = V(), G = S.G, t = MM.taxView(G), r = MM.riskView(G), n = (r.has && r.on ? r.warn.length + r.open.filter(w => !w.resp).length : 0);
     return `<div class="seg" style="margin-bottom:8px">${[['tax', '세금' + (t.has && t.unpaid > 0 ? ' · 고지 있음' : '')], ['risk', '위험 · 보안' + (n ? ` · ${n}건` : '')]].map(([k, ko]) => `<button class="${v.tab === k ? 'on' : ''}" data-act="set" data-k="tx.tab" data-v="${k}">${ko}</button>`).join('')}</div>${v.tab === 'risk' ? risk() : tax()}`; } };
   Object.assign(UI.act, {

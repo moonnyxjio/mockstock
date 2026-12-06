@@ -68,8 +68,15 @@ sec('F. 예방의 한계 · 비용 대비 효과');
 
 sec('G. 대사 발동 · 저장 복원 · 기존 저장 · 꺼진 게임');
 { const G = rich(NG({}, 3000e8)), P = G.P, R = P.risk, s = P.office.staff[0], I = force(G, 'trespass', { home: P.lx.props[0].id, name: '저택' }, { log: [] }); step(G, 2); const mk = Object.keys(E.cxState(P).mk); ok(I.st !== 'open' || mk.some(k => /^risk_hit:/.test(k)), '직원이 있으면 발생 발동을 보낸다(화자 = 실제 직원)');
-  ok(Object.keys(E.PR_TALK).filter(k => /^risk_/.test(k)).length === 6, '위험 발동 6종 등록'); const S = JSON.parse(JSON.stringify(P)), v1 = JSON.stringify(E.riskView(G)); G.P = S; ok(JSON.stringify(E.riskView(G)) === v1, '저장 복원 뒤 조회 동일'); step(G, 30); ok(aud(G).length === 0, '복원 뒤 진행 · 감사');
+  ok(Object.keys(E.PR_TALK).filter(k => /^risk_/.test(k)).length === 6, '위험 발동 6종 등록'); { const al = P.alerts.filter(x => x.tab === 'risk'); ok(al.length > 0 && al.every(x => x.go === 'tax' && /TAX & SECURITY › 위험 · 보안/.test(x.m)), '알림에 처리할 화면이 적혀 있다: ' + (al[0] ? al[0].m.slice(-34) : '')); } const S = JSON.parse(JSON.stringify(P)), v1 = JSON.stringify(E.riskView(G)); G.P = S; ok(JSON.stringify(E.riskView(G)) === v1, '저장 복원 뒤 조회 동일'); step(G, 30); ok(aud(G).length === 0, '복원 뒤 진행 · 감사');
   const O = rich(NG({ seed: 5 }, 3000e8)), RO = O.P.risk; delete RO.fx; delete RO.trust; delete RO.vuln; delete RO.fseq; delete RO.insUp; RO.v = 1; for (const t in E.RISK_TYPES) delete RO.cool[t]; let err = null; try { E.riskView(O); step(O, 300); E.riskCostBenefit(O); } catch (e) { err = e; } ok(!err && RO.v === 2 && Array.isArray(RO.fx) && E.riskAudit(O).length === 0, '8.6.31에서 켠 저장(v1)은 진행하면서 그대로 이어진다 ' + (err || ''));
   const Z = E.newGame({ seed: 5, camp: 'free', diff: 'normal', tax: false, risk: false }), z0 = JSON.stringify(Z.P); ok(!E.riskProbe(Z, 1).ok && E.riskCostBenefit(Z).length === 0 && JSON.stringify(Z.P) === z0, '꺼진 게임: 아무것도 바뀌지 않는다'); }
+
+sec('H. 다른 세션 연결: INNER CIRCLE 경호 인력 · 세무 고문 · 약속');
+if (E.OF_ROLES.guard) { const G = rich(NG({}, 3000e8), { roles: ['chief', 'sec', 'guard', 'gchief', 'wm'] }), P = G.P, R = P.risk, has = r => P.office.staff.some(s => s.role === r && !s.leave); step(G, 25);
+  ok(has('guard') || has('gchief'), '경호 직무 고용(INNER CIRCLE 8차)'); ok(R.ext.guard && Object.values(R.ext.guard).some(v => v > 0), '경호 인력의 보호 수준이 위협 엔진에 들어온다: ' + JSON.stringify(R.ext.guard)); ok(hz(G, 'trespass').pv > 0 || hz(G, 'imperson').pv > 0, '그만큼 예방 효과가 생긴다(예방 계약 0단계)');
+  const g = P.office.staff.find(s => s.role === 'gchief' || s.role === 'guard'); ok(E.RISK.ACCESS[g.role] > 0, '경호 직무도 권한 표에 있다'); const I = force(G, 'trespass', { home: P.lx.props[0].id, name: '저택' }, { due: G.M.day + 30, log: [] }); E.riskProbe(G, I.id); const ev = E.cxState(P).mk; ok(Object.keys(ev).some(k => /^risk_probe:/.test(k)), '조사 결과 발동의 화자 = 경호 · 총괄 직원');
+  E.taxEnable(G, true); ok(E.taxAdvisor(G) && E.taxAdvisor(G).role === 'wm' && E.taxKeeper(G).role === 'sec', '세무 고문 = 자산관리 담당, 일정 = 비서'); ok(aud(G).length === 0, '감사 ' + aud(G).join(' / ')); }
+else console.log('    (경호 직무가 없는 트리 — 생략)');
 
 console.log(`${n}개 확인 · ${fail ? fail + '개 실패' : 'ALL OK'}`); process.exit(fail ? 1 : 0);
