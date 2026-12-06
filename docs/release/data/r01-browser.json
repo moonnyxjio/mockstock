@@ -1,0 +1,866 @@
+[
+ {
+  "day": 1029,
+  "cash": 25589820052,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 156,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "2777160-founder.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 25589820052,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 39,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "2777160-founder.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 12991710,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 166,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "2777160-invest.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 12991710,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 71,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "2777160-invest.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3289329206,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 62,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "2777160-life.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3289329206,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 585,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "2777160-life.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2035306889,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 49,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "2777160-store.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2035306889,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 104,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "2777160-store.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 25914549490,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 106,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "7ee1204-founder.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 25914549490,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 36,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "7ee1204-founder.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 12887075,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 130,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "7ee1204-invest.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 12887075,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 58,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "7ee1204-invest.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3395658715,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 682,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "7ee1204-life.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3395658715,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 27,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "7ee1204-life.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2050988087,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 61,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "7ee1204-store.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2050988087,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 55,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "7ee1204-store.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 26001282358,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 153,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "HEAD-founder.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 26001282358,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 57,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "HEAD-founder.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 12934371,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 60,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "HEAD-invest.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 12934371,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 99,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "HEAD-invest.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3409129061,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 77,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "HEAD-life.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3409129061,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 67,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "HEAD-life.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2065471639,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 81,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "HEAD-store.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2065471639,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 35,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "HEAD-store.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 25882626245,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 137,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "b7afc2b-founder.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 25882626245,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 183,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "b7afc2b-founder.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 12931232,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 71,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "b7afc2b-invest.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 12931232,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 85,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "b7afc2b-invest.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3354098494,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 105,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "b7afc2b-life.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3354098494,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 48,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "b7afc2b-life.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2034476364,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 51,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "b7afc2b-store.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2034476364,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 56,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "b7afc2b-store.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 26411640549,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 57,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "c5026c8-founder.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 26411640549,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 81,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "c5026c8-founder.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 13262882,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 111,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "c5026c8-invest.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 13262882,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 41,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "c5026c8-invest.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3396658029,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 19,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "c5026c8-life.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3396658029,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 50,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "c5026c8-life.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 1915771953,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 40,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "c5026c8-store.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 1915771953,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 48,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "c5026c8-store.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 25709926671,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 36,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "ff042ce-founder.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 25709926671,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 56,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "ff042ce-founder.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 13031907,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 45,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "ff042ce-invest.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 13031907,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 67,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "ff042ce-invest.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3303448680,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 123,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "ff042ce-life.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 3303448680,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 40,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "ff042ce-life.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2064392591,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 197,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "ff042ce-store.save",
+  "packed": false,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ },
+ {
+  "day": 1029,
+  "cash": 2064392591,
+  "where": "ls",
+  "st": "ok",
+  "unreadable": false,
+  "loadMs": 122,
+  "saved": {
+   "st": "ok",
+   "idb": true
+  },
+  "file": "ff042ce-store.save",
+  "packed": true,
+  "KEY": "market-masters-save-v1",
+  "errors": [],
+  "same": true,
+  "pass": true
+ }
+]

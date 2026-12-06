@@ -1,0 +1,213 @@
+{
+ "years": 1,
+ "saveFile": "/tmp/r04/r04-normal-100y.save",
+ "loadSaveMs": 4046,
+ "cpuThrottle": 1,
+ "initialLoadMs": 279,
+ "engine": {
+  "seed": 9,
+  "date": "2128-01-01",
+  "day": {
+   "n": 240,
+   "avg": 16.97,
+   "p95": 6.6,
+   "max": 3214.1
+  },
+  "dayLast200": {
+   "n": 200,
+   "avg": 3.37,
+   "p95": 5.8,
+   "max": 11.5
+  },
+  "month": {
+   "n": 11,
+   "avg": 15.45,
+   "p95": 19.3,
+   "max": 19.3
+  },
+  "year": {
+   "n": 1,
+   "avg": 17.8,
+   "p95": 17.8,
+   "max": 17.8
+  }
+ },
+ "views": {
+  "home": {
+   "navMs": 70.9,
+   "nodes": 485,
+   "htmlKB": 21,
+   "tick": {
+    "avg": 128.2,
+    "med": 125.2,
+    "max": 161.4
+   },
+   "parts": {
+    "engine": 6.6,
+    "save": 2.4,
+    "header": 6.8,
+    "view.render": 17.7,
+    "killCharts": 0.8,
+    "mount": 91.3,
+    "render.total": 118.4,
+    "advance.total": 128.2
+   },
+   "domEtc": 1.8
+  },
+  "market": {
+   "navMs": 179.6,
+   "nodes": 590,
+   "htmlKB": 24,
+   "tick": {
+    "avg": 181.8,
+    "med": 177.2,
+    "max": 301.3
+   },
+   "parts": {
+    "engine": 8.1,
+    "save": 0,
+    "header": 4.8,
+    "view.render": 2.6,
+    "killCharts": 1.2,
+    "mount": 158.4,
+    "render.total": 173.6,
+    "advance.total": 181.8
+   },
+   "domEtc": 6.6
+  },
+  "business": {
+   "navMs": 26.2,
+   "nodes": 201,
+   "htmlKB": 10,
+   "tick": {
+    "avg": 11.2,
+    "med": 9.4,
+    "max": 30.2
+   },
+   "parts": {
+    "engine": 5.9,
+    "save": 0,
+    "header": 4.2,
+    "view.render": 0.7,
+    "killCharts": 0,
+    "mount": 0,
+    "render.total": 5.2,
+    "advance.total": 11.2
+   },
+   "domEtc": 0.3
+  },
+  "wealth": {
+   "navMs": 12.3,
+   "nodes": 81,
+   "htmlKB": 3,
+   "tick": {
+    "avg": 13.5,
+    "med": 12.3,
+    "max": 38.7
+   },
+   "parts": {
+    "engine": 6,
+    "save": 0,
+    "header": 4.7,
+    "view.render": 0.4,
+    "killCharts": 0,
+    "render.total": 5.7,
+    "advance.total": 13.5
+   },
+   "domEtc": 0.6
+  },
+  "office": {
+   "navMs": 20.6,
+   "nodes": 178,
+   "htmlKB": 6,
+   "tick": {
+    "avg": 17.3,
+    "med": 13.1,
+    "max": 68.6
+   },
+   "parts": {
+    "engine": 6.1,
+    "save": 3.6,
+    "header": 5.9,
+    "view.render": 0.2,
+    "killCharts": 0,
+    "render.total": 6.5,
+    "advance.total": 17.3
+   },
+   "domEtc": 0.4
+  }
+ },
+ "save": {
+  "rawKB": 5706,
+  "packedKB": 1937,
+  "serializeMs": 53.7,
+  "packMs": 578.6,
+  "localStorageMs": 17.4,
+  "localStorageOk": true,
+  "restoreMs": 3845.8,
+  "restoreSame": true,
+  "restoreErr": null,
+  "topKB": [
+   [
+    "world",
+    2983
+   ],
+   [
+    "eq",
+    1282
+   ],
+   [
+    "biz",
+    433
+   ],
+   [
+    "trades",
+    243
+   ],
+   [
+    "paid",
+    190
+   ],
+   [
+    "hf",
+    140
+   ],
+   [
+    "journal",
+    102
+   ],
+   [
+    "dlg",
+    96
+   ],
+   [
+    "appt",
+    60
+   ],
+   [
+    "icev",
+    59
+   ],
+   [
+    "orders",
+    39
+   ],
+   [
+    "incomeLog",
+    30
+   ],
+   [
+    "decs",
+    13
+   ],
+   [
+    "rum",
+    7
+   ]
+  ]
+ },
+ "heapMB": 190,
+ "errors": [],
+ "profile": null,
+ "trace": null
+}

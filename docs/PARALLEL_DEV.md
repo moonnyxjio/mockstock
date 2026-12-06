@@ -94,6 +94,9 @@
 개인 세제 · 위험 세션의 시험은 **t200~t219**(`tools/qa/tax/`)를 쓴다.
 성장 시스템 세션의 시험은 **`tools/qa/growth/gx-*.js`**를 쓴다. 배움터(튜토리얼) 세션은 **`tools/qa/learn/tl-*.js` · `tests/learn.test.js`**.
 
+개인 세제 · 위험 세션의 시험은 **t200~t219**(`tools/qa/tax/`)를 쓴다. 배움터(튜토리얼) 세션은 **`tools/qa/learn/tl-*.js` · `tests/learn.test.js`**.
+출시 필수 검증(R-01 ~ R-04) 세션은 **`tools/qa/release/r0N-*.cjs`**와 결과 문서 `docs/release/`를 쓴다. 엔진(시장 재생에 영향 주는 파일)을 바꾸는 PR은 `node tools/qa/release/r01-compat.cjs 3`을 같이 돌린다 — DRIFT가 하나라도 나오면 옛 저장이 깨진다.
+
 **작업 폴더에 심볼릭 링크를 만들지 않는다.** 다른 작업 폴더(worktree)에서 시험하려고 `node_modules`를 링크로 걸면 `git add -A`에 딸려 들어간다(`.gitignore`의 `node_modules/`는 폴더만 막았다 — 8.6.38에서 `node_modules`로 고침). 저장소에 링크가 있으면 **Pages 빌드가 실패하고 화면은 조용히 이전 빌드에 머문다**(2026-12-06, 8.6.38 배포 때 실제로 일어남). 배포 뒤에는 브랜치 해시만 보지 말고 Pages의 `build.js` id를 다시 조회한다.
 
 

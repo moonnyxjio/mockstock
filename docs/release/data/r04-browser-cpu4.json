@@ -1,0 +1,31 @@
+{
+ "cpu": 4,
+ "rows": [
+  {
+   "restoreMs": 18980,
+   "serializeMs": 194,
+   "mb": 5.5,
+   "day": 25704,
+   "saveCallMs": 194,
+   "saveTotalMs": 1296,
+   "longTasks": [
+    408,
+    89,
+    335,
+    103,
+    220
+   ],
+   "maxBlockMs": 408,
+   "st": "ok",
+   "where": "idb",
+   "idbReadMs": 205,
+   "storedSame": true,
+   "bootLoadMs": 18823,
+   "bootDay": 25704,
+   "bootSame": true,
+   "heapMB": 111,
+   "file": "r04-normal-100y.save",
+   "errors": 0
+  }
+ ]
+}
