@@ -16,9 +16,18 @@
   const rets = c => { const r = []; for (let i = 1; i < c.length; i++) r.push(c[i] / c[i - 1] - 1); return r; };
   const mddOf = v => { let pk = -Infinity, m = 0; for (const x of v) { if (x > pk) pk = x; m = Math.min(m, x / pk - 1); } return m; };
   MM.rets = rets; MM.mddOf = mddOf;
-  MM.curveStats = function (v, rfAnnual) {
+  const curve0 = function (v, rfAnnual) {
     const r = rets(v), n = r.length, tot = v[n] / v[0] - 1, s = sd(r) * Math.sqrt(252), rf = (rfAnnual || 0) / 100;
     return { ret: tot, cagr: n > 20 ? Math.pow(1 + tot, 252 / n) - 1 : null, vol: n >= 20 ? s : null, mdd: n >= 20 ? mddOf(v) : null, sharpe: n >= 60 && s > 0 ? ((mean(r) - rf / 252) * 252) / s : null, n };
+  };
+  /* 성능(PERF 1): 같은 배열 · 같은 값이면 계산 결과를 다시 쓴다 — 결과는 처음 계산과 똑같다(같은 함수, 같은 입력).
+     라이벌 기준가(r.nav)처럼 날마다 끝에만 붙는 배열을 하루에도 여러 번(머리줄 · HOME · 순위) 처음부터 다시 훑던 비용. 배열 길이 · 처음 · 끝 두 값 · 금리가 같아야 다시 쓴다 */
+  const curveMemo = new WeakMap();
+  MM.curveStats = function (v, rfAnnual) {
+    if (!Array.isArray(v) || v.length < 3) return curve0(v, rfAnnual);
+    const n = v.length, m = curveMemo.get(v);
+    if (m && m.n === n && m.a === v[0] && m.y === v[n - 2] && m.z === v[n - 1] && m.rf === rfAnnual) return Object.assign({}, m.res);
+    const res = curve0(v, rfAnnual); curveMemo.set(v, { n, a: v[0], y: v[n - 2], z: v[n - 1], rf: rfAnnual, res }); return Object.assign({}, res);
   };
 
   /* ── 재무비율: 공시된 최근 4분기(TTM) 기준 */
@@ -61,12 +70,16 @@
   };
 
   /* ── 계좌 성과: 기준가(NAV) 기준이라 입출금의 영향을 받지 않는다 */
+  /* 성능(PERF 1): 계좌 기준가 곡선 통계 · 지수 최대낙폭은 입력(기록 길이 · 처음 · 중간 · 직전 · 지금 기준가 · 금리 / 날짜)이 같으면 다시 쓴다 — 머리줄 · HOME · 순위가 하루에 7번 부르던 30년치(7,560개) 곡선 계산 */
+  const perfMemo = new WeakMap();
   MM.perf = function (P, M) {
-    const e = P.eq, n = e.length, nw = MM.netWorth(P, M), nav = nw / P.units, idx = M.idx.ALL.c, v = e.map(x => x.nav); v[n - 1] = nav;
-    const st = MM.curveStats(v, Math.max(M.macro.r - 1, 0)), bm = idx[M.day] / idx[P.startDay] - 1;
+    const e = P.eq, n = e.length, nw = MM.netWorth(P, M), nav = nw / P.units, idx = M.idx.ALL.c, rf = Math.max(M.macro.r - 1, 0), bm = idx[M.day] / idx[P.startDay] - 1;
+    let pm = perfMemo.get(e); const fp = n > 1 ? [n, e[0].nav, e[n >> 1].nav, e[n - 2].nav, nav, rf] : null;
+    let st; if (fp && pm && pm.fp.every((x, i) => x === fp[i])) st = Object.assign({}, pm.st); else { const v = e.map(x => x.nav); v[n - 1] = nav; st = MM.curveStats(v, rf); if (fp) { pm = Object.assign(pm || {}, { fp, st: Object.assign({}, st) }); perfMemo.set(e, pm); } }
+    const bk = M.day + ':' + P.startDay + ':' + idx.length; let bmMdd = null; if (n > 20) { if (pm && pm.bk === bk) bmMdd = pm.bmMdd; else { bmMdd = mddOf(idx.slice(P.startDay, M.day + 1)); if (pm) { pm.bk = bk; pm.bmMdd = bmMdd; } } }
     let unreal = 0; for (const s in P.pos) unreal += P.pos[s].qty * M.assets[s].last - P.pos[s].cost;
     return { nw, nav, total: nav / 1000 - 1, day: n > 1 ? nav / e[n - 2].nav - 1 : 0, dayAmt: n > 1 ? e[n - 2].nw * (nav / e[n - 2].nav - 1) : 0, bm, excess: nav / 1000 - 1 - bm, unreal, realizedNet: P.realized - P.fees - P.taxes,
-      gain: nw - P.netIn, mdd: st.mdd, vol: st.vol, sharpe: st.sharpe, cagr: st.cagr, n: n - 1, bmMdd: n > 20 ? mddOf(idx.slice(P.startDay, M.day + 1)) : null };
+      gain: nw - P.netIn, mdd: st.mdd, vol: st.vol, sharpe: st.sharpe, cagr: st.cagr, n: n - 1, bmMdd };
   };
   MM.phaseTable = function (M) {
     const h = M.mh, A = M.assets, series = [['MM 종합', M.idx.ALL.c], ['MM 테크', M.idx.TEC.c], ['MM 밸류', M.idx.VAL.c], ['국채10년', A.B10.c], ['금', A.GOLD.c], ['원유', A.OIL.c], ['달러', A.USD.c]], out = {};

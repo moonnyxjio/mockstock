@@ -90,9 +90,10 @@
     const ch = LW.createChart(el, Object.assign({ autoSize: true, layout: { background: { color: 'transparent' }, textColor: css('--t2'), fontFamily: css('--fm'), fontSize: 10, attributionLogo: false, panes: { separatorColor: css('--line2'), separatorHoverColor: css('--line2'), enableResize: false } },
       grid: { vertLines: { color: css('--grid') }, horzLines: { color: css('--grid') } }, rightPriceScale: { borderColor: css('--line') }, timeScale: { borderColor: css('--line'), rightOffset: 2, fixLeftEdge: true },
       crosshair: { mode: 0, vertLine: { color: css('--t3'), labelBackgroundColor: '#262b40' }, horzLine: { color: css('--t3'), labelBackgroundColor: '#262b40' } }, localization: { locale: KO, dateFormat: 'yyyy-MM-dd', priceFormatter: p => (Math.abs(p) >= 1000 ? Math.round(p).toLocaleString(KO) : p.toFixed(2)) }, handleScale: { axisPressedMouseMove: false } }, opt || {}));
-    UI.charts.push(ch); return ch;
+    UI.charts.push(ch); UI.chartEls.push(el); return ch;
   };
-  UI.killCharts = () => { UI.charts.forEach(c => { try { c.remove(); } catch (e) {} }); UI.charts = []; };
+  UI.chartEls = [];
+  UI.killCharts = () => { UI.charts.forEach(c => { try { c.remove(); } catch (e) {} }); UI.charts = []; UI.chartEls = []; };
 
   /* ── 토스트·모달·툴팁 */
   UI.toast = (m, t) => { const b = $('#toasts'), e = document.createElement('div'); e.className = 'toast ' + (t || ''); e.textContent = m; b.appendChild(e); while (b.children.length > 4) b.firstChild.remove(); setTimeout(() => e.remove(), t === 'gold' ? 6500 : 4200); };
@@ -122,8 +123,12 @@
      큰 저장은 압축에 시간이 걸리므로 10초에 한 번만 쓰고, 탭을 닫거나 숨길 때 바로 쓴다.
      10분마다 마지막 정상 저장을 예비 칸(-bak)에 복사해 두고, 본 저장을 읽지 못하면 예비 칸에서 복구한다. */
   const BIG = 2.5e6; let lastBig = 0, bigT = null, lastBak = 0;
+  /* 성능(PERF 1): 자동 진행 중에는 저장을 2초에 한 번으로 모은다(마지막 상태는 2초 안에 반드시 저장). 일시정지 · 화면 떠남 · 수동 저장은 즉시 */
+  let autoT = null, lastAutoSave = 0;
   UI.save = function (force) {
     if (!S.G) return;
+    if (!force && S.auto && Date.now() - lastAutoSave < 2000) { if (!autoT) autoT = setTimeout(() => { autoT = null; UI.save(); }, 2000 - (Date.now() - lastAutoSave)); return; }
+    if (autoT) { clearTimeout(autoT); autoT = null; } lastAutoSave = Date.now();
     if (!force && S.bigSave && Date.now() - lastBig < 10000) { if (!bigT) bigT = setTimeout(() => { bigT = null; UI.save(true); }, 10000 - (Date.now() - lastBig)); return; }
     const raw = MM.serialize(S.G); let ok = false, out = raw; S.bigSave = raw.length >= BIG;
     if (!S.bigSave) { try { localStorage.setItem(KEY, raw); ok = true; } catch (e) { ok = false; } }
@@ -132,7 +137,10 @@
     const f = $('#savest'); if (f) f.innerHTML = saveText();
   };
   try { addEventListener('pagehide', () => UI.save(true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') UI.save(true); }); } catch (e) {}
-  UI.setGame = function (G) { S.G = G; S.M = G.M; S.P = G.P; for (const k in LG) delete LG[k]; if (!S.M.assets[S.sym] || !S.M.assets[S.sym].active) S.sym = S.M.stocks.find(s => S.M.assets[s].active); S.v.nw.sel = null; S.v.nw.rsel = null; S.v.pf.rv = null; S.v.pf.dsel = null; };
+  UI.setGame = function (G) { S.G = G; S.M = G.M; S.P = G.P; for (const k in LG) delete LG[k]; if (!S.M.assets[S.sym] || !S.M.assets[S.sym].active) S.sym = S.M.stocks.find(s => S.M.assets[s].active); S.v.nw.sel = null; S.v.nw.rsel = null; S.v.pf.rv = null; S.v.pf.dsel = null; warmLook(G); };
+  /* 성능(PERF 1): 제보(루머)용 미리 본 시장을 쉬는 틈에 조금씩 만든다 — 불러온 뒤 며칠 안에 한 번 수 초 멈추던 것(MM.lookWarm, drama.js) */
+  function warmLook(G) { if (!MM.lookWarm || typeof window === 'undefined') return; const ric = window.requestIdleCallback ? (f => window.requestIdleCallback(f, { timeout: 1000 })) : (f => setTimeout(() => f(null), 60));
+    const go = dl => { if (S.G !== G) return; let done = true; try { done = MM.lookWarm(G, Math.max(4, Math.min(12, dl && dl.timeRemaining ? dl.timeRemaining() : 8))); } catch (e) { done = true; } if (!done) ric(go); }; ric(go); }
   UI.load = json => UI.setGame(MM.restore(json));
   /* 자동 백업: 불러오기에 성공한 저장을 BAK에 한 벌 남긴다. 열 수 없는 저장은 새 게임이 덮어쓰기 전에 RESCUE로 옮겨 둔다 */
   /* 보관본은 저장 안전 장치(UI.save · 시작 때 복구)가 쓰는 두 칸 그대로다 — 예비 저장(-bak, 10분마다)과 읽지 못한 원본(-unreadable).
@@ -169,7 +177,7 @@
       <div class="t3" style="font-size:11px;line-height:1.55">${bz ? '선택은 곧바로 회사의 가격·품질·현금·지분에 반영됩니다. 1·3·6개월 뒤 회사에 실제로 일어난 일을 결정 기록에 남깁니다. 정답이 정해진 선택지는 없습니다 — 같은 선택도 회사의 현금과 시장 상황에 따라 결과가 달라집니다. 선택하기 전에는 시간이 흐르지 않습니다.' : `어느 쪽이 옳았는지는 지금 알 수 없습니다. ${MM.dateOf(D.due)}에 세 선택의 결과를 실제 가격으로 나란히 보여 드립니다. 선택하기 전에는 시간이 흐르지 않습니다.`}</div></div>`);
   };
 
-  UI.setAuto = function (on, noRender) { S.auto = on; clearInterval(S.timer); if (on) S.timer = setInterval(() => { if ($('#modal').classList.contains('on')) return; UI.advance(1); }, [1500, 800, 360][S.P.cfg.speed - 1]); if (!noRender) UI.header(); };
+  UI.setAuto = function (on, noRender) { const was = S.auto; S.auto = on; clearInterval(S.timer); if (was && !on && S.G) UI.save(); if (on) S.timer = setInterval(() => { if ($('#modal').classList.contains('on')) return; UI.advance(1); }, [1500, 800, 360][S.P.cfg.speed - 1]); if (!noRender) UI.header(); };
   UI.showReport = function (r) {
     const P = S.P, M = S.M, row = (l, v, c) => `<div class="kv"><span>${l}</span><span class="${c || ''}">${v}</span></div>`;
     UI.modal(`<h3>${r.year ? `${r.year}년차 연간 결산` : `${r.mi}개월차 월간 결산`} <small class="t3 num" style="letter-spacing:0;font:400 11px var(--fm)">${MM.dateOf(r.d)}</small></h3><div class="b">
@@ -206,12 +214,34 @@
     const items = ixs.concat(list.map(s => `<span class="tk" data-act="go" data-sym="${s}"><b>${A[s].ko}</b><span class="num">${F.px(A[s], A[s].last)}</span>${UI.chg(UI.dchg(A[s]))}</span>`)).join('');
     $('#tape').innerHTML = items + items; $('#savest').innerHTML = saveText(); $('#seedv').textContent = M.seed;
   };
+  /* 성능(PERF 1): 화면 본문 HTML이 지난번과 같으면 DOM을 그대로 둔다 — 시간이 흐르는 동안(하루마다 그리기) 바뀐 게 없는 화면의 단추 · 입력 · 펼친 상태 · 스크롤이
+     계속 새로 만들어지며 누르기가 씹히고 레이아웃을 다시 하던 비용. 차트가 있는 화면(mount)은 본문이 같아도 차트는 새 데이터로 다시 그린다.
+     본문을 다시 만들 때는 입력 중이던 칸(같은 id)의 포커스 · 커서 위치를 되돌린다 */
+  let lastBody = null, lastMount = 0;
+  /* 성능(PERF 1): 자동 진행 중 같은 화면이면 차트는 1초에 한 번만 새로 그린다(그 사이에는 그려 둔 차트 요소를 새 본문에 그대로 옮겨 붙인다) — 30년치 가격을 날마다 차트에 다시 넣던 비용.
+     숫자 · 표는 날마다 새로 그린다. 일시정지 · 화면 바꾸기 · 조작 뒤에는 바로 새로 그린다 */
+  const keepCharts = (main, same, v) => {
+    if (!same || !v.mount || !S.auto || Date.now() - lastMount >= 1000 || !UI.charts.length) return null;
+    const els = UI.chartEls; if (!els.length || els.some(e => !e.id || !main.contains(e))) return null; return els.slice();
+  };
   UI.render = function () {
-    const main = $('#view'), keep = {}, top = main.scrollTop, same = main.dataset.v === S.view; main.querySelectorAll('[data-keep]').forEach(e => (keep[e.dataset.keep] = e.scrollTop));
-    UI.killCharts(); UI.header(); const v = UI.views[S.view];
-    main.innerHTML = same ? `<div>${v.render()}</div>` : `<div class="vw">${v.render()}</div>`; main.dataset.v = S.view;
-    main.querySelectorAll('[data-keep]').forEach(e => { if (keep[e.dataset.keep]) e.scrollTop = keep[e.dataset.keep]; }); main.scrollTop = same ? top : 0;
-    if (v.mount) v.mount(); if (S.dirty) { S.dirty = false; UI.save(); }
+    const main = $('#view'), same = main.dataset.v === S.view, v = UI.views[S.view];
+    UI.header(); const body = v.render(), html = same ? `<div>${body}</div>` : `<div class="vw">${body}</div>`;
+    if (same && html === lastBody && main.firstChild) { if (v.mount && !keepCharts(main, same, v)) { UI.killCharts(); v.mount(); lastMount = Date.now(); } }
+    else {
+      const keep = {}, ae = document.activeElement, fid = ae && ae.id && main.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT') ? ae.id : null;
+      let sel = null; if (fid) { try { sel = [ae.selectionStart, ae.selectionEnd]; } catch (e) { } }
+      main.querySelectorAll('[data-keep]').forEach(e => { if (e.scrollTop) keep[e.dataset.keep] = e.scrollTop; });
+      const hosts = keepCharts(main, same, v);
+      if (hosts) hosts.forEach(e => e.remove()); else UI.killCharts();
+      main.innerHTML = html; main.dataset.v = S.view; lastBody = html;
+      let kept = !!hosts; if (hosts) for (const e of hosts) { const ph = document.getElementById(e.id); if (ph && ph !== e) ph.replaceWith(e); else kept = false; }
+      /* 같은 화면을 다시 그릴 때는 본문 스크롤을 건드리지 않는다(브라우저가 그대로 둔다 — 읽고 쓰면 강제 레이아웃). 다른 화면이면 맨 위로 */
+      for (const k in keep) { const e = main.querySelector(`[data-keep="${k}"]`); if (e) e.scrollTop = keep[k]; } if (!same) main.scrollTop = 0;
+      if (fid && same) { const f = document.getElementById(fid); if (f && f !== document.activeElement) { try { f.focus({ preventScroll: true }); if (sel && sel[0] != null) f.setSelectionRange(sel[0], sel[1]); } catch (e) { } } }
+      if (v.mount && !kept) { if (hosts) UI.killCharts(); v.mount(); lastMount = Date.now(); }
+    }
+    if (S.dirty) { S.dirty = false; UI.save(); }
   };
   UI.nav = function (view, sym) { if (!S.G && view !== 'start') return; if (sym && S.M.assets[sym]) S.sym = sym; S.view = view; UI.render(); try { location.hash = view; } catch (e) {} };
   UI.setPath = (k, v) => { const p = k.split('.'); let o = S.v; for (let i = 0; i < p.length - 1; i++) o = o[p[i]] || (o[p[i]] = {}); o[p[p.length - 1]] = v; };

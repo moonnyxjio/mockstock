@@ -91,3 +91,4 @@ for (let d = 1; d <= days; d++) {
 const w = MM.wealth(G.P, G.M);
 const out = { seed, years, policy, ms: Date.now() - t0, total: Math.round(w.total), maxW: Math.round(maxW), parts: Object.fromEntries(Object.entries(w).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v) : v])), stat, prem: prem.length ? { n: prem.length, max: Math.max(...prem).toFixed(2), avg: (prem.reduce((a,b)=>a+b,0)/prem.length).toFixed(2) } : null, cos: mine().length, issues: issues.length, full: issues.slice(0,8), sample: [...new Set(issues.map(s => s.replace(/d\d+/, 'd*').replace(/-?\d{4,}/g, '#')))].slice(0, 25) };
 console.log(JSON.stringify(out));
+if (process.env.SAVE) require('fs').writeFileSync(process.env.SAVE, MM.serialize(G));   // 성능 시험용: 봇이 키운 저장을 파일로(tools/qa/perf)

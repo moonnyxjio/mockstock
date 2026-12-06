@@ -23,14 +23,14 @@ const prof=await pg.evaluate(()=>{const UI=MM.UI;const m=k=>{const a=performance
  const dr=[];for(let i=0;i<5;i++)dr.push(m(()=>UI.mgDraw()));const rr=[];for(let i=0;i<3;i++)rr.push(m(()=>UI.render()));const sv=[];for(let i=0;i<3;i++)sv.push(m(()=>UI.save()));
  return {draw:dr.map(x=>x.toFixed(1)),render:rr.map(x=>x.toFixed(1)),save:sv.map(x=>x.toFixed(1)),card:(document.querySelector('[data-act="mgIc"]')||{}).outerHTML?document.querySelector('.mg-row.new').innerText.slice(0,200):null}});
 await pg.screenshot({path:require('os').tmpdir()+'/mg-card-'+(process.env.W||1280)+'.png'});console.log('prof',JSON.stringify(prof,null,0));
-const dif=await pg.evaluate(()=>{const UI=MM.UI;const out=[];for(let i=0;i<4;i++){const a=document.getElementById('mg-root').innerHTML;const b0=document.querySelector('[data-act="mgIc"]');UI.advance(1);const b=document.getElementById('mg-root').innerHTML;let k=0;while(k<a.length&&a[k]===b[k])k++;out.push({same:a===b,btnKept:b0&&b0.isConnected,at:k,a:a.slice(Math.max(0,k-80),k+80),b:b.slice(Math.max(0,k-80),k+80)});}return out;});
+const dif=await pg.evaluate(()=>{const UI=MM.UI;const out=[];for(let i=0;i<4;i++){const a=document.getElementById('mg-root').innerHTML;const b0=document.querySelector('[data-act="mgIc"]')||document.querySelector('.mg-fab');UI.advance(1);const b=document.getElementById('mg-root').innerHTML;let k=0;while(k<a.length&&a[k]===b[k])k++;out.push({same:a===b,btnKept:b0&&b0.isConnected,at:k,a:a.slice(Math.max(0,k-80),k+80),b:b.slice(Math.max(0,k-80),k+80)});}return out;});
 console.log(JSON.stringify(dif,null,1));
 const reb=await pg.evaluate(()=>{const UI=MM.UI,root=document.getElementById('mg-root');let n=0;const mo=new MutationObserver(m=>{if(m.some(x=>x.target===root&&x.type==='childList'))n++;});mo.observe(root,{childList:true});for(let i=0;i<40;i++)UI.advance(1);n+=mo.takeRecords().filter(x=>x.target===root).length;mo.disconnect();return n;});
 console.log('rebuilds in 40 days',reb);
 const stab=await pg.evaluate(()=>{const UI=MM.UI;const b=document.querySelector('.mg-fab');const body=document.querySelector('.mg-body');let replaced=0;const t0=performance.now();for(let i=0;i<10;i++){UI.advance(1);if(!b.isConnected)replaced++;}return {sameButtonAfter10Days:b.isConnected,ms:((performance.now()-t0)/10).toFixed(1)};});
 console.log('stability',stab);
 // click accept and time to next frame
-const t=await pg.evaluate(()=>new Promise(res=>{const b=document.querySelector('[data-act="mgIc"]');const a=performance.now();b.click();requestAnimationFrame(()=>requestAnimationFrame(()=>res(performance.now()-a)));}));
+const t=await pg.evaluate(()=>new Promise(res=>{const b=document.querySelector('[data-act="mgIc"]');if(!b)return res(-1);const a=performance.now();b.click();requestAnimationFrame(()=>requestAnimationFrame(()=>res(performance.now()-a)));}));
 console.log('click->paint ms',t.toFixed(1),'remaining cards',await pg.evaluate(()=>MM.UI.mgIcPending().length));
 await pg.screenshot({path:require('os').tmpdir()+'/mg-'+Y+'.png'});
 console.log('errors',errs.slice(0,5));await br.close();srv.close();})();
