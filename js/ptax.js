@@ -25,6 +25,8 @@
     k: { casual: 0.6, tycoon: 0.6, normal: 1, genius: 1, wall: 1, hard: 1, realism: 1.2, sandbox: 1 }
   };
   const X = MM.PTAX;
+  /* 8.6.32 확장 자리: scans = 관찰할 때 함께 도는 원가 추적(소수 지분 …), hooks = 달 · 정산 · 체납 시점에 부르는 함수. js/ptax2.js가 쓴다 */
+  X.scans = []; X.hooks = { day: [], month: [], settle: [], late: [] }; X.wageRe = /(보수|성과급|급여|수당|자문료|강연료)$/;
   const st = G => (G && G.P && G.P.tax) || null, on = G => { const T = st(G); return !!(T && T.on); };
   MM.taxState = st; MM.taxOn = on;
   const newY = () => ({ wage: 0, biz: 0, rent: 0, other: 0, fin: 0, eq: 0, re: 0, fg: 0, fw: 0, fu: 0, don: 0, wh: 0, ex: 0 });
@@ -88,10 +90,10 @@
     const trades = P.trades.filter(t => t.id > C.tid); if (trades.length) C.tid = trades[trades.length - 1].id;
     /* 금융투자: 매도 손익 − 수수료 − 거래세. 창업자 주식을 판 만큼 미뤄 둔 차익을 과세한다 */
     const sold = {}; for (const t of trades) { add('fin', (t.side === 'sell' ? t.pnl - (t.tax || 0) : 0) - (t.fee || 0)); if (t.side === 'sell') sold[t.sym] = (sold[t.sym] || 0) + t.qty; }
-    eqScan(G, T, add, trades, false);
+    eqScan(G, T, add, trades, false); for (const f of X.scans) f(G, T, add, trades, false);
     for (const s in sold) if (T.defer[s] > 0) { const q = (P.pos[s] && P.pos[s].qty) || 0, rel = rnd(T.defer[s] * sold[s] / (q + sold[s])); add('eq', rel); T.defer[s] -= rel; if (q <= 0 || T.defer[s] < 1) delete T.defer[s]; }
     /* 배당 · 이자(원천징수로 끝남) · 경영 계약 보수(근로소득, 8% 원천징수) */
-    for (const e of scan(P.incomeLog, C.il)) { if (e.gross != null) { Y.fg += e.gross; Y.fw += e.tax || 0; continue; } if (e.cat === 'wage' || /경영 (보수|성과급)$/.test(e.kind || '')) { add('wage', e.net); const w = Math.min(rnd(e.net * X.wageWh * T.k), Math.max(0, rnd(MM.availCash(P, M)))); if (w > 0) { MM.flow(P, M, -w); Y.wh += w; T.wh += w; T.paid += w; led(T, M.day, 'wh', w, e.kind); } } }
+    for (const e of scan(P.incomeLog, C.il)) { if (e.gross != null) { Y.fg += e.gross; Y.fw += e.tax || 0; continue; } if (e.cat === 'wage' || X.wageRe.test(e.kind || '')) { add('wage', e.net); const w = Math.min(rnd(e.net * X.wageWh * T.k), Math.max(0, rnd(MM.availCash(P, M)))); if (w > 0) { MM.flow(P, M, -w); Y.wh += w; T.wh += w; T.paid += w; led(T, M.day, 'wh', w, e.kind); } } }
     /* 임대 · 부동산 매각 */
     if (P.re) { for (const l of scan(P.re.led, C.rl)) add('rent', l.net); for (const s of scan(P.re.sold, C.rs)) add('re', s.got - s.price * (1 + X.reCost)); }
     /* 비상장 투자 회수 · 운용사 보수 · 구 지주 자회사 배당(원천징수 없음 → 정산 때 분리과세) */
@@ -126,7 +128,7 @@
   function init(G, optIn) { const { M, P } = G, d = M.day, diff = (P.cfg && P.cfg.diff) || 'normal';
     const T = P.tax = { v: 1, on: 1, opt: optIn ? 1 : 0, d0: d, k: X.k[diff] != null ? X.k[diff] : 1, cpi: 1, yi: 0, mon: 0, y: newY(), est: null, eq: {}, defer: {}, cf: { comp: [], cap: [] }, gf: 0, bills: [], hist: [], led: [], paid: 0, wh: 0, pen: 0, back: 0, auto: 1, late: 0, seq: 0,
       cur: { tid: P.tid || 0, il: cur0(P.incomeLog, d), rl: cur0(P.re && P.re.led, d), rs: cur0(P.re && P.re.sold, d), pv: cur0(P.priv && P.priv.done, d), bzc: cur0(P.biz && P.biz.closed, d), sbc: cur0(P.sb && P.sb.closed, d), ff: P.fundFees || 0, hi: (P.hold && P.hold.inc) || 0 } };
-    if (optIn) T.gf = gfPool(G); eqScan(G, T, () => {}, [], true); T.est = calc(T, T.y); MM.prEvent(G, 'tax.on', null, { opt: T.opt, gf: T.gf, k: T.k }); return T; }
+    if (optIn) T.gf = gfPool(G); eqScan(G, T, () => {}, [], true); for (const f of X.scans) f(G, T, () => {}, [], true); T.est = calc(T, T.y); MM.prEvent(G, 'tax.on', null, { opt: T.opt, gf: T.gf, k: T.k }); return T; }
   /* 기본 적용: 자유 플레이 새 게임(SANDBOX 제외). cfg.tax로 강제할 수 있다(true 켬 · false 끔) */
   const wants = cfg => (cfg && cfg.tax != null ? !!cfg.tax : X.on && (!cfg || !cfg.camp || cfg.camp === 'free') && !(cfg && cfg.diff === 'sandbox'));
   MM.taxEnable = function (G, v) { const T = st(G); if (v) { if (T && T.on) return no('이미 개인 세제가 적용되고 있습니다.'); if (T) { const u = T.bills; init(G, true); G.P.tax.bills = u; G.P.tax.late = unpaid(G.P.tax) > 0 && u.some(b => b.late) ? 1 : 0; } else init(G, true); return ok(`개인 세제를 적용합니다 — 오늘부터 생기는 소득만 과세하고, 오늘까지의 평가이익 ${big(G.P.tax.gf)}원은 팔 때 세금을 매기지 않습니다`); }
@@ -157,14 +159,14 @@
   function bills(G, out, month) { const T = st(G), { M, P } = G; if (!T.bills.length) return;
     if (T.auto && unpaid(T) > 0 && spare(G) >= unpaid(T)) payBills(G, null, true);
     for (const b of T.bills) { const o = owed(b); if (!(o > 0)) continue;
-      if (!b.late && M.day >= b.due) { payBills(G, null, true); const left = owed(b); if (left > 0) { b.late = 1; T.late = 1; const pen = penOf(b, X.late0); b.pen += pen; T.pen += pen; MM.prEvent(G, 'tax.late', null, { y: b.y, left, pen }); out.push({ t: 'bad', k: 'tax', pause: 1, m: `세금 ${big(left)}원을 기한까지 내지 못했습니다 — 가산금 ${big(pen)}원이 붙었고, 다 낼 때까지 달마다 ${(X.lateM * 100).toFixed(1)}%씩 더 붙습니다(세액의 ${X.lateCap * 100}%까지). 자산을 강제로 팔지는 않습니다` }); } }
+      if (!b.late && M.day >= b.due) { payBills(G, null, true); const left = owed(b); if (left > 0) { b.late = 1; T.late = 1; T.lateN = (T.lateN || 0) + 1; for (const f of X.hooks.late) f(G, T, b, left); const pen = penOf(b, X.late0); b.pen += pen; T.pen += pen; MM.prEvent(G, 'tax.late', null, { y: b.y, left, pen }); out.push({ t: 'bad', k: 'tax', pause: 1, m: `세금 ${big(left)}원을 기한까지 내지 못했습니다 — 가산금 ${big(pen)}원이 붙었고, 다 낼 때까지 달마다 ${(X.lateM * 100).toFixed(1)}%씩 더 붙습니다(세액의 ${X.lateCap * 100}%까지). 자산을 강제로 팔지는 않습니다` }); } }
       else if (!b.late && M.day === b.due - 10 && !T.auto) out.push({ t: 'warn', k: 'tax', m: `세금 납부 기한이 10거래일 남았습니다 — ${big(o)}원` }); }
     if (month && T.late) { payBills(G, null, true); for (const b of T.bills) { if (b.late && owed(b) > 0) { const pen = penOf(b, X.lateM); b.pen += pen; T.pen += pen; } } if (unpaid(T) > 0) out.push({ t: 'bad', k: 'tax', m: `밀린 세금 ${big(unpaid(T))}원 (가산금 포함) — 현금이 생기는 대로 빠져나갑니다` }); }
     T.bills = T.bills.filter(b => owed(b) > 0 || M.day < b.due); }
 
   const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), T = st(G); if (!T) return res; const { M, P } = G, out = [], k = M.day - T.d0, month = k > 0 && k % X.MON === 0;
-    if (T.on) { observe(G); if (month) { T.mon++; T.cpi *= 1 + clamp(M.macro.pi, 0, 8) / 1200; } if (k > 0 && k % X.YEAR === 0) settle(G, out); }
-    bills(G, out, month);
+    if (T.on) { observe(G); if (month) { T.mon++; T.cpi *= 1 + clamp(M.macro.pi, 0, 8) / 1200; } if (month) for (const f of X.hooks.month) f(G, T, out); if (k > 0 && k % X.YEAR === 0) { settle(G, out); for (const f of X.hooks.settle) f(G, T, out); } }
+    bills(G, out, month); if (T.on) for (const f of X.hooks.day) f(G, T, out);
     if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; } return res; };
   /* 순자산에는 더하지도 빼지도 않는다(기존 화면 · 순위 · 시험을 바꾸지 않기 위해). 낼 세금은 w.taxDue로 따로 알린다 */
   const w0 = MM.wealth; MM.wealth = function (P, M) { const w = w0(P, M), T = P.tax; if (T) w.taxDue = unpaid(T) + (T.on && T.est ? Math.max(0, T.est.due) : 0); return w; };
@@ -174,7 +176,7 @@
   MM.taxView = function (G) { const T = MM.taxSync(G) || st(G); if (!T) return { on: false, has: false, canOpt: true }; const d = G.M.day;
     return { on: !!T.on, has: true, T, opt: !!T.opt, canOff: !!T.on && (!!T.opt || G.P.cfg.diff === 'sandbox'), year: T.yi + 1, left: yrLeft(G, T), y: T.y, est: T.est, unpaid: unpaid(T), bills: T.bills.map(b => ({ id: b.id, y: b.y, amt: b.amt, pen: b.pen, paid: b.paid, owed: owed(b), due: b.due, in: b.due - d, late: !!b.late })), late: !!T.late, auto: !!T.auto, gf: T.gf, cf: { comp: sum(T.cf.comp), cap: sum(T.cf.cap) }, defer: Object.keys(T.defer).reduce((s, k) => s + T.defer[k], 0), hist: T.hist, led: T.led, paid: T.paid, pen: T.pen, back: T.back, k: T.k, cpi: T.cpi, base: X.base * T.cpi, capBase: X.capBase * T.cpi }; };
   /* 예상 세금: 지금까지의 실제 누계(now)와, 남은 기간에도 같은 속도로 번다고 볼 때의 연간 추정(year). 양도소득은 일회성이라 늘려 잡지 않는다 */
-  MM.taxForecast = function (G) { const T = MM.taxSync(G); if (!T || !T.on) return null; const el = X.YEAR - yrLeft(G, T), f = el > 0 ? X.YEAR / el : 1, Y = Object.assign({}, T.y); for (const k of ['wage', 'biz', 'rent', 'fu']) Y[k] = rnd(Y[k] * f); Y.wh = rnd(Y.wh * f); const yr = calc(T, Y);
+  MM.taxForecast = function (G) { const T = MM.taxSync(G); if (!T || !T.on) return null; const el = X.YEAR - yrLeft(G, T), f = el > 0 ? X.YEAR / el : 1, Y = Object.assign({}, T.y); for (const k of ['wage', 'biz', 'rent', 'fu']) Y[k] = rnd(Y[k] * f); Y.wh = rnd((Y.wh - (Y.pre || 0)) * f) + (Y.pre || 0);   /* 미리 낸 세금(pre)은 늘려 잡지 않는다 */ const yr = calc(T, Y);
     return { year: T.yi + 1, elapsed: el, left: yrLeft(G, T), settle: G.M.day + yrLeft(G, T), dueBy: G.M.day + yrLeft(G, T) + X.DUE, now: T.est, yearEnd: yr, monthly: rnd(Math.max(0, yr.due) / 12), unpaid: unpaid(T) }; };
   /* 세무 보고서: y를 주면 확정된 그 해, 없으면 진행 중인 해 */
   MM.taxReport = function (G, y) { const T = MM.taxSync(G) || st(G); if (!T) return null; const h = y ? T.hist.find(x => x.y === +y) : null, Y = h ? h.Y : T.y, r = h ? h.r : T.est || calc(T, T.y), tot = Math.max(0, r.comp.inc) + Math.max(0, r.cap.inc) + Y.fg + Y.fu;
@@ -212,6 +214,7 @@
     for (const b of T.bills) { if (b.paid > b.amt + b.pen + 1) e.push('고지서 초과 납부 ' + b.id); if (b.amt < 0 || b.pen < 0 || b.paid < 0) e.push('고지서 음수 ' + b.id); }
     for (const k in T.eq) { const x = T.eq[k]; if (!fin(x.inv) || !fin(x.rec) || x.inv < -1 || x.rec < -1 || x.hw < -1) e.push('지분 원가 추적 오류 ' + x.name); }   /* hw가 rec − inv보다 클 수 있다: 차익을 과세한 뒤 자본을 더 넣은 경우. 끝날 때 최종 손익과의 차이를 손실로 정산한다 */
     for (const k in T.defer) if (!(T.defer[k] >= 0)) e.push('이연 차익 음수 ' + k);
-    const pays = T.led.reduce((s, l) => s + (l.kind === 'pay' || l.kind === 'auto' || l.kind === 'wh' ? l.amt : 0), 0); if (T.led.length < 80 && Math.abs(pays - T.paid) > 2) e.push(`납부 합계 불일치 ${pays} ≠ ${T.paid}`);
+    const pays = T.led.reduce((s, l) => s + (l.kind === 'pay' || l.kind === 'auto' || l.kind === 'wh' || l.kind === 'pre' ? l.amt : 0), 0); if (T.led.length < 80 && Math.abs(pays - T.paid) > 2) e.push(`납부 합계 불일치 ${pays} ≠ ${T.paid}`);
     for (const k of ['comp', 'cap']) for (const x of T.cf[k]) if (!(x.amt > 0)) e.push('이월결손금 값 오류'); return e; };
+  MM._ptax = { calc, observe, unpaid, owed, spare, led, yrLeft, mkEq, eqDelta, eqGain, cosOf, payBills, newY, sum, big, scan, cur0, prog };
 })(typeof window !== 'undefined' ? window : globalThis);
