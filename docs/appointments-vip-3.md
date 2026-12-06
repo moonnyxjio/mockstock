@@ -1,4 +1,4 @@
-# APPOINTMENTS & VIP ACCESS 3차 — SOCIAL CAPITAL (8.6.30)
+# APPOINTMENTS & VIP ACCESS 3차 — SOCIAL CAPITAL (8.6.32)
 
 지시 원문: [specs/appointments-vip-3-directive](specs/appointments-vip-3-directive.md). 앞 기록: [1차](appointments-vip-1.md) · [2차](appointments-vip-2.md). 다른 세션용 함수: [APPT_INTERFACE](APPT_INTERFACE.md).
 
