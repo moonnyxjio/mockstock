@@ -218,7 +218,13 @@
  },
  "inactive": {},
  "deploy": {
-  "state": "PENDING"
+  "state": "DEPLOYED",
+  "main": "7693d765eb1a9115948732d3c6d9864fd83dcd31",
+  "gh_pages": "7693d765eb1a9115948732d3c6d9864fd83dcd31",
+  "build": "8.6.28+20261206n",
+  "at": "2026-12-06T04:08:56.329Z",
+  "pages_build_id": null,
+  "pages_check": "이 셸에서 조회 못 함 — 정기 작업이 재조회"
  },
  "build": "8.6.28+20261206n"
 }
