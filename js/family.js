@@ -161,7 +161,7 @@
          엔진 내부의 실제 성장(co.g) · 가격 괴리(co.m) · 앞으로의 난수는 읽지 않는다. 추정마다 분석 오차(능력이 높아도 최소 6%)가 붙어 고급 운용역도 틀린다 (6차의 내부 상태 참조는 7차에서 제거 — docs/inner-circle-7.md) */
       const co = M.cos && M.cos[o.s], fin = co && co.fin, nf = fin ? fin.length : 0;
       if (ins > 0 && co && nf >= 5 && fin[nf - 5].rev > 0) { const gPub = fin[nf - 1].rev / fin[nf - 5].rev - 1, sm = secMed[A(G, o.s).sec] || med, gEst = gPub + gErr * 0.3 * (2 * R.u() - 1), vEst = clamp(Math.log(sm / r.per), -1, 1) + aErr * (2 * R.u() - 1);
-        v += ins * (gEst - co.gHat) * 3 + clamp((AB(m, 'val') - 50) / 40, 0, 1) * vEst * 0.8; }
+        v += ins * (gEst - co.gHat) * (MM.FO_SIG ? MM.FO_SIG.g : 3) + clamp((AB(m, 'val') - 50) / 40, 0, 1) * vEst * (MM.FO_SIG ? MM.FO_SIG.v : 0.8); }
       return v + noise * (2 * R.u() - 1); };
     return rows.map(o => ({ s: o.s, v: sc(o) })).sort((a, b) => b.v - a.v).slice(0, n).map(o => o.s); }
 
