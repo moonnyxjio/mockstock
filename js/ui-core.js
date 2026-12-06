@@ -118,25 +118,103 @@
 
   /* ── 저장·불러오기 */
   const KEY = (UI.KEY = 'market-masters-save-v' + MM.ENGINE_VER);
-  const saveText = () => (S.canStore ? `<span class="dot"></span>자동 저장됨${S.saved ? ' ' + S.saved.toLocaleTimeString(KO, { hour: '2-digit', minute: '2-digit' }) : ''}${S.packed ? ' · 압축' : ''}` : '<span class="dot" style="background:var(--warn)"></span>자동 저장 실패 — 저장 공간이 부족하거나 이 브라우저에서 저장을 쓸 수 없습니다. 설정 › 내보내기로 보관하세요');
-  /* 저장: 작은 게임은 평문 JSON 그대로, 250만 자를 넘거나 저장소가 가득 차면 압축(MM.pack, 약 3배)해서 쓴다.
-     큰 저장은 압축에 시간이 걸리므로 10초에 한 번만 쓰고, 탭을 닫거나 숨길 때 바로 쓴다.
-     10분마다 마지막 정상 저장을 예비 칸(-bak)에 복사해 두고, 본 저장을 읽지 못하면 예비 칸에서 복구한다. */
-  const BIG = 2.5e6; let lastBig = 0, bigT = null, lastBak = 0;
-  /* 성능(PERF 1): 자동 진행 중에는 저장을 2초에 한 번으로 모은다(마지막 상태는 2초 안에 반드시 저장). 일시정지 · 화면 떠남 · 수동 저장은 즉시 */
-  let autoT = null, lastAutoSave = 0;
+  /* ── 저장 상태(PERFORMANCE II · SAVE SYSTEM 5단계): 실제로 확인된 저장만 「저장됨」으로 보인다
+     S.sv.st: idle · saving(쓰는 중) · ok · fail(실패 — 직전 정상본은 그대로) · readonly(다른 탭이 저장 중) / at: 마지막 정상 저장 시각 · day: 그때의 게임 날짜 · where: ls | idb */
+  S.sv = { st: 'idle', at: null, day: null, why: null, where: null, lockKnown: !(typeof navigator !== 'undefined' && navigator.locks), want: false };
+  const WHY = { quota: '브라우저 저장 공간이 부족합니다', denied: '이 브라우저에서 저장소를 쓸 수 없습니다(사생활 보호 모드 등)', unavailable: '이 브라우저에서 대용량 저장소를 쓸 수 없습니다', abort: '저장 중 오류가 났습니다', error: '저장 중 오류가 났습니다', ls: '저장 공간이 부족합니다' };
+  const saveText = () => { const v = S.sv, t = d => new Date(d).toLocaleTimeString(KO, { hour: '2-digit', minute: '2-digit' }), gd = v.day != null ? ' · 게임 ' + MM.dateOf(v.day) : '', last = v.at ? ` · 마지막 정상 저장 ${t(v.at)}${gd}` : '', a = (act, l) => `<a data-act="${act}" style="cursor:pointer;text-decoration:underline">${l}</a>`;
+    if (v.st === 'readonly') return `<span class="dot" style="background:var(--warn)"></span>다른 탭에서 이 게임이 열려 있어 이 탭은 저장하지 않습니다 ${a('saveTakeover', '이 탭에서 이어하기')}`;
+    if (v.st === 'fail') return `<span class="dot" style="background:var(--down,#e5484d)"></span>자동 저장 실패 — ${WHY[v.why] || v.why}${v.quota ? ` (${v.quota})` : ''}${last} ${a('saveRetry', '다시 시도')} · ${a('saveDl', '파일로 내보내기')}`;
+    if (v.st === 'saving') return `<span class="dot" style="background:var(--t3)"></span>저장 중…${last}`;
+    return v.at ? `<span class="dot"></span>자동 저장됨 ${t(v.at)}${gd}${v.where === 'idb' ? ' · 대용량 저장소' : ''}` : ''; };
+  const showSave = () => { S.canStore = S.sv.st !== 'fail'; const f = $('#savest'); if (f) f.innerHTML = saveText(); };
+  UI.saveText = saveText; UI.showSave = showSave;
+  /* 저장 경로
+     - 작은 판(250만 자 미만): localStorage에 바로(동기 — 창을 닫는 순간에도 남는다) + IndexedDB에 한 벌
+     - 큰 판: IndexedDB에 압축 없이(1.2초 압축 멈춤 없음). 확인되기 전에는 「저장 중」. IndexedDB를 쓸 수 없을 때만 예전처럼 압축해 localStorage
+     - 같은 탭에서 쓰기는 한 번에 하나: 쓰는 중에 들어온 요청은 가장 최신 것 하나만 남겨 이어서 쓴다(오래된 요청이 최신을 덮지 않음 — 저장소 쪽 seq 검사도 있음)
+     - 큰 판은 10초에 한 번 · 자동 진행 중에는 2초에 한 번으로 모은다. 일시정지 · 화면 숨김 · 수동 저장은 즉시.
+     - 10분마다 main을 bak으로 복사(IndexedDB) · 작은 판은 localStorage 예비 칸(-bak)도 예전대로 */
+  const BIG = 2.5e6; let lastBig = 0, bigT = null, lastBak = 0, lastIdbBak = 0;
+  let autoT = null, lastAutoSave = 0, inflight = false, pending = null, idbOk = null;
+  const SS = MM.SaveStore;
+  if (SS) SS.available().then(v => { idbOk = v; });
+  const lsMeta = (day, len, sl) => { try { localStorage.setItem(KEY + '-meta', JSON.stringify({ at: Date.now(), day, len, sl })); } catch (e) { } };   // sl: localStorage에 실제로 쓴 글자 수(압축이면 압축본) — 이 저장이 메타와 짝인지 확인
+  async function flushIdb() {
+    inflight = true;
+    while (pending) {
+      const p = pending; pending = null; const r = await SS.commit(KEY, p.raw, { day: p.day, ver: MM.ENGINE_VER, fmt: MM.SAVE_VER });
+      if (r.ok) { try { localStorage.setItem(KEY + '-idb', JSON.stringify({ at: r.rec.at, day: p.day })); } catch (e) { }   // 부팅 때 「대용량 저장소에 더 새 저장이 있었는데 읽지 못함」을 알아채기 위한 작은 표시
+        if (!p.lsOk || !S.sv.at || r.rec.at >= S.sv.at) { S.sv.at = r.rec.at; S.sv.day = p.day; S.sv.where = p.lsOk ? 'ls' : 'idb'; } S.sv.st = 'ok'; S.sv.why = null; S.saved = new Date(r.rec.at);
+        if (Date.now() - lastIdbBak > 600000) { lastIdbBak = Date.now(); SS.backup(KEY); } }
+      else if (!r.stale) {
+        if (p.lsOk) { S.sv.idbErr = r.reason; }                                   // 작은 판은 localStorage에 이미 저장됨 — 상태는 정상
+        else { let fb = false; if (r.reason !== 'quota' || p.raw.length < 1.4e7) { try { const pk = MM.pack(p.raw); localStorage.setItem(KEY, pk); lsMeta(p.day, p.raw.length, pk.length); fb = true; } catch (e) { } }   // 예비 경로: 압축해서 localStorage(들어갈 때만)
+          if (fb) { S.sv.st = 'ok'; S.sv.at = Date.now(); S.sv.day = p.day; S.sv.where = 'ls'; S.packed = true; } else { S.sv.st = 'fail'; S.sv.why = r.reason; S.sv.quota = null;
+            if (r.reason === 'quota') SS.estimate().then(e => { if (e && e.quota) { S.sv.quota = `사용 ${Math.round(e.usage / 1048576)}MB / 한도 약 ${Math.round(e.quota / 1048576)}MB`; showSave(); } }); } }
+      }
+      showSave();
+    }
+    inflight = false;
+  }
+  UI.saveIdle = () => !inflight && !pending;
   UI.save = function (force) {
     if (!S.G) return;
+    if (S.sv.st === 'readonly') { showSave(); return; }
+    if (!S.sv.lockKnown) { S.sv.want = true; return; }                         // 다른 탭이 저장 중인지 확인되기 전에는 쓰지 않는다
     if (!force && S.auto && Date.now() - lastAutoSave < 2000) { if (!autoT) autoT = setTimeout(() => { autoT = null; UI.save(); }, 2000 - (Date.now() - lastAutoSave)); return; }
     if (autoT) { clearTimeout(autoT); autoT = null; } lastAutoSave = Date.now();
     if (!force && S.bigSave && Date.now() - lastBig < 10000) { if (!bigT) bigT = setTimeout(() => { bigT = null; UI.save(true); }, 10000 - (Date.now() - lastBig)); return; }
-    const raw = MM.serialize(S.G); let ok = false, out = raw; S.bigSave = raw.length >= BIG;
-    if (!S.bigSave) { try { localStorage.setItem(KEY, raw); ok = true; } catch (e) { ok = false; } }
-    if (!ok) { try { out = MM.pack(raw); localStorage.setItem(KEY, out); ok = true; S.bigSave = true; } catch (e) { ok = false; } lastBig = Date.now(); }
-    S.canStore = ok; if (ok) { S.saved = new Date(); S.packed = out !== raw; if (Date.now() - lastBak > 600000) { lastBak = Date.now(); try { localStorage.setItem(KEY + '-bak', out); } catch (e) { try { localStorage.removeItem(KEY + '-bak'); } catch (e2) {} } } }
-    const f = $('#savest'); if (f) f.innerHTML = saveText();
+    const raw = MM.serialize(S.G), day = S.G.M.day; S.bigSave = raw.length >= BIG; if (S.bigSave) lastBig = Date.now();
+    let lsOk = false;
+    if (!S.bigSave) { try { localStorage.setItem(KEY, raw); lsMeta(day, raw.length, raw.length); lsOk = true; S.packed = false; } catch (e) { lsOk = false; } }
+    if (lsOk) { S.sv.st = 'ok'; S.sv.at = Date.now(); S.sv.day = day; S.sv.where = 'ls'; S.saved = new Date(); S.sv.why = null;
+      if (Date.now() - lastBak > 600000) { lastBak = Date.now(); try { localStorage.setItem(KEY + '-bak', raw); } catch (e) { try { localStorage.removeItem(KEY + '-bak'); } catch (e2) { } } } }
+    if (SS && idbOk !== false) { pending = { raw, day, lsOk }; if (!lsOk) S.sv.st = 'saving'; if (!inflight) flushIdb(); }
+    else if (!lsOk) { let ok = false; try { const pk = MM.pack(raw); localStorage.setItem(KEY, pk); lsMeta(day, raw.length, pk.length); ok = true; S.packed = true; } catch (e) { }   // IndexedDB가 없는 브라우저: 예전 방식
+      if (ok) { S.sv.st = 'ok'; S.sv.at = Date.now(); S.sv.day = day; S.sv.where = 'ls'; S.saved = new Date(); } else { S.sv.st = 'fail'; S.sv.why = 'ls'; } }
+    showSave();
   };
   try { addEventListener('pagehide', () => UI.save(true)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') UI.save(true); }); } catch (e) {}
+  /* 탭 하나만 저장한다(Web Locks). 다른 탭이 이미 쓰고 있으면 이 탭은 읽기 전용 — 「이 탭에서 이어하기」는 저장소의 최신 판을 다시 불러온 뒤 넘겨받는다 */
+  const LOCK = 'mm-save-writer:' + KEY;
+  UI.claimWriter = function (steal) {
+    if (typeof navigator === 'undefined' || !navigator.locks) { S.sv.lockKnown = true; return Promise.resolve(true); }
+    return new Promise(res => { navigator.locks.request(LOCK, steal ? { steal: true } : { ifAvailable: true }, lock => {
+      S.sv.lockKnown = true; if (!lock) { S.sv.st = 'readonly'; showSave(); res(false); return; }
+      if (S.sv.st === 'readonly') S.sv.st = 'idle'; showSave(); res(true); if (S.sv.want) { S.sv.want = false; setTimeout(() => UI.save(true), 0); }
+      return new Promise(() => { });                                             // 탭이 살아 있는 동안 쥐고 있는다
+    }).catch(() => { S.sv.st = 'readonly'; S.sv.lockKnown = true; showSave(); res(false); }); });   // 다른 탭이 넘겨받음
+  };
+  /* 저장 후보를 최신부터: IndexedDB main · localStorage · IndexedDB prev · bak · localStorage 예비. 길이 · 검사값이 맞지 않는 것은 손상으로 따로 보관 */
+  UI.saveCandidates = async function () {
+    const out = [], meta = (() => { try { return JSON.parse(localStorage.getItem(KEY + '-meta') || 'null'); } catch (e) { return null; } })();
+    let ls = null; try { ls = localStorage.getItem(KEY); } catch (e) { }
+    if (ls) out.push({ raw: ls, at: meta && meta.sl === ls.length ? meta.at : 0, day: meta && meta.day, src: 'ls' });   // 메타가 없으면(옛 빌드 저장) 시각 0 — IndexedDB 쪽이 있으면 그쪽이 앞선다
+    if (SS) for (const slot of ['main', 'prev', 'bak']) { const r = await SS.read(KEY, slot); if (!r) continue; if (!r.ok) { await SS.put(KEY, 'rescue', r.data, { day: r.day, from: slot }); continue; } out.push({ raw: r.data, at: r.at, day: r.day, src: 'idb-' + slot }); }
+    let bk = null; try { bk = localStorage.getItem(KEY + '-bak'); } catch (e) { } if (bk) out.push({ raw: bk, at: -1, src: 'ls-bak' });
+    const rank = c => (c.src === 'idb-main' || c.src === 'ls' ? 0 : 1);           // 본 저장(최신 두 곳) 먼저, 그 안에서는 늦게 저장된 것
+    return out.sort((x, y) => rank(x) - rank(y) || (y.at || 0) - (x.at || 0));
+  };
+  /* 가장 최신의 읽을 수 있는 저장을 불러온다. 돌려줌 { ok, src, skipped:[…] } */
+  UI.loadNewest = async function () {
+    const cs = await UI.saveCandidates(), skipped = [];
+    const lsCheck = chosen => { const c = cs.find(x => x.src === 'ls'); if (!c || c === chosen || skipped.includes('ls')) return;   // 고르지 않은 localStorage 본이 깨졌으면(옛 빌드 · 직접 손댄 경우) 지우지 않고 따로 보관
+      try { JSON.parse(MM.unpack ? MM.unpack(c.raw.trimStart()) : c.raw); } catch (e) { try { localStorage.setItem(KEY + '-unreadable', c.raw); } catch (e2) { } } };
+    for (const c of cs) { try { UI.load(c.raw); lsCheck(c); if (S.sv.st !== 'readonly') S.sv.st = 'ok'; S.sv.at = c.at > 0 ? c.at : null; S.sv.day = S.G.M.day; S.sv.where = c.src.startsWith('idb') ? 'idb' : 'ls'; S.bigSave = c.raw.length >= BIG; return { ok: true, src: c.src, skipped }; }
+      catch (e) { skipped.push(c.src); if (c.src === 'ls') { try { localStorage.setItem(KEY + '-unreadable', c.raw); } catch (e2) { } } else if (SS && c.src.startsWith('idb')) await SS.put(KEY, 'rescue', c.raw, { from: c.src }); } }
+    return { ok: false, skipped };
+  };
+  /* 대용량 저장소에 마지막으로 성공한 저장이 지금 불러온 것보다 새것이면 알린다(그 저장소를 이번에 읽지 못한 경우) */
+  UI.newerLost = function (loadedAt) { try { const m = JSON.parse(localStorage.getItem(KEY + '-idb') || 'null'); return m && m.at > (loadedAt || 0) + 1000 ? m : null; } catch (e) { return null; } };
+  /* 복구 화면: 저장소에 남은 칸을 골라 바로 불러온다(지금 상태는 undo 칸에 먼저 보관) */
+  UI.restoreSlot = async function (slot) {
+    if (!SS) return false; const r = await SS.read(KEY, slot); if (!r || !r.ok) { UI.toast('그 저장본을 읽지 못했습니다(손상).', 'bad'); return false; }
+    if (S.G) await SS.put(KEY, 'undo', MM.serialize(S.G), { day: S.G.M.day });
+    try { UI.setAuto(false, true); UI.load(r.data); UI.closeModal(); S.view = 'home'; UI.save(true); UI.render(); UI.toast(`${MM.dateOf(S.M.day)} 저장본으로 복원했습니다 — 복원 전 상태는 「복원 취소」 칸에 남겼습니다.`, 'ok'); return true; }
+    catch (e) { UI.toast('불러오기 실패: ' + e.message, 'bad'); return false; }
+  };
+  UI.downloadSave = function () { if (!S.G) return; try { const raw = MM.serialize(S.G), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' })); a.download = `market-masters-${MM.dateOf(S.M.day)}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); UI.toast('게임 파일을 내려받았습니다 — 불러오기에서 이 파일을 고르면 그대로 복원됩니다.', 'ok'); } catch (e) { UI.toast('내보내기 실패: ' + e.message, 'bad'); } };
   UI.setGame = function (G) { S.G = G; S.M = G.M; S.P = G.P; for (const k in LG) delete LG[k]; if (!S.M.assets[S.sym] || !S.M.assets[S.sym].active) S.sym = S.M.stocks.find(s => S.M.assets[s].active); S.v.nw.sel = null; S.v.nw.rsel = null; S.v.pf.rv = null; S.v.pf.dsel = null; warmLook(G); };
   /* 성능(PERF 1): 제보(루머)용 미리 본 시장을 쉬는 틈에 조금씩 만든다 — 불러온 뒤 며칠 안에 한 번 수 초 멈추던 것(MM.lookWarm, drama.js) */
   function warmLook(G) { if (!MM.lookWarm || typeof window === 'undefined') return; const ric = window.requestIdleCallback ? (f => window.requestIdleCallback(f, { timeout: 1000 })) : (f => setTimeout(() => f(null), 60));
@@ -147,6 +225,11 @@
      같은 일을 하는 칸을 따로 더 만들지 않는다: 큰 저장은 사본 하나가 수 MB라 칸이 늘면 브라우저 저장 한도를 넘는다. */
   UI.BAK = KEY + '-bak'; UI.RESCUE = KEY + '-unreadable';
   UI.backupRow = () => { let b = null, r = null; try { b = localStorage.getItem(UI.BAK); r = localStorage.getItem(UI.RESCUE); } catch (e) { } if (!b && !r) return ''; const day = raw => { try { return MM.dateOf(JSON.parse(MM.unpack ? MM.unpack(raw) : raw).day); } catch (e) { return '날짜 모름'; } }; return `<div class="t2" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">기기에 남은 보관본:${b ? `<button class="btn" data-act="impBak" data-v="bak">예비 저장 (${day(b)})</button>` : ''}${r ? `<button class="btn" data-act="impBak" data-v="rescue">열지 못한 저장 (${day(r)})</button>` : ''}</div>`; };
+  /* 대용량 저장소(IndexedDB)의 복구용 칸 — 설정 화면이 열린 뒤 비동기로 채운다 */
+  const SLOT_KO = { main: '최신 저장', prev: '직전 저장', bak: '예비 저장(10분)', undo: '복원 취소(복원 직전 상태)', rescue: '읽지 못한 저장(보관만)' };
+  UI.idbSlotsFill = async function () { const el = $('#idb-slots'); if (!el || !MM.SaveStore) return; const L = await MM.SaveStore.list(KEY), ks = Object.keys(L); if (!ks.length) { el.innerHTML = ''; return; }
+    const est = await MM.SaveStore.estimate();
+    el.innerHTML = `<div class="t2" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">대용량 저장소:${ks.map(k => { const x = L[k]; return `<button class="btn" data-act="restoreSlot" data-v="${k}" ${!x.ok || k === 'rescue' ? 'disabled' : ''} title="${new Date(x.at).toLocaleString(KO)} · ${Math.round(x.len / 1024)}KB">${SLOT_KO[k]}${x.day != null ? ' (' + MM.dateOf(x.day) + ')' : ''}${x.ok ? '' : ' — 손상'}</button>`; }).join('')}${est && est.quota ? `<span class="t3" style="font-size:11px">사용 ${Math.round(est.usage / 1048576)}MB / 한도 약 ${Math.round(est.quota / 1048576)}MB</span>` : ''}</div>`; };
 
   /* ── 시간 진행: 하루씩 순서대로 처리하고, 주요 사건이 나오면 멈춘다 */
   UI.advance = function (n) {
