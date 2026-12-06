@@ -19,7 +19,7 @@
     const dg = (b.dg = { v: 1, seq: 0, works: [], wip: null, ph: 1, qa: 1, ch: 'mkt', auto: 0, sub: null, aud: 0, rep: 0.1, rcv: 0, log: [], rp: null, writers: 0, pir: 0 });
     const R = RR(G, 'init', b.id), h = b.hist[b.hist.length - 1];
     if (h && h.rev > 0) { const n = clamp(Math.round(h.rev / (40e4 * cpiOf(G))), 1, 12); for (let i = 0; i < n; i++) dg.works.push(mkWork(G, b, R, 'ebook', 0.6, 1, 'mkt', 6)); dg.aud = rnd(h.rev / 1e4); dg.rcv = rnd(h.rev); dg.log.push({ d: G.M.day, t: '', m: `지난 장부를 이어받아 판매 중인 콘텐츠 ${n}개를 만들었습니다` }); }
-    b.mat = b.own = 1 + dg.writers; return dg; }
+    MM.sbSetOwn(b, 1 + dg.writers); return dg; }
   MM.dgEnsure = ensure;
   function mkWork(G, b, R, ty, q, pi, ch, age, topic) { const dg = b.dg; return { id: ++dg.seq, nm: `${topic || R.pick(TOP)} ${MM.DG_TYPE[ty].ko}`, ty, q: +q.toFixed(2), pi, ch, age: age || 0, fresh: 1, sold: 0, rev: 0, last: 0, hit: 1 }; }
 
@@ -56,7 +56,7 @@
     /* 5. 평판: 품질 · 판매량 */
     dg.rep = clamp(dg.rep + (avgQ(dg) - 0.5) * 0.015 + Math.min(0.012, units / 8000) - 0.004 * dg.rep, 0.02, 1);
     if (dg.upd) { const w = dg.works.slice().sort((x, y) => x.fresh - y.fresh)[0]; if (w) { w.fresh = Math.min(1, w.fresh + MM.DG_TYPE[w.ty].upd); w.q = +Math.min(0.98, w.q + 0.03).toFixed(2); ev('', `「${w.nm}」을(를) 업데이트했습니다 — 다시 노출됩니다`); } dg.upd = 0; }
-    b.mat = b.own = 1 + dg.writers; dg.rp = rp; dg.log = dg.log.concat(rp.ev.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); }
+    MM.sbSetOwn(b, 1 + dg.writers); dg.rp = rp; dg.log = dg.log.concat(rp.ev.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); }
   const avgQ = dg => (dg.works.length ? dg.works.reduce((a, w) => a + w.q, 0) / dg.works.length : 0.5);
 
   (MM.SOLO_U = MM.SOLO_U || {}).digital = MM.dgUnit; (MM.SOLO_L = MM.SOLO_L || {}).digital = MM.dgLoad;
@@ -86,7 +86,7 @@
     if (o.auto != null) { const a = clamp(+o.auto | 0, 0, 2); if (a > dg.auto) { const cost = rnd(MM.DG_AUTO[a].c * cpiOf(G)); if (MM.availCash(G.P, G.M) < cost) return no(`자동화 투자에 ${man(cost)}원이 필요합니다.`); MM.flow(G.P, G.M, -cost); b.put = (b.put || 0) + cost; dg.auto = a; return ok(`${MM.DG_AUTO[a].ko} 도입 — ${man(cost)}원, 제작 시간 ${Math.round((1 - MM.DG_AUTO[a].k) * 100)}% 감소`); } return no('자동화는 되돌릴 수 없습니다.'); }
     if (o.sub != null) { if (+o.sub && dg.works.length < 5) return no('구독 상품은 콘텐츠 5개부터 열 수 있습니다.'); dg.sub = dg.sub || { n: 0, pi: 1 }; dg.sub.on = +o.sub ? 1 : 0; if (o.spi != null) dg.sub.pi = clamp(+o.spi | 0, 0, 2); return ok(dg.sub.on ? '구독 상품을 열었습니다 — 낱개 판매는 조금 줄고 매달 고정 수입이 생깁니다' : '구독을 닫았습니다'); }
     if (o.spi != null && dg.sub) { dg.sub.pi = clamp(+o.spi | 0, 0, 2); return ok('구독료를 바꿨습니다'); }
-    if (o.writers != null) { dg.writers = clamp(+o.writers | 0, 0, 20); b.mat = b.own = 1 + dg.writers; return ok(`제작자 ${dg.writers}명 — 한 명이 월 100시간 만들고 월 ${man(200e4 * cpiOf(G))}원을 받습니다`); }
+    if (o.writers != null) { dg.writers = clamp(+o.writers | 0, 0, 20); MM.sbSetOwn(b, 1 + dg.writers); return ok(`제작자 ${dg.writers}명 — 한 명이 월 100시간 만들고 월 ${man(200e4 * cpiOf(G))}원을 받습니다`); }
     return ok('설정을 바꿨습니다'); };
   MM.dgStage = function (b) { const dg = b.dg; if (!dg) return { i: 0 }; if (b.corp) return { i: 5, ko: '콘텐츠 법인' }; if (dg.writers) return { i: 4, ko: '제작팀' }; if (dg.sub && dg.sub.on) return { i: 3, ko: '구독 플랫폼' }; if (dg.works.length >= 8) return { i: 2, ko: '콘텐츠 라이브러리' }; if (dg.works.length) return { i: 1, ko: '판매 중' }; return { i: 0, ko: '첫 콘텐츠 제작' }; };
   MM.DG_STAGES = ['첫 콘텐츠 제작', '판매 중', '콘텐츠 라이브러리', '구독 플랫폼', '제작팀', '콘텐츠 법인'];

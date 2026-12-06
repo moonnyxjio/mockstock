@@ -38,7 +38,7 @@
       const p = mkProj(G, b, R, { tier: 1 }); p.price = rnd(Math.max(p.bud, h.rev * 0.6) / 1e4) * 1e4; p.dn = rnd(p.h * 0.3); p.mo = 0; p.who = 0; p.qs = 0.6; fl.pj.push(p);
       fl.mtc.push({ id: ++fl.seq, cl: p.cl, fee: rnd(h.rev * 0.25 / 1e4) * 1e4, h: 6, m: 0 }); fl.rcv = rnd(h.rev); fl.log.push({ d: G.M.day, t: '', m: '지난 장부를 이어받아 진행 중 계약 · 유지보수 고객을 만들었습니다. 사업장은 재택으로 시작합니다 (운영 탭에서 바꿀 수 있음)' });
     } else for (let i = 0; i < 3; i++) fl.off.push(mkProj(G, b, R, { tier: i < 2 ? 0 : 1 }));
-    fl.cand = [0, 1, 2].map(() => mkDev(G, b, R)); b.mat = b.own = 1 + fl.team.length; return fl; }
+    fl.cand = [0, 1, 2].map(() => mkDev(G, b, R)); MM.sbSetOwn(b, 1 + fl.team.length); return fl; }
   MM.flEnsure = ensure;
 
   /* 사장 시간: 직접 맡은 프로젝트 · 유지보수 · 팀 관리 · 외주 관리 · 제품 개발 · 영업(견적) */
@@ -97,7 +97,7 @@
     /* 7. 과로 · 탈진 */
     fl.ov = strain > 0.2 ? (fl.ov || 0) + 1 : 0; if (fl.ov >= 3 && R.chance(0.3)) { fl.ov = 0; fl.bos = (fl.bos || 0) + 1; for (const p of fl.pj) if (p.who === 0) p.mo++; fl.rep = clamp(fl.rep - 0.05, 0.01, 1); ev('bad', '몸이 버티지 못했습니다 — 한 달 동안 직접 맡은 작업이 멈춰 모든 납기가 한 달씩 밀립니다', 1); }
     else if (fl.ov === 2) ev('bad', `업무량 ${Math.round(LB.r * 100)}% — 이대로면 탈진합니다. 작업 시간을 줄이거나, 외주 · 개발자에게 맡기세요`, 1);
-    fl.rep = clamp(fl.rep - 0.002 - 0.01 * Math.max(0, fl.rep - 0.75), 0.05, 1);   /* 평판은 납품으로 쌓이고 쉬면 천천히 식는다 */ b.mat = b.own = 1 + fl.team.length; fl.rp = rp; fl.log = fl.log.concat(rp.ev.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); }
+    fl.rep = clamp(fl.rep - 0.002 - 0.01 * Math.max(0, fl.rep - 0.75), 0.05, 1);   /* 평판은 납품으로 쌓이고 쉬면 천천히 식는다 */ MM.sbSetOwn(b, 1 + fl.team.length); fl.rp = rp; fl.log = fl.log.concat(rp.ev.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); }
   function deliver(G, b, p, R, ev, rp) { const fl = b.fl, T = MM.FL_TIER[p.tier], late = Math.max(0, p.mo - p.dl), cut = Math.min(0.6, 0.15 * late), q = p.qs + (p.sat || 0), rest = rnd(p.price * 0.7 * (1 - cut));
     fl.pj = fl.pj.filter(x => x !== p); fl.done++; rp.deliv++; fl.due.push({ amt: rest, m: T.pay, cl: p.cl, r: p.bad });
     const need = [0.45, 0.5, 0.6, 0.7][p.tier], cs = clamp(0.5 + (q - need) * 1.5 - (late ? 0.15 * late : 0), 0, 1); fl.cli = fl.cli || {}; const prev = fl.cli[p.cl]; fl.cli[p.cl] = +(prev == null ? cs : prev * 0.5 + cs * 0.5).toFixed(2); if (Object.keys(fl.cli).length > 40) delete fl.cli[Object.keys(fl.cli)[0]];
@@ -157,9 +157,9 @@
   MM.flProduct = function (G, id, name) { const b = getB(G, id); if (!b) return no('프리랜서 사업이 아닙니다.'); if (b.fl.prod) return no('이미 자체 제품이 있습니다.'); name = String(name || '').trim().slice(0, 14) || b.name + ' 클라우드';
     b.fl.prod = { nm: name, h: 0, live: 0, lv: 0, users: 0, px: 1, mrr: 0 }; if (!b.fl.pw) b.fl.pw = 20; return ok(`자체 제품 「${name}」 개발을 시작합니다 — ${MM.FL_SAAS.build}시간을 쌓으면 출시합니다 (지금 월 ${b.fl.pw}시간)`); };
   MM.flHire = function (G, id, cid) { const b = getB(G, id); if (!b) return no('프리랜서 사업이 아닙니다.'); const d = b.fl.cand.find(x => x.id === +cid); if (!d) return no('지원자를 찾을 수 없습니다.'); if (b.fl.team.length >= 39) return no('직원은 39명까지입니다.');
-    b.fl.cand = b.fl.cand.filter(x => x !== d); b.fl.team.push(d); b.mat = b.own = 1 + b.fl.team.length; return ok(`개발자 ${d.nm}(${MM.FL_STACK[d.st].ko} · 실력 ${Math.round(d.sk * 100)}) 고용 — 월급 ${man(d.pay * cpiOf(G))}원. 일감이 없어도 월급은 나갑니다`); };
+    b.fl.cand = b.fl.cand.filter(x => x !== d); b.fl.team.push(d); MM.sbSetOwn(b, 1 + b.fl.team.length); return ok(`개발자 ${d.nm}(${MM.FL_STACK[d.st].ko} · 실력 ${Math.round(d.sk * 100)}) 고용 — 월급 ${man(d.pay * cpiOf(G))}원. 일감이 없어도 월급은 나갑니다`); };
   MM.flFire = function (G, id, did) { const b = getB(G, id); if (!b) return no('프리랜서 사업이 아닙니다.'); const d = b.fl.team.find(x => x.id === +did); if (!d) return no('직원을 찾을 수 없습니다.');
-    b.fl.team = b.fl.team.filter(x => x !== d); if (!b.fl.team.length) for (const p of b.fl.pj) if (p.who === 'team') p.who = 0; b.mat = b.own = 1 + b.fl.team.length; return ok(`${d.nm}을(를) 내보냈습니다`); };
+    b.fl.team = b.fl.team.filter(x => x !== d); if (!b.fl.team.length) for (const p of b.fl.pj) if (p.who === 'team') p.who = 0; MM.sbSetOwn(b, 1 + b.fl.team.length); return ok(`${d.nm}을(를) 내보냈습니다`); };
   MM.flStage = function (b) { const fl = b.fl; if (!fl) return { i: 0 }; if (b.corp) return { i: 6, ko: '기술 법인' }; if (fl.prod && fl.prod.live && fl.prod.mrr > 0) return { i: 5, ko: 'SaaS · 자체 제품' }; if (fl.team.length >= 4) return { i: 4, ko: '개발 스튜디오' }; if (fl.team.length) return { i: 3, ko: '개발팀' }; if (fl.pj.some(p => p.who === 'out')) return { i: 2, ko: '외주 활용' }; if (fl.rep >= 0.45) return { i: 1, ko: '전문 개발자' }; return { i: 0, ko: '프리랜서' }; };
   MM.FL_STAGES = ['프리랜서', '전문 개발자', '외주 활용', '개발팀', '개발 스튜디오', 'SaaS · 자체 제품', '기술 법인'];
 })(typeof window !== 'undefined' ? window : globalThis);

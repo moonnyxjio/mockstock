@@ -25,7 +25,7 @@
     const ec = (b.ec = { v: 1, kind, seq: 0, items: [], sup: [], finds: [], inb: [], ch: kind === 'used' ? 'plat' : kind === 'retail' ? 'mkt' : 'own', site: kind === 'mall' ? 1 : 0, ad: kind === 'mall' ? 1 : 0, auto: { re: 0, wk: 1, cap: 0, md: 1 }, staff: 0, lg: 0, brand: kind === 'mall' ? 0.08 : 0, crm: 0, rep: 0.1, rcv: 0, cost: 0, cogsBill: 0, woBill: 0, woPend: 0, log: [], rp: null, pl: null, hunt: 0, sold: 0 });
     const R = RR(G, 'init', b.id); refresh(G, b, R);
     if (b.hist.length && b.hist[b.hist.length - 1].rev > 0) { ec.auto.re = 1; ec.log.push({ d: G.M.day, t: '', m: '예전 장부를 이어받았습니다 — 재고 기록이 없어 빈 진열대로 시작합니다. 매입 탭에서 물건을 채우거나 자동 재주문을 켜 두세요 (켜 둠)' }); }
-    b.mat = b.own = 1 + ec.staff; return ec; }
+    MM.sbSetOwn(b, 1 + ec.staff); return ec; }
   MM.ecEnsure = ensure;
   function refresh(G, b, R) { const ec = b.ec, c = cpiOf(G); if (ec.kind === 'used') { ec.finds = [0, 1, 2].map(() => mkFind(G, b, R)); return; } const cats = Object.keys(MM.SUP_CAT); ec.sup = [0, 1, 2, 3].map(() => Object.assign(MM.supMake(R, R.pick(cats), c), { id: ++ec.seq })); if (ec.pl && ec.pl.st === 'done') ec.sup.unshift(Object.assign({}, ec.pl.sup, { id: ++ec.seq })); }
   function mkFind(G, b, R) { const ec = b.ec, T = R.pick(USED_CAT), rare = R.chance(0.06), cond = +clamp(0.25 + R.u() * 0.7, 0.1, 0.98).toFixed(2), mv = rnd(T.mv * cpiOf(G) * (0.5 + cond) * (rare ? 2.5 + R.u() * 3 : 0.8 + R.u() * 0.4) / 1e3) * 1e3; return { id: ++ec.seq, nm: (rare ? '희귀 ' : '') + T.ko, cond, rare: rare ? 1 : 0, mv, ask: rnd(mv * (0.45 + R.u() * 0.35) / 1e3) * 1e3 }; }
@@ -82,7 +82,7 @@
     if (ec.kind === 'used') { if (R.chance(0.08)) { const f = mkFind(G, b, R); f.rare = 1; f.mv = rnd(f.mv * 2.5 / 1e3) * 1e3; f.nm = '희귀 ' + f.nm.replace('희귀 ', ''); ec.finds.unshift(f); ev('ok', `제보: ${f.nm} 매물 — 시세 ${man(f.mv)}원짜리를 ${man(f.ask)}원에 판다고 합니다`, 1); } if (R.chance(0.03 * ec.items.length)) { const it = R.pick(ec.items); if (it) { ev('bad', `${it.nm} 거래 사기 시도 — 입금 확인 전에 물건을 보내지 않아 피했습니다. 그달 문의가 줄었습니다`); } } }
     else { if (R.chance(0.025) && ec.items.length) { const it = R.pick(ec.items.filter(i => i.q > 0)); if (it) { it.rv = Math.min(5, (it.rv || 4) + 0.3); ev('ok', `${it.nm} 리뷰가 커뮤니티에 퍼졌습니다 — 한동안 잘 팔립니다`); it.age = Math.max(0, it.age - 3); } } if (R.chance(0.02)) { ev('bad', '경쟁 판매자가 같은 상품을 원가에 풀었습니다 — 이번 달 순위가 밀립니다'); ec.rep = Math.max(0.02, ec.rep - 0.04); } }
     if (Math.floor(M.day / 21) % 2 === 0) refresh(G, b, R); ec.hunt = 0;
-    b.mat = b.own = 1 + ec.staff; ec.rp = rp; ec.log = ec.log.concat(rp.ev.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); }
+    MM.sbSetOwn(b, 1 + ec.staff); ec.rp = rp; ec.log = ec.log.concat(rp.ev.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); }
   const avg = (L, f) => (L.length ? L.reduce((a, x) => a + f(x), 0) / L.length : 0);
   function weight(G, ec, it) { if (!it.cat) return 1; const ref = MM.supRef(it.cat, cpiOf(G)); return MM.SUP_CAT[it.cat].base * Math.exp(-3 * (it.px / ref - 1)) * (0.5 + (it.rv || 3.5) / 7); }
 
@@ -132,7 +132,7 @@
     if (o.ch != null) { const ok2 = ec.kind === 'used' ? ['local', 'plat'] : ec.kind === 'retail' ? ['mkt', 'own', 'both'] : ['own', 'both']; if (!ok2.includes(o.ch)) return no('이 업종에서 쓸 수 없는 채널입니다.'); if ((o.ch === 'own' || o.ch === 'both') && !ec.site) return no('자사몰을 먼저 만들어야 합니다.'); ec.ch = o.ch; }
     if (o.site != null && +o.site && !ec.site) { const cost = rnd(300e4 * c); if (MM.availCash(G.P, G.M) < cost) return no(`자사몰 제작에 ${man(cost)}원이 필요합니다.`); MM.flow(G.P, G.M, -cost); b.put = (b.put || 0) + cost; ec.site = 1; return ok(`자사몰 오픈 — ${man(cost)}원. 이제 오픈마켓 수수료 없이 직접 팔 수 있지만, 손님은 광고 · 브랜드로 모아야 합니다`); }
     if (o.ad != null) ec.ad = clamp(+o.ad | 0, 0, 4); if (o.lg != null) ec.lg = +o.lg ? 1 : 0;
-    if (o.staff != null) { ec.staff = clamp(+o.staff | 0, 0, 30); b.mat = b.own = 1 + ec.staff; return ok(`운영 직원 ${ec.staff}명 — 한 명이 월 160시간 포장 · 응대 · 등록을 맡고 월 ${man(250e4 * c)}원을 받습니다`); }
+    if (o.staff != null) { ec.staff = clamp(+o.staff | 0, 0, 30); MM.sbSetOwn(b, 1 + ec.staff); return ok(`운영 직원 ${ec.staff}명 — 한 명이 월 160시간 포장 · 응대 · 등록을 맡고 월 ${man(250e4 * c)}원을 받습니다`); }
     for (const k of ['re', 'wk', 'cap', 'md']) if (o[k] != null) ec.auto[k] = clamp(+o[k] | 0, 0, k === 'wk' || k === 'cap' ? 3 : 1);
     return ok('설정을 바꿨습니다'); };
   MM.ecBrand = function (G, id) { const b = getB(G, id); if (!b || b.ec.kind === 'used') return no('소매 · 쇼핑몰만 자체 브랜드를 만듭니다.'); const ec = b.ec, c = cpiOf(G); if (ec.pl) return no('이미 자체 브랜드가 있습니다.'); if (ec.sold < 300) return no(`판매 실적 300개부터 (지금 ${ec.sold}개) — 무엇이 팔리는지 알아야 합니다.`);

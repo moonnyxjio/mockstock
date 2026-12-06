@@ -20,5 +20,7 @@
     publish: D('pubip', { reg: 0, menu: '출간 분야', hr: null, mgr: '편집장', fz: 0, unit: '편집팀', add: '편집팀 +1' }), gamedev: D('game', { reg: 0, menu: '장르 폭', hr: null, mgr: 'PD', fz: 0, unit: '개발팀', add: '개발팀 +1' }),
     logis: D('logis', { menu: '취급 화물', mgr: '센터장', fz: 0, unit: '거점', add: '거점 +1' }), hotel: D('hosp', { menu: '객실 구성', hr: null, mgr: '총지배인', fz: 0, unit: '호텔', add: '호텔 +1' })
   };
+  /* 업종 모델이 일하는 사람 수(b.own)를 바꿀 때: 점포 장부의 상권별 수(b.reg)를 같이 맞춘다 — 온라인 · 1인 사업은 상권 하나에 모아 둔다 */
+  MM.sbSetOwn = (b, n) => { b.mat = b.own = n; if (b.reg) { const k = Object.keys(b.reg)[0] || 'std'; b.reg = { [k]: n }; } };
   MM.sbModel = k => MM.SB_MODEL[k] || D('retail', {});
 })(typeof window !== 'undefined' ? window : globalThis);

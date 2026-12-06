@@ -44,7 +44,7 @@
       while (n-- > 0) { const s = mkStu(G, b, R); s.mode = 'one'; s.fee = Math.min(feeOf(G, b, s), s.bud); s.m = 1 + Math.floor(R.u() * 4); s.sat = 0.6; s.tch = 0; tu.st.push(s); }
       assign(b); tu.log.push({ d: G.M.day, t: '', m: '지난 장부를 이어받아 학생 명단을 만들었습니다' });
     } else for (let i = 0; i < 3; i++) tu.off.push(offer(G, b, R));
-    b.mat = b.own = 1 + tu.ins.length; return tu; }
+    MM.sbSetOwn(b, 1 + tu.ins.length); return tu; }
   MM.tuEnsure = ensure;
 
   function offer(G, b, R, o) { const s = mkStu(G, b, R, o); s.mode = b.tu.mode; s.ex = G.M.day + 42; return s; }
@@ -123,9 +123,9 @@
     const lv0 = matLv(tu); tu.mp += MM.TU_MK[tu.mk] || 0; const lv1 = matLv(tu); if (lv1 > lv0) ev('ok', `자체 교재 ${lv1}단계 완성 — 준비 시간이 줄고 수업 효과가 오릅니다${lv1 >= 1 ? '. 장기 커리큘럼을 운영할 수 있습니다' : ''}`);
     /* 8. 강사 후보 (매 분기 새로) */
     if (!tu.cand.length || Math.floor(M.day / 21) % 3 === 0) tu.cand = [0, 1, 2].map(() => mkIns(G, b, R));
-    b.mat = b.own = 1 + tu.ins.length; tu.rp = rp; tu.log = tu.log.concat(rp.ev.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); }
+    MM.sbSetOwn(b, 1 + tu.ins.length); tu.rp = rp; tu.log = tu.log.concat(rp.ev.map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); }
   function fits(G, b, s) { return s.bud >= feeOf(G, b, s) && s.dif <= 0.65; }
-  function join(G, b, s, fee) { const tu = b.tu; s.fee = fee || feeOf(G, b, s); s.m = 0; s.sat = 0.6; s.tch = null; delete s.ex; tu.st.push(s); assign(b); b.mat = b.own = 1 + tu.ins.length; }
+  function join(G, b, s, fee) { const tu = b.tu; s.fee = fee || feeOf(G, b, s); s.m = 0; s.sat = 0.6; s.tch = null; delete s.ex; tu.st.push(s); assign(b); MM.sbSetOwn(b, 1 + tu.ins.length); }
 
   /* 프랜차이즈 과잉 모집 자동 중단 (창업자 결정 §10): 가맹점 이익률이 7% 밑으로 내려가면 경고하고 모집을 멈춘다. 12% 넘게 회복하면 다시 연다. 끌 수 있다 (b.fz.na) */
   function fzGuard(G, b, out) { const f = b.fz; if (!f || f.na || b.cid) return; const m = MM.sbUnit(G, b, true).margin;
@@ -173,9 +173,9 @@
     if (act === 'tch') { const t = +v; if (t && !tu.ins.some(i => i.id === t)) return no('강사를 찾을 수 없습니다.'); const cnt = tu.st.filter(x => x.tch === t && x !== s).length; if (cnt >= (t ? tu.ins.find(i => i.id === t).cap : tu.cap)) return no('그 선생님은 정원이 찼습니다.'); s.tch = t; return ok(`${s.nm} 담당을 바꿨습니다`); }
     return no('알 수 없는 행동'); };
   MM.tuHire = function (G, id, cid) { const b = getB(G, id); if (!b) return no('과외 브랜드가 아닙니다.'); const tu = b.tu, c = tu.cand.find(x => x.id === +cid); if (!c) return no('후보를 찾을 수 없습니다.'); if (tu.ins.length >= 39) return no('강사는 39명까지입니다.');
-    tu.cand = tu.cand.filter(x => x !== c); tu.ins.push(c); assign(b); b.mat = b.own = 1 + tu.ins.length; return ok(`강사 ${c.nm}(실력 ${Math.round(c.sk * 100)}) 고용 — 기본급 월 ${man(c.base * cpiOf(G))}원 + 맡은 학생 수강료의 50%`); };
+    tu.cand = tu.cand.filter(x => x !== c); tu.ins.push(c); assign(b); MM.sbSetOwn(b, 1 + tu.ins.length); return ok(`강사 ${c.nm}(실력 ${Math.round(c.sk * 100)}) 고용 — 기본급 월 ${man(c.base * cpiOf(G))}원 + 맡은 학생 수강료의 50%`); };
   MM.tuFire = function (G, id, iid) { const b = getB(G, id); if (!b) return no('과외 브랜드가 아닙니다.'); const tu = b.tu, i = tu.ins.find(x => x.id === +iid); if (!i) return no('강사를 찾을 수 없습니다.');
-    tu.ins = tu.ins.filter(x => x !== i); for (const s of tu.st) if (s.tch === i.id) s.tch = null; assign(b); let lost = 0; for (const s of tu.st.slice()) { const mine = tu.st.filter(x => x.tch === 0).length; if (s.tch === 0 && mine > tu.cap) { tu.st = tu.st.filter(x => x !== s); lost++; } } b.mat = b.own = 1 + tu.ins.length;
+    tu.ins = tu.ins.filter(x => x !== i); for (const s of tu.st) if (s.tch === i.id) s.tch = null; assign(b); let lost = 0; for (const s of tu.st.slice()) { const mine = tu.st.filter(x => x.tch === 0).length; if (s.tch === 0 && mine > tu.cap) { tu.st = tu.st.filter(x => x !== s); lost++; } } MM.sbSetOwn(b, 1 + tu.ins.length);
     return ok(`강사 ${i.nm}을(를) 내보냈습니다${lost ? ` — 맡을 사람이 없어 학생 ${lost}명이 그만뒀습니다` : ''}`); };
   MM.tuStage = function (b) { const tu = b.tu; if (!tu) return { i: 0, ko: '개인 과외' }; const n = tu.st.length, g = tu.st.filter(s => s.mode === 'grp').length;
     if (b.corp) return { i: 5, ko: '교육 법인' }; if (tu.ins.length >= 3 && n >= 30) return { i: 4, ko: '학원급' }; if (tu.ins.length) return { i: 3, ko: '강사 고용' }; if (g >= 4) return { i: 2, ko: '그룹 수업' }; if (tu.px >= 3 && tu.rep >= 0.5) return { i: 1, ko: '고액 전문 과외' }; return { i: 0, ko: '개인 과외' }; };
