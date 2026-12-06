@@ -38,6 +38,7 @@
 | `js/ui-link.js` · `link.css` (8.6.39, 거래 · 리서치 동선 세션) | 공통 종목 연결 `UI.lk`. `UI.nav` · `UI.act.pick/go/research/openNews/order` · `V.market/research/portfolio/news.render`를 감싼다(index.html에서 `ui-c.js` 바로 뒤). `js/ui-a.js` 주문 패널 2줄 · `js/ui-b.js` 리서치 머리 1곳 · 포트폴리오 보유 표 끝 열을 이 세션이 고쳤다(`UI.lk` 없으면 원래대로). 주문창 마크업 · `S.v.mk` 필드 이름을 바꾸면 `FIELDS`를 같이 본다. 다른 화면에서 종목으로 이을 때는 `UI.lk.openTrade` · `openResearch`를 부른다. 고정 id `#lk-*`는 튜토리얼이 쓴다 ([trade-research-link](trade-research-link.md)) |
 | `js/learn.js` · `js/learn-text.js` · `js/ui-learn.js` · `learn.css` (8.6.40, 튜토리얼 세션 `claude/learn-onboarding`) | 배움터. `ui-learn.js`는 **`onboard.js` 뒤(맨 끝)** 에 둔다 — `UI.render` · `UI.header` · `UI.welcome` · `UI.hook.ticket` · `UI.act.pick` · `onbStart` · `onbMore` · 시작 화면 · RESEARCH render를 감싸고, 옛 가이드 `MM.ONB_QUESTS` · `MM.NAV_UNLOCK`(research · portfolio)을 감싼다. 저장 키 `P.tut`. RESEARCH 개요 맨 위에 `#ln-brief`를 넣는다. 다른 세션은 강조 대상으로 고정 id를 쓰면 된다(지금 `#lk-buy` · `#lk-sell` · `#tk-qty` · `#tk-go` · `#alist`). 새 학습 모듈은 `MM.learnRegister` — [learn-onboarding](learn-onboarding.md) |
 | `js/supply.js` · `js/solo-ec.js` · `js/ui-ec.js` (8.7.0, V8.7-1) | 공통 공급망. 재고 로트(`MM.lot*`) · 계약 기록(`MM.pcMake` · `MM.scOffer`)은 업종 공통 — 다른 업종은 함수를 불러 쓰고 고치지 않는다. 계약을 깨는 변경은 [supply-chain-interface](specs/supply-chain-interface.md)에 먼저 적는다. 커머스 기록은 `ec.v` 2 |
+| `js/growth.js` · `js/ui-growth.js` (8.7.1, 성장 시스템 세션) | 통합 성장. `MM.advance` · `MM.addXP` · `MM.grant` · `MM.newGame`을 감싼다(index.html에서 `people-text.js` 바로 앞 — 모든 경제 엔진 뒤). 다른 엔진의 상태를 **읽기만** 한다: `P.sb.brands`(hist · own · fr · corp) · `P.biz.cos`(fin · listed · execs · pats · par · hold · dead · sold) · `P.ma.hist` · `P.fo` · `P.office`(`MM.ofLevel`) · `P.ac`(rep · papers · alumni · given) · `MM.world(P).tal/tech` · `P.dlg.x.rel` · `P.appt.rec` · `P.lx`(items · sets · fac). 이 모양을 바꾸면 `node tools/qa/growth/gx-sim.js` · `gx-compat.js`를 같이 돌린다. 저장 키 `P.gx`만 쓰고 저장 형식 번호는 건드리지 않는다. 화면은 `UI.views.career.render` · `UI.header`를 감싼다(상단 `.xpbar .row span` 글자). 다른 세션은 경험치를 직접 `MM.addXP`로 주지 말고 `MM.gxAward(G, 분야, n, 출처)`를 쓴다(출처마다 연 상한). 상세 [growth-system](growth-system.md) |
 | `README.md` · `docs/BACKLOG.md` · `docs/ROADMAP.md` · `CHANGELOG.md` | 한 줄씩 덧붙이는 문서라 충돌이 잦다 — 양쪽 줄을 모두 살린다 |
 
 ## 3. 빌드 식별자
@@ -87,7 +88,8 @@
 새 시험 파일을 만들기 전에 모든 원격 브랜치의 `tools/qa`·`tests`를 확인한다: `for b in $(git branch -r | grep -v HEAD); do git ls-tree -r --name-only $b -- tools/qa tests; done | sort -u`.
 세션별로 쓰는 구간: **t170~t179 INNER CIRCLE**. t170~t179를 다 써서(2026-12-06) 다음 INNER CIRCLE 시험은 **tic01~tic99**(`tools/qa/fable/tic01.js` …)를 쓴다. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.
 세션별로 쓰는 구간: **t170~t179 INNER CIRCLE** · **`tools/qa/appt/t-appt-N.js` · `p-appt-N.js` 일정 세션(APPOINTMENTS & VIP ACCESS)**. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다. **`tools/qa/hf/th<N>.js` · `uih<N>.js` · `tests/people.test.js` · `tests/people-econ.test.js` HUMAN FACTOR 세션**.
-개인 세제 · 위험 세션의 시험은 **t200~t219**(`tools/qa/tax/`)를 쓴다. 배움터(튜토리얼) 세션은 **`tools/qa/learn/tl-*.js` · `tests/learn.test.js`**.
+개인 세제 · 위험 세션의 시험은 **t200~t219**(`tools/qa/tax/`)를 쓴다.
+성장 시스템 세션의 시험은 **`tools/qa/growth/gx-*.js`**를 쓴다. 배움터(튜토리얼) 세션은 **`tools/qa/learn/tl-*.js` · `tests/learn.test.js`**.
 
 **작업 폴더에 심볼릭 링크를 만들지 않는다.** 다른 작업 폴더(worktree)에서 시험하려고 `node_modules`를 링크로 걸면 `git add -A`에 딸려 들어간다(`.gitignore`의 `node_modules/`는 폴더만 막았다 — 8.6.38에서 `node_modules`로 고침). 저장소에 링크가 있으면 **Pages 빌드가 실패하고 화면은 조용히 이전 빌드에 머문다**(2026-12-06, 8.6.38 배포 때 실제로 일어남). 배포 뒤에는 브랜치 해시만 보지 말고 Pages의 `build.js` id를 다시 조회한다.
 

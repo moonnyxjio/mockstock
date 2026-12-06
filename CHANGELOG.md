@@ -2,6 +2,16 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-06 — 8.7.1 GROWTH I: 통합 성장 — 분야 숙련도 · 성과 기록 · 칭호 · 목표 · 해금 안내 (빌드 `8.7.1+20261206b`)
+
+- 창업자 지시 PRE-LAUNCH EXPERIENCE OVERHAUL D · E (원문 [directives/2026-12-06-pre-launch-overhaul-growth.md](docs/specs/directives/2026-12-06-pre-launch-overhaul-growth.md)). 결함 E-03 · E-04 · E-05 · K-08(QA-07 · 12 · 17 · 18).
+- **공통 레벨 + 분야 숙련도 8개** `js/growth.js`: INVESTOR · ENTREPRENEUR · EXECUTIVE · STRATEGIST · SCHOLAR · PATRON · SOCIALITE · COLLECTOR. 점포 · 개인사업 · 회사 · 상장 · 인수 · 특허 · 대학 · 인재 · 관계 · 비서실 · 수집이 실제 성과로 공통 레벨을 올린다.
+- **성과 기록 30종**: 게임 상태에서 읽은 결과의 단계, 처음 넘을 때 한 번만. 지속 성과는 분야마다 연 60 상한. 구매 · 클릭 · 시간만으로는 쌓이지 않음. 실패 뒤 재기 기록. 도전과제 11종 추가(LEAGUE).
+- **칭호**: 순자산이 아니라 경로로 — 분야별 5단 + 업적 칭호 + 대표 칭호(가장 높은 분야 + 둘째 분야 수식어), 직접 고르기. 상단 막대에 대표 칭호.
+- **목표 · 해금** `js/ui-growth.js`: CAREER에 성장 · 목표 · 잠긴 콘텐츠 · 투자 능력치 탭. 성장 단계 8개, 돈 말고 남길 것 9개(세대 계승은 「개발 예정」 표시만), 잠긴 콘텐츠마다 조건 · 진행률 · 남은 개월 · 할 일 · 열린 뒤 할 것 · 바로 가기.
+- 기존 저장: 새 키 `P.gx`만, 저장 형식 번호 그대로(R-01과 독립). 처음 진행 때 지금 상태로 한 번 소급(레벨 등은 줄지 않음). 옛 저장 8개 시험 통과.
+- 밸런스(10유형 × 시드 3 × 60개월): 1인 과외 36개월 LV 2 → 5, 카페 2 → 4, 투자 4 그대로, 방치 2. 문서 [growth-system](docs/growth-system.md) 7장. 시험 `tools/qa/growth/gx-sim.js` · `gx-compat.js` · `gx-ui.js`.
+
 ## 2026-12-06 — 8.7.0 INDUSTRIAL I: 공통 공급망 — 유통기한 · 매입 계약 · 납품 계약 (빌드 `8.7.0+20261206a`)
 
 - 창업자 지시 「MINI TYCOON & INDUSTRIAL INTEGRATION」 재전달 §3 · §6 (원문 [directives/2026-12-06-industrial-integration-founder.md](docs/specs/directives/2026-12-06-industrial-integration-founder.md)). §1 과로 · §2 진행도 12항목 · §4 업종 개발 가이드 · §5 STEP 2 분리는 8.6.33에 이미 있음. **V8.7 전담 세션은 여전히 없다** — 이 스레드가 V8.7-1을 맡았다.
