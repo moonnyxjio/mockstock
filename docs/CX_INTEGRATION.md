@@ -49,3 +49,7 @@ MM.cxRekey(G, 'tl:123', 'person:77');   // 관계 · 기억 태그 · 마지막 
 ## 7. 시험
 
 `node tools/content/conv-build.cjs` — 원고 전체를 실제 엔진에 넣고 모든 길(대화당 최대 64개)을 끝까지 진행한다. `npm test`의 `talk.test.js`가 같은 것을 `--check`로 확인하고, 경제 불변 · 저장 복원 · 화자 고정 · 등록부 · 인물 ID 이전을 시험한다.
+
+## 8. HUMAN FACTOR H1 등록 현황 (8.6.36, HUMAN FACTOR 세션이 덧붙임)
+
+`js/people.js`가 이 계약으로 등록한 것: 키 종류 `person`(명단을 떠난 사람) · `tl` 재등록(기본 등록은 숫자 ID를 문자열과 비교해 늘 "없음"이었고 교수를 못 찾았다 — **대화 엔진 세션 확인 요청**), 발동 `hf_joined_me` · `hf_left_me` · `hf_ex_to_rival` · `hf_ex_founded` · `hf_alum_joined` · `hf_tenure` · `hf_retired`(모두 `bound: 'event'`). 살아 있는 `rv:` · `of:` · `fo:` · `tl:` 키는 옮기지 않고, 죽은 키만 `MM.cxRekey`로 `person:<ID>`에 옮긴다(열린 대화가 있으면 닫힌 뒤). 원고 작가용 표: [HF_CONTENT_CONTRACT](HF_CONTENT_CONTRACT.md).

@@ -37,6 +37,8 @@
 | `js/threat2.js` | 위험 II: 조건 확장, 실제 인물 연결, 조사, 후속 영향, 비용 대비 효과 |
 | `js/pr-talk.js` | 세제 · 위험 사건 → 대사 엔진 발동(문장 없음) |
 | `js/threat.js` | 개인 위험 · 사건 10종: 노출도 · 징후 · 예방 계약 · 대응 · 장부 반영, 경호 인터페이스 |
+| `js/people-econ.js` | THE HUMAN FACTOR H2-A: 인물마다 개인 장부(월급 · 세금 · 생활비 · 투자 · 빚 · 파산 · 재기), 근황, 재산 이력, 공개 범위 ([설명](docs/human-factor-h2a.md)) |
+| `js/people.js`, `js/people-text.js` | THE HUMAN FACTOR H1: 공통 인물 등록소 — 라이벌 · 인재 · 비서실 · 운용 책임자를 한 인물 ID로, 인생 기록 · 성격 · 관계 · 기억 · 재산 참조, 옛 저장 이전 ([설명](docs/human-factor-h1.md)) |
 | `js/ui-*.js`, `js/icons.js` | 12개 메뉴 화면 |
 
 차트는 TradingView Lightweight Charts, 아이콘은 Lucide를 사용합니다. 차트 라이브러리와 글꼴은 `vendor/`에 들어 있어 인터넷 없이도 동작합니다.

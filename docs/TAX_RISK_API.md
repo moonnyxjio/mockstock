@@ -190,7 +190,7 @@ const r = MM.taxTransfer(G, { kind: 'gift', dir: 'out', value: 시가, asset: { 
 
 `who = { src, key, name, role, pid }`. `key`는 대사 엔진의 인물 키 그대로다: `of:<비서실 직원 id>` · `rv:<라이벌>` · `tl:<인재 id>`. **사람을 만들어 내지 않는다** — 맞는 실제 인물이 없으면 `who`는 `null`이다.
 - 8.6.31의 내부자 사건 `who.key`는 직원 id 그대로였다. 8.6.38부터 `of:` 접두를 붙인다.
-- 공통 인물 ID(HUMAN FACTOR)가 생기면 `pid`를 채우고, 대사 엔진의 `MM.cxRekey`와 같은 때에 `P.risk.inc[].who.key` · `P.risk.fx[].who.key` · `P.prev.list[].who.key`를 옮기면 된다.
+- `pid` = HUMAN FACTOR 공통 인물 ID(`MM.hfId(G, key)`). 등록소가 없는 트리에서는 `null`. 원래 키가 죽어(퇴사 · 해임) 등록소가 `MM.cxRekey`로 옮길 때, 지난 사건의 `who.key`는 그대로 둔다 — `pid`로 같은 사람을 찾는다.
 
 ### 5.6 대사 엔진 발동 (CAPITALISM & IDIOTS · LIVE MESSENGER)
 

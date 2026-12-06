@@ -78,5 +78,10 @@ if (E.OF_ROLES.guard) { const G = rich(NG({}, 3000e8), { roles: ['chief', 'sec',
   const g = P.office.staff.find(s => s.role === 'gchief' || s.role === 'guard'); ok(E.RISK.ACCESS[g.role] > 0, '경호 직무도 권한 표에 있다'); const I = force(G, 'trespass', { home: P.lx.props[0].id, name: '저택' }, { due: G.M.day + 30, log: [] }); E.riskProbe(G, I.id); const ev = E.cxState(P).mk; ok(Object.keys(ev).some(k => /^risk_probe:/.test(k)), '조사 결과 발동의 화자 = 경호 · 총괄 직원');
   E.taxEnable(G, true); ok(E.taxAdvisor(G) && E.taxAdvisor(G).role === 'wm' && E.taxKeeper(G).role === 'sec', '세무 고문 = 자산관리 담당, 일정 = 비서'); ok(aud(G).length === 0, '감사 ' + aud(G).join(' / ')); }
 else console.log('    (경호 직무가 없는 트리 — 생략)');
+if (E.hfId) { const G = rich(NG({ seed: 77 }, 3000e8)), P = G.P, R = P.risk, ss = P.office.staff, s = ss[0], pid = E.hfId(G, 'of:' + s.id); ok(!!pid, 'HUMAN FACTOR 등록소가 직원의 공통 인물 ID를 준다: ' + pid);
+  const x0 = hz(G, 'insider').x, a = E.hfPerson(G, pid), w0 = E.hfWealth(G, pid), d0 = a.ac ? a.ac.d : null; if (a.ac) { a.ac.d = (w0.cash || 0) + (w0.inv || 0) + 5e8; const h = hz(G, 'insider'); ok(E.hfWealth(G, pid).debt > w0.cash + w0.inv && h.x > x0 && h.why.some(w => /빚에 쫓기는 직원/.test(w[0])), `그 사람의 실제 장부(빚 > 재산)가 내부자 위험의 원인으로 잡힌다: ${x0.toFixed(3)} → ${h.x.toFixed(3)}`); a.ac.d = d0; ok(Math.abs(hz(G, 'insider').x - x0) < 1e-9, '빚이 없어지면 원래대로'); }   /* 장부 값을 잠깐 바꿔 읽기만 확인하고 되돌린다 */
+  for (const t in E.RISK_TYPES) delete R.cool[t]; const HOT = E.RISK_TYPES.insider.base; E.RISK_TYPES.insider.base = 0.9; let I = null; for (let i = 0; i < 12 && !I; i++) { step(G, 21); I = R.inc.find(v => v.k === 'insider'); } E.RISK_TYPES.insider.base = HOT;
+  ok(I && I.who && I.who.pid === E.hfId(G, I.who.key) && /^h/.test(String(I.who.pid)), '내부자 사건의 당사자에 공통 인물 ID가 붙는다: ' + (I && I.who ? I.who.key + ' = ' + I.who.pid : '없음')); ok(E.prEvents(G).filter(e => e.who && /^risk\./.test(e.kind)).every(e => e.who.pid === E.hfId(G, e.who.key)), '사건 기록의 pid = 등록소의 ID'); ok(E.hfAudit(G).length === 0 && aud(G).length === 0, '인물 등록소 · 장부 감사'); }
+else console.log('    (HUMAN FACTOR가 없는 트리 — 생략)');
 
 console.log(`${n}개 확인 · ${fail ? fail + '개 실패' : 'ALL OK'}`); process.exit(fail ? 1 : 0);

@@ -33,6 +33,8 @@
 | `js/ci-volNN.js` · `docs/content/CI_INDEX.*` | 자동 생성 — 손으로 고치지 말고 `tools/content/ci-parse.js` · `ci-index.js`를 다시 돌린다. 원고 원문(`docs/content/dialogue-volNN.md`)은 고치지 않는다 |
 | `js/ptax.js` · `js/threat.js` (8.6.31) | 개인 세제 · 위험 엔진. `MM.advance` · `MM.newGame` · `MM.wealth`를 감싸고(`js/wealth.js` 뒤에 불러온다), `lxSell` · `lxSellHome` · `holdSell` · `acDonate` · `acFound`를 감싼다. 다른 엔진의 기록(거래 · 소득 · 정산 · 폐업 목록)을 읽기만 한다 — 그 기록의 모양을 바꾸면 `tools/qa/tax/t200.js`를 같이 돌린다. 인터페이스는 [TAX_RISK_API](TAX_RISK_API.md) |
 | `js/ptax2.js` · `js/threat2.js` · `js/pr-talk.js` (8.6.38) | 세제 II · 위험 II · 대사 발동. `ptax2`는 `ptax` 바로 뒤, `threat2`는 `threat` 바로 뒤, `pr-talk`는 대사 엔진(`talk-pilot.js`) 뒤에 불러온다. `MM.maStakeSell` · `MM.sellLife` · `MM.riskRespond` · `MM.taxAudit` · `MM.riskAudit`를 감싼다. 다른 엔진은 `MM.PTAX.scans/hooks` · `MM.RISK.hooks` · `MM.RISK_AFTER` · `MM.RISK_FX`에 더한다 — 파일을 고치지 않는다 |
+| `js/people-econ.js` (8.6.37) | HUMAN FACTOR 세션. 개인 장부 `P.hf.p[id].ac` · 근황 · 재산 이력. 다른 엔진의 장부는 읽기만 한다(연봉 값). **성격 모델의 정본은 `MM.hfTraits(G, key)`** — 새 성격 체계를 따로 만들지 않는다(QA_HANDOFF 0장). 다른 화면에서 인물 프로필로 가려면 `MM.UI.hfOpen(key)`. 메신저 대화 머리 `.mg-top b`의 클릭을 `js/ui-hf.js`가 듣는다(메신저 파일은 고치지 않음 — 마크업이 바뀌면 이 연결만 꺼진다) |
+| `js/people.js` · `js/people-text.js` · `js/ui-hf.js` (8.6.36) | HUMAN FACTOR 전담 세션(`claude/human-factor-h1`). 공통 인물 등록소 `P.hf`는 `js/people.js`만 쓴다 — 다른 세션은 [human-factor-h1](human-factor-h1.md) 7장의 함수(`MM.hfId` · `MM.hfView` · `MM.hfRelAdd` · `MM.hfRemember` · `MM.hfRegister` · `MM.hfLink`)로 읽고 요청한다. 다른 엔진을 고치지 않고 읽기만 하며 `MM.advance`를 맨 바깥에서 감싼다(**index.html에서 모든 엔진 뒤, `icons.js` 앞** — 새 엔진은 `people-text.js` 앞에 넣는다). 대화 엔진에는 등록 함수만 부른다: 키 종류 `person` 추가, `tl` 재등록(숫자 ID 비교 · 교수 포함), 발동 `hf_*` 7종. 인물 키를 새로 만드는 세션은 `rv:` · `of:` · `fo:` · `tl:` · `person:` 중 하나를 쓰고 새 접두어를 만들지 않는다. 메뉴 `people`은 `js/ui-core.js` `NAV` 끝에 한 줄 |
 | `README.md` · `docs/BACKLOG.md` · `docs/ROADMAP.md` · `CHANGELOG.md` | 한 줄씩 덧붙이는 문서라 충돌이 잦다 — 양쪽 줄을 모두 살린다 |
 
 ## 3. 빌드 식별자
@@ -81,7 +83,7 @@
 
 새 시험 파일을 만들기 전에 모든 원격 브랜치의 `tools/qa`·`tests`를 확인한다: `for b in $(git branch -r | grep -v HEAD); do git ls-tree -r --name-only $b -- tools/qa tests; done | sort -u`.
 세션별로 쓰는 구간: **t170~t179 INNER CIRCLE**. t170~t179를 다 써서(2026-12-06) 다음 INNER CIRCLE 시험은 **tic01~tic99**(`tools/qa/fable/tic01.js` …)를 쓴다. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.
-세션별로 쓰는 구간: **t170~t179 INNER CIRCLE** · **`tools/qa/appt/t-appt-N.js` · `p-appt-N.js` 일정 세션(APPOINTMENTS & VIP ACCESS)**. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.
+세션별로 쓰는 구간: **t170~t179 INNER CIRCLE** · **`tools/qa/appt/t-appt-N.js` · `p-appt-N.js` 일정 세션(APPOINTMENTS & VIP ACCESS)**. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다. **`tools/qa/hf/th<N>.js` · `uih<N>.js` · `tests/people.test.js` · `tests/people-econ.test.js` HUMAN FACTOR 세션**.
 개인 세제 · 위험 세션의 시험은 **t200~t219**(`tools/qa/tax/`)를 쓴다.
 
 

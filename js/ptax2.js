@@ -91,7 +91,7 @@
   X.hooks.month.push((G, T) => { if (!T.pre) return; const due = T.est ? Math.max(0, rnd(T.est.due)) : 0; if (due >= 1e4) prepay(G, T, due, true); });   // 지금까지 번 것에 대한 세액(이미 낸 것 제외)만 — 아직 벌지 않은 소득의 세금을 당겨 걷지 않는다
 
   /* 세무 고문 · 일정 담당: 실제 비서실 직원. 고문이 있다고 세금이 줄지 않는다 */
-  const staffBy = (G, roles) => { const O = G.P.office, ss = O ? O.staff.filter(s => !s.leave) : []; for (const r of roles) { const s = ss.find(x => x.role === r); if (s) return { src: 'office', key: 'of:' + s.id, name: s.name, role: s.role, pid: null }; } return null; };
+  const staffBy = (G, roles) => { const O = G.P.office, ss = O ? O.staff.filter(s => !s.leave) : []; for (const r of roles) { const s = ss.find(x => x.role === r); if (s) { let pid = null; try { pid = MM.hfId ? MM.hfId(G, 'of:' + s.id) || null : null; } catch (e) { pid = null; } return { src: 'office', key: 'of:' + s.id, name: s.name, role: s.role, pid }; } } return null; };   // pid = HUMAN FACTOR 공통 인물 ID
   MM.taxAdvisor = G => staffBy(G, ['wm', 'legal']);
   MM.taxKeeper = G => staffBy(G, ['sec', 'chief', 'wm', 'legal']);
   /* 자금 마련 방법: 실제로 실행할 수 있는 것만. cost = 그 돈을 만드는 데 더 드는 세금(올해 세액 계산에 그대로 넣어 본 값), net = 손에 들어오는 돈 */

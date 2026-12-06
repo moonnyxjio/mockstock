@@ -1,0 +1,32 @@
+// HUMAN FACTOR H2-A 장기 시험: 개인 경제. 사람 많은 판 시드 3개 × 30년(기본). 해마다 감사(장부 보존식 포함).
+// 꾸미지 않은 판에서 실제로 나온 사례를 찾는다: 많이 벌고도 재산이 준 사람 · 적게 벌고도 불린 사람 · 파산 · 재기 · 폭락장에 던진 사람/더 산 사람.
+// 특정 시드의 결과는 밸런스의 증거가 아니다 — 가능한지, 깨지지 않는지, 저장과 속도가 어떻게 느는지 본다.
+// 사용: node tools/qa/hf/th2.js [년수=30]
+const fs = require('fs'), vm = require('vm'), path = require('path'), ROOT = path.join(__dirname, '../../..'), YEARS = +process.argv[2] || 30;
+function load(skip) { const ctx = { console, Math, Date, JSON, Intl }; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx); const html = fs.readFileSync(ROOT + '/index.html', 'utf8');
+  for (const f of [...html.matchAll(/<script src="js\/([^"]+)\.js"/g)].map(m => m[1]).filter(f => !/^ui-|icons|notices|share|daily|onboard/.test(f) && !(skip && skip.test(f)))) vm.runInContext(fs.readFileSync(ROOT + '/js/' + f + '.js', 'utf8'), ctx, { filename: f }); return ctx.MM; }
+const MM = load(), B = load(/^people/), H1 = load(/^people-econ/); let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('  FAIL', m); } };
+const stepOf = E => (G, n) => { for (let i = 0; i < n; i++) { if (G.P.pend) E.decide(G, G.P.pend.def); E.advance(G); } }, W = v => MM.HF_TXT.won(v);
+function world(E, seed) { const step = stepOf(E), G = E.newGame({ seed, camp: 'free', diff: 'normal', monthly: 0 }); E.flow(G.P, G.M, 8000e8 - G.P.cash); step(G, 21); E.bizFound(G, { mk: 'soft', name: '가온', tick: 'GAON', cap: 300e8 }); step(G, 42);
+  const c = E.ensureBiz(G.P).cos.find(x => x.owner === 'me'); for (const role of ['CTO', 'CMO', 'COO', 'CFO']) { const t = E.talents(G.P).filter(t => !t.emp && !t.gone && !t.self && E.TAL_FIELDS[t.field].roles.includes(role)).sort((a, b) => E.talRole(b, role) - E.talRole(a, role))[0]; if (t) E.talOffer(G, c.id, t.id, { role, sal: E.talWant(t) * 1.6, opt: 0.02, term: 3 }); }
+  E.acFound(G, '가온대학교', 2000e8); for (const k in E.AC_DEPTS) E.acDept(G, k); for (const t of E.talents(G.P)) if (!t.emp && !t.gone && t.age >= 28) t.known = 2; E.acView(G); for (const x of E.acProfCands(G).filter(x => !x.full).slice(0, 6)) E.acProfHire(G, x.t.id);
+  for (const r of ['chief', 'wm', 'buyer', 'estate', 'scout', 'sec']) E.ofHire(G, E.ofCandidates(G).filter(x => x.role === r)[0].key); E.ofRules(G, 1e9); for (let i = 0; i < 20; i++) G.P.office.cmds.push({ id: 'T' + i, k: 'FIN_REPORT', st: 'done', by: 'x', d0: 0, log: [] });
+  E.foOpen(G); E.foHire(G, E.foCands(G).filter(x => !x.small).sort((a, b) => b.sk - a.sk)[0].key); E.foMandate(G, { strat: 'balanced', autoLim: 5e8 }); E.foFund(G, 1000e8); return G; }
+{ const g0 = world(B, 23), g1 = world(H1, 23), g2 = world(MM, 23); let t = Date.now(); stepOf(B)(g0, 756); const t0 = Date.now() - t; t = Date.now(); stepOf(H1)(g1, 756); const t1 = Date.now() - t; t = Date.now(); stepOf(MM)(g2, 756); const t2 = Date.now() - t;
+  console.log(`[시간] 3년(756일) — 등록소 없이 ${t0}ms · H1만 ${t1}ms · H1+H2-A ${t2}ms (하루 ${((t2 - t0) / 756).toFixed(2)}ms 차이) · 저장 ${(B.serialize(g0).length / 1024).toFixed(0)} → ${(H1.serialize(g1).length / 1024).toFixed(0)} → ${(MM.serialize(g2).length / 1024).toFixed(0)}KB`); ok(t2 < t0 * 1.5 + 600, '진행이 50% 넘게 느려짐');
+  const pick = (E, G) => JSON.stringify([G.P.cash, E.wealth(G.P, G.M).total, G.M.rivals.map(r => r.cash), E.rngState(G.M), G.P.biz.cos.map(c => [c.cash, c.shares])]); ok(pick(B, g0) === pick(MM, g2), '개인 경제가 시장 · 장부를 바꿈'); }
+const seen = { rich_down: 0, poor_up: 0, bankrupt: 0, recover: 0, panic: 0, dip: 0, newjob: 0, splurge: 0 };
+for (const seed of [23, 31, 4242]) { const G = world(MM, seed), step = stepOf(MM), ex = { bankrupt: new Set(), recover: new Set(), panic: new Set(), dip: new Set(), newjob: new Set(), splurge: new Set() };
+  for (let y = 1; y <= YEARS; y++) { for (let m = 0; m < 12; m++) { step(G, 21); for (const id in G.P.hf.p) for (const x of G.P.hf.p[id].now || []) if (ex[x[1]]) ex[x[1]].add(id); }
+    const e = MM.hfAudit(G); ok(e.length === 0, `시드 ${seed} ${y}년: ${e.slice(0, 3).join(' / ')}`); ok(!G.P.hfErr, `시드 ${seed} ${y}년 오류: ${G.P.hfErr}`);
+    if (y === 1 || y === 10 || y === 20 || y === YEARS) { const H = G.P.hf, A0 = Object.values(H.p).filter(p => p.ac), live = p => !(p.st === 'lost' || p.st === 'left' || p.role === 'founder'), A = A0.filter(live), st = [0, 0, 0, 0]; for (const p of A) st[p.ac.s]++; const sz = JSON.stringify(H).length, all = MM.serialize(G).length, acs = A0.reduce((s, p) => s + JSON.stringify(p.ac).length + JSON.stringify(p.now || []).length + JSON.stringify(p.wh || 0).length, 0);
+      console.log(`[시드 ${seed}] ${y}년: 인물 ${Object.keys(H.p).length} · 장부 ${A0.length} (움직이는 장부 ${A.length}: 괜찮음 ${st[0]} · 빠듯 ${st[1]} · 빚에 쫓김 ${st[2]} · 파산 ${st[3]}) · 등록소 ${(sz / 1024).toFixed(0)}KB (그중 장부 · 근황 · 이력 ${(acs / 1024).toFixed(0)}KB) / 저장 ${(all / 1024).toFixed(0)}KB (${(sz / all * 100).toFixed(1)}%)`); } }
+  /* 꾸미지 않은 판에서 나온 사례 */
+  const A = Object.values(G.P.hf.p).filter(p => p.ac && p.ac.f.w > 0), yr = p => Math.max(1, (G.M.day - p.d0) / 252), inc = p => p.ac.f.w / yr(p), nw = p => p.ac.c + p.ac.u * p.ac.ix - p.ac.d, med = A.map(inc).sort((a, b) => a - b)[A.length >> 1];
+  const richDown = A.filter(p => inc(p) > med && yr(p) >= 8 && nw(p) < inc(p) * 0.5).sort((a, b) => inc(b) - inc(a))[0], poorUp = A.filter(p => inc(p) <= med && yr(p) >= 8 && nw(p) > p.ac.f.o * 3 && nw(p) > 3e7).sort((a, b) => nw(b) - nw(a))[0];
+  if (richDown) { seen.rich_down++; console.log(`  많이 벌고도 못 모은 사람: ${richDown.name} — 연 ${W(inc(richDown))} 벌며 ${yr(richDown).toFixed(0)}년, ${W(richDown.ac.f.o)} → ${W(nw(richDown))} (씀씀이 ${MM.hfEcon.propOf(G, richDown).toFixed(2)})`); }
+  if (poorUp) { seen.poor_up++; console.log(`  적게 벌고도 불린 사람: ${poorUp.name} — 연 ${W(inc(poorUp))} 벌며 ${yr(poorUp).toFixed(0)}년, ${W(poorUp.ac.f.o)} → ${W(nw(poorUp))} (씀씀이 ${MM.hfEcon.propOf(G, poorUp).toFixed(2)})`); }
+  for (const k in ex) { if (ex[k].size) seen[k]++; } console.log(`  30년 동안: 파산 ${ex.bankrupt.size}명 · 재기 ${ex.recover.size}명 · 폭락장에 던짐 ${ex.panic.size}명 · 더 삼 ${ex.dip.size}명 · 게임 밖 재취업 ${ex.newjob.size}명 · 큰 충동 구매 ${ex.splurge.size}명`);
+  const r = MM.restore(MM.serialize(G)); ok(JSON.stringify(r.P.hf) === JSON.stringify(G.P.hf), `시드 ${seed}: 저장 복원 뒤 다름`); ok(JSON.stringify(G.P.hf).length < 900 * 1024, `시드 ${seed}: 등록소 900KB 초과`); }
+console.log(`[사례가 나온 시드 수 / 3] ${JSON.stringify(seen)}`); if (YEARS >= 20) ok(seen.poor_up >= 1, '적게 벌고 불린 사람이 한 판에도 없음');   // 8년 넘게 지켜본 사람만 센다 — 짧은 판에서는 보지 않는다 ok(seen.splurge >= 1 && seen.newjob >= 1, '충동 구매 · 재취업이 한 판에도 없음');
+console.log(fail ? `FAIL ${fail}` : `ALL OK (시드 3 × ${YEARS}년)`); process.exit(fail ? 1 : 0);

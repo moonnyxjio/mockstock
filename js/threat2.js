@@ -1,7 +1,7 @@
 /* MARKET MASTERS — 위험 · 사건 II (THREAT & INCIDENT II, 8.6.38). js/threat.js 뒤에 읽는다.
    threat.js의 확장 자리(MM.RISK.hooks)와 내부 함수(MM._risk)만 쓴다. 난수는 위험 엔진의 것(MM._risk.rng)만 — 시장 난수를 건드리지 않는다. 위험이 꺼진 게임에서는 아무 일도 하지 않는다.
    1. 발생 조건: 유동자산 · 직원이 가진 권한 · 회사의 제품과 기술 · 사이가 나쁜 경쟁자 · 직원 신뢰 · 지난 사건의 뒤탈을 실제 상태에서 읽어 노출도에 곱한다
-   2. 인물 연결: 사건의 당사자는 실제 인물 키(of:<비서실 직원> · rv:<라이벌> · tl:<인재>)다. 사람을 만들어 내지 않는다. 당사자가 없으면 who는 비어 있다
+   2. 인물 연결: 사건의 당사자는 실제 인물 키(of:<비서실 직원> · rv:<라이벌> · tl:<인재>)와 공통 인물 ID(pid, HUMAN FACTOR)다. 사람을 만들어 내지 않는다. 당사자가 없으면 who는 비어 있다
    3. 연쇄: 징후 → 조사(MM.riskProbe) → 대응 → 결과 → 후속 영향(R.fx). 후속 영향은 표(MM.RISK_AFTER)와 처리기(MM.RISK_FX)로 늘릴 수 있다. 모든 단계는 사건의 log에 남는다
    4. 비용 대비 효과: MM.riskCostBenefit — 예방 수단을 한 단계 올릴 때의 연 비용과 줄어드는 기대 피해. 예방은 사건을 없애지 못한다(예방 효과 상한 92%, 차단 확률 상한 95%) */
 (function (root) {
@@ -15,13 +15,19 @@
   /* 권한이 큰 직무일수록 내부자 사건의 가능성과 피해가 크다 */
   K.ACCESS = { chief: 1.5, wm: 1.5, gchief: 1.2, sec: 1, butler: 1, buyer: 1, estate: 1, guard: 0.8, legal: 0.7, scout: 0.5, acad: 0.4, scholar: 0.4 };
   const accOf = s => K.ACCESS[s.role] || 0.5;
-  const person = (src, key, name, role) => ({ src, key, name, role, pid: null });   // pid: HUMAN FACTOR 공통 인물 ID 자리. 지금은 대사 엔진의 인물 키를 그대로 쓴다
-  const keeper = G => { const O = G.P.office, ss = O ? O.staff.filter(s => !s.leave) : []; for (const r of ['gchief', 'chief', 'sec', 'legal', 'butler', 'guard']) { const s = ss.find(x => x.role === r); if (s) return person('office', 'of:' + s.id, s.name, s.role); } return null; };
+  /* HUMAN FACTOR(js/people.js, 8.6.37) 연결 — 읽기만 한다. 등록소가 없거나 바뀌어도 위험 엔진은 그대로 돈다
+     pid = 공통 인물 ID(직업이 바뀌어도 같은 사람). 그 사람의 성격(돈 · 충성 · 시기)과 개인 장부(빚이 재산보다 많은가 · 파산 이력)가 내부자 사건의 가능성을 바꾼다 */
+  const hfPid = (G, key) => { try { return MM.hfId ? MM.hfId(G, key) || null : null; } catch (e) { return null; } };
+  const hfLean = (G, key) => { try { if (!MM.hfTraits || !MM.hfId) return { m: 1, stress: 0 }; const t = MM.hfTraits(G, key), pid = MM.hfId(G, key), w = pid && MM.hfWealth ? MM.hfWealth(G, pid) : null; if (!t) return { m: 1, stress: 0 };
+      const stress = w && w.debt > 0 && w.debt > (w.cash || 0) + (w.inv || 0) ? 1 : 0, c = v => (Number.isFinite(v) ? v : 0.5) - 0.5; return { m: clamp(1 + 0.5 * c(t.money) - 0.6 * c(t.loyal) + 0.3 * c(t.envy) - 0.2 * c(t.duty) + 0.4 * stress, 0.5, 2), stress }; } catch (e) { return { m: 1, stress: 0 }; } };
+  const person = (G, src, key, name, role) => ({ src, key, name, role, pid: hfPid(G, key) });
+  const keeper = G => { const O = G.P.office, ss = O ? O.staff.filter(s => !s.leave) : []; for (const r of ['gchief', 'chief', 'sec', 'legal', 'butler', 'guard']) { const s = ss.find(x => x.role === r); if (s) return person(G, 'office', 'of:' + s.id, s.name, s.role); } return null; };
   const talk = (G, on, I, vars, imp) => { const w = MM.prTalk && ((I.who && I.who.key && (I.st !== 'sign' || I.k === 'scam' || (I.pb && I.pb.found)) ? I.who : null) || keeper(G)); if (w) MM.prTalk(G, on, on + ':' + I.id + ':' + (I.log ? I.log.length : 0), vars, w, imp); };
 
   /* ═════════ 1. 실제 상태에서 더 읽는 값 ═════════ */
   K.hooks.facts.push((G, f) => { const { M, P } = G, R = st(G), d = M.day; let liq = f.cash; for (const s in P.pos) { const a = M.assets[s]; if (a && a.active) liq += P.pos[s].qty * a.last; } f.liquid = rnd(liq);
     f.acc = f.staff.reduce((s, x) => s + accOf(x), 0); f.accAvg = f.staff.length ? f.acc / f.staff.length : 0;
+    f.lean = {}; let lm = 0, ls = 0; for (const x of f.staff) { const l = hfLean(G, 'of:' + x.id); f.lean[x.id] = l; lm += l.m; ls += l.stress; } f.leanAvg = f.staff.length ? lm / f.staff.length : 1; f.stressN = ls;
     f.tech = clamp(f.cs.reduce((s, c) => s + (c.prods ? c.prods.filter(p => !p.dead).length : 0) + (c.dev ? 1 : 0), 0) / 6, 0, 1);   // 살아 있는 제품 · 개발 중인 제품 = 지킬 기술
     const rel = MM.cxState ? MM.cxState(P).rel || {} : {}; f.foes = (M.rivals || []).map(r => { const x = rel['rv:' + r.k] || {}; return { k: r.k, name: r.ko, key: 'rv:' + r.k, hot: clamp(((x.grudge || 0) * 2 + (x.riv || 0) - (x.aff || 0) * 0.5) / 100, 0, 1), trust: x.trust || 0, aff: x.aff || 0 }; });
     f.foe = f.foes.slice().sort((a, b) => b.hot - a.hot)[0] || null; if (f.foe && !(f.foe.hot > 0.1)) f.foe = null;
@@ -31,17 +37,17 @@
   K.hooks.expo.push((G, f, ex) => { if (f.nw < K.minNW) return; const d = G.M.day, mul = (k, m, w) => { const e = ex[k]; if (!e || !(e.x > 0)) return; e.x = clamp(e.x * m, 0, 1); if (w && w[1] !== '' && w[1] != null) e.why.push(w); };
     mul('secret', 0.8 + 0.5 * f.tech, ['제품 · 기술 자산', f.tech > 0 ? rnd(f.tech * 100) : '']);
     if (f.foe) for (const k of ['secret', 'repute', 'imperson', 'dispute']) mul(k, 1 + 0.4 * f.foe.hot, ['사이가 나쁜 경쟁자', f.foe.name]);
-    mul('insider', clamp(0.6 + 0.4 * f.accAvg, 0.6, 1.2) * (1.3 - f.trust / 200), ['직원이 가진 권한(평균)', f.staff.length ? f.accAvg.toFixed(1) : '']); if (f.trust < 50) mul('insider', 1, ['직원 신뢰', rnd(f.trust)]);
+    mul('insider', clamp(0.6 + 0.4 * f.accAvg, 0.6, 1.2) * (1.3 - f.trust / 200), ['직원이 가진 권한(평균)', f.staff.length ? f.accAvg.toFixed(1) : '']); if (f.trust < 50) mul('insider', 1, ['직원 신뢰', rnd(f.trust)]); mul('insider', clamp(f.leanAvg, 0.7, 1.4), ['빚에 쫓기는 직원', f.stressN ? f.stressN + '명' : '']);
     mul('scam', 0.85 + 0.15 * clamp(Math.log10(Math.max(f.liquid, 1) / 1e10) / 3, 0, 1), ['곧 현금이 되는 자산', big(f.liquid) + '원']);
     for (const k in f.vuln) if (f.vuln[k] > d) mul(k, 1.3, ['지난 사건의 뒤탈', (f.vuln[k] - d) + '거래일 남음']); });
 
   /* ═════════ 2. 징후가 생길 때: 당사자 · 거래 상대방 신뢰 ═════════ */
   K.hooks.sign.push((G, I, f, R0) => { up(st(G)); const P = G.P, d = G.M.day; lg(I, { d, st: 'sign' });
-    if (I.k === 'insider') { const c = f.staff.map(s => ({ s, w: accOf(s) * (130 - (s.sat || 70)) })).sort((a, b) => b.w - a.w).slice(0, 3), tot = c.reduce((s, x) => s + x.w, 0); let u = R0.u() * tot, s = c[0].s; for (const x of c) { u -= x.w; if (u <= 0) { s = x.s; break; } }
-      I.tg = { staff: s.id, name: s.name, role: s.role, acc: accOf(s) }; I.who = person('office', 'of:' + s.id, s.name, s.role); }
-    else if (I.k === 'secret') { const c = cosMine(P).find(x => x.id === I.tg.cid), e = c && Object.values(c.execs || {}).find(x => x && x.tid && x.trait === 'merc' && MM.talById && MM.talById(P, x.tid)); if (e) I.who = person('talent', 'tl:' + e.tid, e.name, 'exec'); else if (f.foe) I.who = person('rival', f.foe.key, f.foe.name, 'beneficiary'); }
-    else if ((I.k === 'repute' || I.k === 'imperson' || I.k === 'dispute') && f.foe && f.foe.hot >= 0.3) I.who = person('rival', f.foe.key, f.foe.name, 'instigator');
-    else if (I.k === 'scam') { I.tg.trust = null; if (f.foes.length && R0.u() < 0.5) { const p = f.foes[Math.floor(R0.u() * f.foes.length)], t = clamp((p.trust + p.aff) / 100, -0.5, 1); I.who = person('rival', p.key, p.name, 'introducer'); I.tg.trust = rnd(t * 100); I.tg.by = p.name;
+    if (I.k === 'insider') { const c = f.staff.map(s => ({ s, w: accOf(s) * (130 - (s.sat || 70)) * ((f.lean[s.id] || { m: 1 }).m) })).sort((a, b) => b.w - a.w).slice(0, 3), tot = c.reduce((s, x) => s + x.w, 0); let u = R0.u() * tot, s = c[0].s; for (const x of c) { u -= x.w; if (u <= 0) { s = x.s; break; } }
+      I.tg = { staff: s.id, name: s.name, role: s.role, acc: accOf(s) }; I.who = person(G, 'office', 'of:' + s.id, s.name, s.role); if ((f.lean[s.id] || {}).stress) I.tg.stress = 1; }
+    else if (I.k === 'secret') { const c = cosMine(P).find(x => x.id === I.tg.cid), e = c && Object.values(c.execs || {}).find(x => x && x.tid && x.trait === 'merc' && MM.talById && MM.talById(P, x.tid)); if (e) I.who = person(G, 'talent', 'tl:' + e.tid, e.name, 'exec'); else if (f.foe) I.who = person(G, 'rival', f.foe.key, f.foe.name, 'beneficiary'); }
+    else if ((I.k === 'repute' || I.k === 'imperson' || I.k === 'dispute') && f.foe && f.foe.hot >= 0.3) I.who = person(G, 'rival', f.foe.key, f.foe.name, 'instigator');
+    else if (I.k === 'scam') { I.tg.trust = null; if (f.foes.length && R0.u() < 0.5) { const p = f.foes[Math.floor(R0.u() * f.foes.length)], t = clamp((p.trust + p.aff) / 100, -0.5, 1); I.who = person(G, 'rival', p.key, p.name, 'introducer'); I.tg.trust = rnd(t * 100); I.tg.by = p.name;
         I.tg.real = R0.u() < clamp(0.35 + 0.3 * t - 0.2 * p.hot, 0.08, 0.75) ? 1 : 0; if (I.tg.known) I.tg.known = I.tg.real ? 'real' : 'fraud'; } }   // 믿는 사람이 가져온 제안일수록 실체가 있을 가능성이 높다 — 보장은 아니다
     if (I.k === 'scam') talk(G, 'risk_offer', I, { name: I.tg.name, ask: big(I.tg.ask), mult: String(I.tg.mult) }, 1); else talk(G, 'risk_sign', I, { type: TY[I.k].ko, target: (I.tg && I.tg.name) || '', days: String(I.due - d) }, 1); });
 
