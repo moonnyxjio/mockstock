@@ -56,7 +56,7 @@
 
 ## 5. 시뮬레이션
 
-`tools/qa/sim/fo-matrix.js`(방식 `index` · `index_split` · `cheap` · `growth` · `stable` · `elite` · `sss`, 시드 8개) → `fo-matrix-report.js`(평균 · 중앙값 · 하위/상위 10% · 변동성 · 위험 조정 · 분할 지수를 이긴 비율 · 중단 비율). 결과: [sim/fo-matrix-8.md](sim/fo-matrix-8.md) (계산이 끝나는 대로 같은 경로에 기록).
+`tools/qa/sim/fo-matrix.js`(방식 `index` · `index_split` · `cheap` · `growth` · `stable` · `elite` · `sss`, 시드 8개) → `fo-matrix-report.js`(평균 · 중앙값 · 하위/상위 10% · 변동성 · 위험 조정 · 분할 지수를 이긴 비율 · 중단 비율). 결과: [sim/fo-matrix-8.md](sim/fo-matrix-8.md).
 
 ## 6. 시험
 
