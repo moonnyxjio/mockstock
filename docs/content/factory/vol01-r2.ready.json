@@ -1,0 +1,68 @@
+{
+  "schema": "mm-factory-ready-v1",
+  "status": "READY",
+  "kind": "revision",
+  "volume": 1,
+  "revision": "VOL.01 R2 HUMAN VOICE",
+  "baseBlob": "4ca1dd14c466ea7c998c8c507e54221de27a3d0c",
+  "source_commit": "337ecb587065e9c933e879d6587339da0c781142",
+  "files": [
+    {
+      "path": "docs/content/factory/revisions/vol01-r2-chief-06.json",
+      "blob": "1076ec8b642b6516190e8708db40567920c0d8c2"
+    },
+    {
+      "path": "docs/content/factory/revisions/vol01-r2-contra-05.json",
+      "blob": "be02ee7677907928bbc432ddfbe9f1234fdf34a5"
+    },
+    {
+      "path": "docs/content/factory/revisions/vol01-r2-events-08.json",
+      "blob": "3de8d923b5bfe92ede74441f6e845cead3f03075"
+    },
+    {
+      "path": "docs/content/factory/revisions/vol01-r2-group-09.json",
+      "blob": "29df4080f83afb23740985b042a76db921e2e8d7"
+    },
+    {
+      "path": "docs/content/factory/revisions/vol01-r2-momo-02.json",
+      "blob": "dd98ad82c25ebfcc62756b709e94561969bf87cf"
+    },
+    {
+      "path": "docs/content/factory/revisions/vol01-r2-pilot.json",
+      "blob": "c3f2f4a54621a484cc4722310e94bf8b2b06a22d"
+    },
+    {
+      "path": "docs/content/factory/revisions/vol01-r2-risk-04.json",
+      "blob": "d2853d877973038106709b0d1c3a5baf86f3fdd9"
+    },
+    {
+      "path": "docs/content/factory/revisions/vol01-r2-rivals-07.json",
+      "blob": "2cc795eec9f5b5842b3bce3ad734264937019bf6"
+    },
+    {
+      "path": "docs/content/factory/revisions/vol01-r2-value-03.json",
+      "blob": "3124ecc8ae6f7ebbc6b0d5ba402090710248d6c6"
+    }
+  ],
+  "id_range": [
+    "MM-KO-C0001",
+    "MM-KO-C0078"
+  ],
+  "revised_count": 78,
+  "production_delta": 0,
+  "verification": {
+    "scope": "source and static graph validation only; engine/CI/browser/deployment pending Claude intake",
+    "original_count": 78,
+    "unique_revised": 78,
+    "structural_violations": 0,
+    "duplicate_ids": 0,
+    "reachable_terminal_routes": 624,
+    "min_replies": 3,
+    "substantial_exact_duplicate_line_warnings": 0,
+    "base_blob_matched": true,
+    "all_source_blobs_requeried": true,
+    "speaker_and_placeholder_guard": "passed",
+    "note": "Older per-patch PARTIAL_NOT_READY labels refer to individual draft batches. This aggregate READY authorizes exactly the nine pinned patch files. C0055 retained once in pilot; duplicate removed from chief-06 and previous version remains in git history. Existing IDs, choice order, nodes, tags, effects, conditions and actions preserved."
+  },
+  "next": "Claude factory intake: apply pinned patches, run GitHub Actions and local engine regression, record receipt, deploy under owner-approved scheduled intake. GPT next new volume VOL.02 after checking receipt; do not recount revisions as new episodes."
+}
