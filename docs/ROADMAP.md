@@ -36,6 +36,7 @@
 | 8.6.40 | 빌드 `8.6.40+20261206z` | INVESTMENT ONBOARDING: 시작 세 갈래(처음이에요 · 주식은 알아요 · 바로 시작) · 체험형 첫 투자 12단계 · 도움말(?) 재실행 · 초보자 판단 도우미(RESEARCH) · 학습 모듈 구조. [learn-onboarding](learn-onboarding.md) | 02 교육 · 첫 30분 (RELEASE_SCOPE 12 일부) | — |
 | 8.7.1 | 빌드 `8.7.1+20261206a` | ALERTS & DECISIONS: 알림 등급 5단계 · 묶음 · 알림 센터 · 브리핑 · 비서실 분류, 결정의 순간 나중에 · 무시 · 위임 · 기한(긴급만 멈춤), 금액 단위 자동 전환 — [notify-decision](notify-decision.md) |
 | 8.7.2 | 빌드 `8.7.2+20261206c` | NPC REACTIONS (PRE-LAUNCH F · H-06 · H-08): 플레이어 행동 12종 → SEASON 1 공식 대사로 실제 인물 반응(`js/npc-react.js`), 자동 연락 반복 억제(1년 · 5회 · 같은 화자 5거래일 · 침묵 허용), 「중요」 규칙, 단체방 화자 이름 — [npc-react-f](npc-react-f.md) | PRE-LAUNCH EXPERIENCE OVERHAUL F | 출시 전 품질 |
+| 8.7.4 | 빌드 `8.7.4+20261206e` | MOBILE SHELL & IDENTITY: 폰 상단 한 줄 고정 바(53px) · 아래쪽 이동 바 · 전체 메뉴 시트 · 안전 영역, 시작 화면 THE ULTIMATE CAPITALISM SIMULATOR · 걸을 수 있는 길 7가지. [mobile-shell-identity](mobile-shell-identity.md) | 출시 전 경험 개선 B · C (K-05 · K-06) |
 
 **번호 충돌:** 실제 V8.5 태그가 대학·인재 도감으로 먼저 쓰였다. 계획의 「FROM STORE TO EMPIRE」는 다음 빈 번호로 배포한다. 이미 배포된 번호는 바꾸지 않는다(21장).
 
@@ -106,6 +107,8 @@ Airtable의 계획 번호 01-06~01-10은 이전 계획의 버전명이다. 업�
 - UI RELEASE 1(완료) → 2(진행) → 3 → 4 → 5 → 6: MM-R43~48
 - TECH T1 저장(03-02~06) · T2 다국어(05) · T3 성능(03-09·10) · T4 모바일(04) · T5 상용 기반(06) · T6 출시 안전(07)
 - 상용 출시 트랙(2026-12-05~, 상용화 전담 세션): 1차 범위 동결안 · 출시 후 업데이트 U1~U7 · M1 멀티플레이 · P0 21건 — [RELEASE_SCOPE](RELEASE_SCOPE.md), 수익화 [MONETIZATION](MONETIZATION.md), iOS [MOBILE_APP](MOBILE_APP.md). 버전 번호와 별개로 관리한다
+
+- **성장 시스템**(2026-12-06, PRE-LAUNCH D · E): 8.7.3 GROWTH I — 분야 숙련도 8 · 성과 기록 30 · 칭호 · 목표 · 해금 안내. 8.7.5 GROWTH I.1 — R-03 도구 10년 재측정으로 경험치 편중(REL-05) 보정. 다음: BACKLOG GX-1~7.
 
 ## 5. 의존 순서 (41장)
 
