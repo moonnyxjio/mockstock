@@ -27,6 +27,10 @@
   MM.CX_LEVELS = [['vhigh', '매우 활발'], ['high', '활발'], ['norm', '보통'], ['min', '최소'], ['off', '음소거']];
   const TO_FREQ = { off: 'off', min: 'major', norm: 'all', high: 'all', vhigh: 'all' }, FROM_FREQ = { off: 'off', major: 'min', all: 'norm' };
   const NUDGE_AFTER = 10, EXPIRE_AFTER = 40, IDLE_GAP = 12, HIST = 80;
+  /* 반복 억제 (8.7.2, PRE-LAUNCH F · H-06 — QA-06 「30년 방치 반복 91%」): 실제 사건에 묶이지 않은 연락(일상 · 콜백 · 시장 · 순위 · 단체방)은
+     같은 대화 1년(252거래일) 안에 다시 열지 않고, 한 판에 5번까지만, 제목이 같은 대화(뜻이 같은 대화)도 1년 간격, 같은 사람은 5거래일 안에 다시 먼저 연락하지 않는다.
+     쓸 대화가 없으면 아무도 연락하지 않는다(침묵). 사건이 정한 대화(bound 'event' · 사건 잇기 · INNER CIRCLE 결재 · 말 걸기)는 그 사건의 값이 매번 달라 이 규칙 밖이다 */
+  const CONV_GAP = 252, LIFE_CAP = 5, QUIET_D = 5;
   const REP = ['momo', 'value', 'risk', 'contra', 'chief'], REP2 = ['growth', 'income', 'macro', 'cmdty'];   // REP2: 일상 연락 확률 절반
   MM.CX_REP = REP.concat(REP2);
 
@@ -89,6 +93,8 @@
     const D = MM.ciState(P);
     if (!D.x) D.x = { v: 1, seq: 0, cv: [], hist: [], rel: {}, tags: {}, lastC: {}, cnt: { d: -1, n: 0 }, used: {}, flw: [], nw: [], lv: FROM_FREQ[D.cfg.freq] || 'norm', man: {} };
     const x = D.x; if (!x.emit) x.emit = []; if (!x.mk) x.mk = {};
+    if (!x.useN) { x.useN = {}; for (const c of x.hist.concat(x.cv)) x.useN[c.id] = (x.useN[c.id] || 0) + 1; }   // 옛 저장: 남아 있는 대화 기록으로 횟수를 채운다
+    if (!x.fam) x.fam = {};
     return x;
   }
   MM.cxState = P => X(P);
@@ -135,6 +141,14 @@
   const fill = (t, v) => t.replace(VARS, (m, k) => (v[k] != null ? String(v[k]) : m));
 
   /* ═════════ 5. 대화 열기 · 진행 ═════════ o: { bind, test } — bind: 사건이 정한 실제 인물 */
+  /* 사건에 묶이지 않은 연락인가 — 반복 억제 대상 */
+  const ambient = def => { const on = ONS[def.on] || {}; return !(on.bound || def.x_bind || def.on === 'manual' || /^ic_/.test(def.on)); };
+  /* 최근 5거래일 안에 한마디(대사 엔진 line)를 보낸 사람 — 하루 한 번만 계산한다(저장하지 않음) */
+  let LC = null;
+  const lineFrom = (G, key) => { const D = MM.ciState(G.P), d = G.M.day; if (!LC || LC.P !== G.P || LC.d !== d || LC.n !== D.seq) { LC = { P: G.P, d, n: D.seq, s: new Set() }; for (const i of D.inbox) if (i.kind === 'line' && i.who && d - i.d < QUIET_D) LC.s.add(i.who.key); } return LC.s.has(key); };
+  const famOf = def => def.fam || (def.who + '|' + String(def.title || def.id).replace(/[\s\d]+$/, ''));
+  MM.cxAmbient = ambient;
+  MM.cxImp = c => { const df = defs().by[c.id]; return !!df && (df.imp || 0) >= 2 && (!ambient(df) || df.on === 'my_drop'); };   // 메신저 「중요」 표시와 받은편지함 imp를 같은 규칙으로
   function canOpen(G, def, vars, o) {
     o = o || {}; const x = X(G.P), d = G.M.day, p = o.bind || person(G, def.who); if (!p) return null;
     if (o.bind && !o.test && !alive(G, o.bind.key)) return null;   // 고정된 화자가 이미 떠났으면 열지 않는다
@@ -142,6 +156,13 @@
     if (def.x_bind && !o.bind) return null;
     if (def.cool != null && x.used[def.id] != null && d - x.used[def.id] < def.cool) return null;
     if (x.cv.some(c => c.id === def.id)) return null;
+    if (ambient(def) && !o.test && !o.direct) {   // 자동 연락에만 — MM.cxOpen(다른 엔진 · 시험이 직접 여는 것)은 부른 쪽이 정한다
+      if (x.used[def.id] != null && d - x.used[def.id] <= CONV_GAP) return null;
+      if ((x.useN[def.id] || 0) >= LIFE_CAP) return null;
+      const f = x.fam[famOf(def)]; if (f != null && d - f <= CONV_GAP) return null;
+      if (x.lastC[p.key] != null && d - x.lastC[p.key] < QUIET_D) return null;
+      if (lineFrom(G, p.key)) return null;   // 같은 일로 이미 한마디 한 사람(대사 엔진)은 대화를 또 걸지 않는다 — 한 사건에 연락 하나
+    }
     const c = { iid: 0, id: def.id, key: p.key, vars: Object.assign({ nm: p.name }, vars || {}) };
     if (def.need && def.need.tag) { const t = tagOf(x, p.key, def.need.tag); if (t) c.vars.ago = agoTxt(d - t.d); }
     if (!ok(G, c, def.need)) return null;
@@ -149,19 +170,20 @@
     return { p, c };
   }
   function inboxPush(G, c, def) {
-    const D = MM.ciState(G.P); D.inbox.push({ n: ++D.seq, d: G.M.day, kind: 'conv', iid: c.iid, id: def.id, title: def.title, who: { key: c.key, name: c.name, src: c.src, role: c.role || null }, imp: (def.imp || 0) >= 1 });
+    const D = MM.ciState(G.P); D.inbox.push({ n: ++D.seq, d: G.M.day, kind: 'conv', iid: c.iid, id: def.id, title: def.title, who: { key: c.key, name: c.name, src: c.src, role: c.role || null }, imp: (def.imp || 0) >= 2 && (!ambient(def) || def.on === 'my_drop') });   // 8.7.2: 「중요」는 답이 필요한 사건(결재 · 세금 · 위험 등 imp 2)과 내 순자산 급감만 — 예전엔 imp 1 이상이라 대화 대부분이 중요였다(QA-06). 순위 · 단체방 · 일상은 아님
     if (D.inbox.length > 200) { const i = D.inbox.findIndex(z => !z.imp); D.inbox.splice(i >= 0 ? i : 0, 1); }
   }
   function open(G, def, vars, why, o) {
     o = o || {}; const x = X(G.P), d = G.M.day, r = canOpen(G, def, vars, o); if (!r) return null; const { p, c } = r;
     Object.assign(c, { iid: ++x.seq, name: p.name, src: p.src, role: p.role || null, d0: d, last: d, st: 'wait', node: null, log: [], seen: 0, imp: def.imp || 0, why: why || def.on, src2: def.src || 'temp' });
     if (o.bind) c.bind = { key: p.key, name: p.name, src: p.src, role: p.role || null };
-    x.cv.push(c); x.used[def.id] = d; x.lastC[p.key] = d; relOf(x, p.key).n++;
+    x.cv.push(c); x.used[def.id] = d; x.lastC[p.key] = d; relOf(x, p.key).n++; x.useN[def.id] = (x.useN[def.id] || 0) + 1; x.fam[famOf(def)] = d;
+    if (def.on === 'group_g05') { const D = MM.ciState(G.P), k = D.inbox.findIndex(i => i.kind === 'group' && i.id === 'MM-KO-G05' && i.d === d); if (k >= 0) D.inbox.splice(k, 1); }   // 같은 원고 줄(G05)이 이 대화의 첫 장면 — 받은편지함 중복을 대화 하나로 합친다
     inboxPush(G, c, def); enter(G, c, def.start); remember(G, 'conv', { who: p.key, conv: def.id, iid: c.iid });
     return c;
   }
   /* 시험 · 다른 엔진용: o.bind = { key, name, src, role } */
-  MM.cxOpen = (G, id, vars, why, o) => { const def = defs().by[id]; return def ? open(G, def, vars, why, o) : null; };
+  MM.cxOpen = (G, id, vars, why, o) => { const def = defs().by[id]; return def ? open(G, def, vars, why, Object.assign({ direct: 1 }, o || {})) : null; };
   function lines(G, c, def, nd, nid) {
     let s = nd.s || []; for (const a of nd.alt || []) if (ok(G, c, a.if, nid)) { s = a.s; break; }
     const out = [];
@@ -255,9 +277,13 @@
   const RANK = { official: 2, pilot: 1, temp: 0 }, rank = df => RANK[df.src] != null ? RANK[df.src] : 0;
   MM.cxRank = rank;
   const best = L => { if (!L.length) return L; const top = Math.max(...L.map(rank)); return L.filter(df => rank(df) === top); };
+  /* 고르기 (8.7.2): 공식 원고 우선 → 덜 쓴 대화 → 조건이 더 구체적인 대화(관계 · 기억 · 상황을 보는 대화가 아무 때나 되는 대화보다 먼저) → 해시 */
+  const spec = df => { const n = df.need || {}; return Object.keys(n).length + (n.rel ? Object.keys(n.rel).length : 0); };
   function pickDef(G, on, code, vars, salt, o) {
-    const L = best(defs().list.filter(df => df.on === on && (code == null || df.who === code)).filter(df => canOpen(G, df, vars, o)));
-    return L.length ? L[h32(G.M.seed, G.M.day, on, code, salt || '', L.length) % L.length] : null;
+    let L = best(defs().list.filter(df => df.on === on && (code == null || df.who === code)).filter(df => canOpen(G, df, vars, o))); if (!L.length) return null;
+    const x = X(G.P), lo = Math.min(...L.map(df => x.useN[df.id] || 0)); L = L.filter(df => (x.useN[df.id] || 0) === lo);
+    const hi = Math.max(...L.map(spec)); L = L.filter(df => spec(df) === hi);
+    return L[h32(G.M.seed, G.M.day, on, code, salt || '', L.length) % L.length];
   }
   /* 다른 엔진에서 대화를 부른다: MM.cxEmit(G, on, { bind, code, vars, imp, inst }). 같은 inst는 한 번만. 받을 원고가 없으면 아무 일도 없다 */
   MM.cxEmit = function (G, on, o) { if (!ONS[on]) return { ok: false, msg: '등록하지 않은 발동: ' + on }; o = o || {}; const x = X(G.P), k = on + ':' + (o.inst != null ? o.inst : G.M.day + ':' + ((o.bind && o.bind.key) || o.code || ''));
