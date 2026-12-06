@@ -64,7 +64,7 @@
   function give(G, dom, n, why, out) {
     const P = G.P, X = ensure(G), v = rnd(n * dm(P)); if (!(v > 0)) return 0; const lv0 = MM.gxLevel(X.m[dom]).lv;
     track(G, dom, () => addXP0(G, v, why, out));
-    const lv1 = MM.gxLevel(X.m[dom]).lv, D = DOM(dom); if (lv1 > lv0 && out) { const r0 = rankOf(D, lv0), r1 = rankOf(D, lv1); out.push({ t: 'gold', k: 'gx', m: `${D.en} 숙련도 ${lv1}${r1 && r1 !== r0 ? ` — 칭호 「${r1}」` : ''}` }); if (r1 && r1 !== r0) X.t[dom + ':' + r1] = G.M.day; }
+    const lv1 = MM.gxLevel(X.m[dom]).lv, D = DOM(dom); if (lv1 > lv0 && out) { const r0 = rankOf(D, lv0), r1 = rankOf(D, lv1); out.push({ t: 'gold', k: 'gx', lv: 'NORMAL', m: `${D.en} 숙련도 레벨 ${lv1}${r1 && r1 !== r0 ? ` — 칭호 「${r1}」` : ''}` }); if (r1 && r1 !== r0) X.t[dom + ':' + r1] = G.M.day; }
     X.log.push({ d: G.M.day, k: dom, n: v, m: why }); if (X.log.length > 40) X.log.splice(0, X.log.length - 40); return v;
   }
   /* 다른 세션용 등록 지점: 실제 성과에 따른 경험치(예: CAREER 세션의 승진). 출처(src)마다 연 상한 — 같은 출처를 반복 호출해도 무한히 쌓이지 않는다 */
@@ -149,7 +149,7 @@
         i++; const D = DOM(l.dom), x = l.x[i];
         if (l.ach && l.ach.tier === i && !G.P.ach[l.ach.k]) G.P.ach[l.ach.k] = G.M.day;
         if (x > 0) give(G, l.dom, x, `${D.en} · ${l.ko} ${l.fmt(l.t[i])}`, o);
-        o.push({ t: 'gold', k: 'gx', m: `성장 기록 [${D.en}] ${l.ko} ${l.fmt(l.t[i])} 달성${x > 0 ? ` (+${rnd(x * dm(G.P))} XP)` : ''}` });
+        o.push({ t: 'gold', k: 'gx', lv: 'DIGEST', m: `성장 기록 [${D.en}] ${l.ko} ${l.fmt(l.t[i])} 달성${x > 0 ? ` (경험치 +${rnd(x * dm(G.P))})` : ''}` });
       }
       X.r[l.k] = i;
     }
@@ -180,7 +180,7 @@
     if (k > 0 && k % 21 === 0) check(G, out);
     if (k > 0 && k % 252 === 0) yearly(G, out);
     reconcile(G);
-    if (out.length && res) { res.out = res.out || []; res.out.push(...out); P.alerts = (P.alerts || []).concat(out.map(e => ({ d: G.M.day, t: e.t, m: e.m }))).slice(-40); res.lvUp = res.lvUp || P.lv > lv0; }
+    if (out.length && res) { res.out = res.out || []; res.out.push(...out); P.alerts = (P.alerts || []).concat(out.map(e => ({ d: G.M.day, t: e.t, m: e.m, lv: e.lv }))).slice(-40); res.lvUp = res.lvUp || P.lv > lv0; }
     return res;
   };
 

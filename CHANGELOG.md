@@ -2,7 +2,7 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
-## 2026-12-06 — 8.7.1 GROWTH I: 통합 성장 — 분야 숙련도 · 성과 기록 · 칭호 · 목표 · 해금 안내 (빌드 `8.7.1+20261206b`)
+## 2026-12-06 — 8.7.3 GROWTH I: 통합 성장 — 분야 숙련도 · 성과 기록 · 칭호 · 목표 · 해금 안내 (빌드 `8.7.3+20261206d`)
 
 - 창업자 지시 PRE-LAUNCH EXPERIENCE OVERHAUL D · E (원문 [directives/2026-12-06-pre-launch-overhaul-growth.md](docs/specs/directives/2026-12-06-pre-launch-overhaul-growth.md)). 결함 E-03 · E-04 · E-05 · K-08(QA-07 · 12 · 17 · 18).
 - **공통 레벨 + 분야 숙련도 8개** `js/growth.js`: INVESTOR · ENTREPRENEUR · EXECUTIVE · STRATEGIST · SCHOLAR · PATRON · SOCIALITE · COLLECTOR. 점포 · 개인사업 · 회사 · 상장 · 인수 · 특허 · 대학 · 인재 · 관계 · 비서실 · 수집이 실제 성과로 공통 레벨을 올린다.
@@ -12,6 +12,21 @@
 - 기존 저장: 새 키 `P.gx`만, 저장 형식 번호 그대로(R-01과 독립). 처음 진행 때 지금 상태로 한 번 소급(레벨 등은 줄지 않음). 옛 저장 8개 시험 통과.
 - 밸런스(10유형 × 시드 3 × 60개월): 1인 과외 36개월 LV 2 → 5, 카페 2 → 4, 투자 4 그대로, 방치 2. 문서 [growth-system](docs/growth-system.md) 7장. 시험 `tools/qa/growth/gx-sim.js` · `gx-compat.js` · `gx-ui.js`.
 
+## 2026-12-06 — 8.7.2 NPC REACTIONS (빌드 `8.7.2+20261206c`) — PRE-LAUNCH EXPERIENCE OVERHAUL F
+
+- **행동 → 반응** `js/npc-react.js`(신규): 사치품 · 경매 낙찰 · 집 매입 · 이사 · 창업 · 첫 분기 흑자 · 상장 · 보호예수 해제 · 인수 · 점포 · 대학 · 장학 제도를 다른 엔진의 장부에서 읽어(함수를 감싸지 않음) 그 일을 실제로 알 수 있는 사람(비서실 직원 · 그 회사 CFO · 공개된 일이면 라이벌)이 **SEASON 1 공식 대사**로 반응. 새 문장 없음. 순자산에 비해 작은 지출에는 아무도 말하지 않는다. 반응한 사람의 기억(사람 탭)에 남고, 행동 기록 `MM.npcActs`, 대화 발동 `act_*` 14종(원고 대기).
+- **반복 억제** `js/talk.js` · `js/dialogue.js`: 자동 연락 대화는 같은 대화 1년 간격 · 한 판 5번 · 같은 제목 1년 · 같은 사람 5거래일 · 한마디를 보낸 사람은 대화를 또 걸지 않음. 덜 쓴 대화 · 조건이 구체적인 대화 먼저. 한마디는 같은 줄 126거래일 · 같은 사람 같은 종류 30거래일, 상황을 더 짚는 줄 먼저, 일상 대사는 맞는 사람이 없으면 침묵. 시드 3 · 9 · 17 × 30년: 1년 안 재등장 86~110 → 0, 한 대화 최다 32~34 → 5, 같은 화자 5일 연속 11~19 → 1~3.
+- **「중요」**: 답이 필요한 사건과 순자산 급감만(대화 중 39~52% → 약 2.5%). 메신저 칩도 같은 규칙(`MM.cxImp`). 알림 등급 연결 `MM.ntfNpcLevel`(알림 스레드 `js/notify.js`용).
+- **H-08 단체방 화자 이름**: 단체 대화 항목에 방 이름(`who`), 같은 날 같은 장면이 단체방 대화로 열리면 중복 항목을 합침. G05 한 판 5번까지.
+- 기존 저장: 처음 열 때 기준점만 잡고 지난 일에 반응하지 않음(8.6.38 저장으로 확인 — 열린 대화 6개 이어 답장). 경제 불변(반응 층을 뺀 엔진과 같은 시드 순자산 · 현금 · 거래 수 같음). 저장 크기 · 진행 속도 변화 없음(`qa-long.js 9 30`).
+- 원문 보존: [specs/directives/2026-12-06-pre-launch-experience-overhaul.md](docs/specs/directives/2026-12-06-pre-launch-experience-overhaul.md). 문서: [npc-react-f](docs/npc-react-f.md). 시험: `tests/npc-react.test.js` 7건.
+## 2026-12-06 — 8.7.1 ALERTS & DECISIONS: 알림 등급 · 결정 미루기 · 금액 단위 (빌드 `8.7.1+20261206a`)
+
+- **알림 전달 계층** (`js/notify.js` · `js/ui-notify.js`): 사건 발생과 전달을 분리. 등급 5단계 CRITICAL · IMPORTANT · NORMAL · SOCIAL · DIGEST, 같은 원인 반복 묶음(×N) · 30일 3회 반복 억제(긴급 제외), 알림 센터(상단 종 단추 · 중요만 · 등급 · 분야 필터 · 읽음 · 전체 읽음 · 바로 가기), 일간 · 주간 · 월간 브리핑, 설정(등급별 토스트 · 분야별 받기), 비서실장 · 비서가 있으면 일상 · 요약 알림 분류와 월간 브리핑. 어떤 사건도 지우거나 막지 않는다. (H-07 · QA-09)
+- **결정의 순간** (`js/dec-later.js`): 지금 결정 · 나중에 결정 · 무시(기본 대응) · 위임(회사 CEO · 비서실 자산관리 담당 · 비서실장). 카드에 등급 · 기한 · 미결정 시 결과. 긴급 카드(급락 · 악재 징후 · 실적 전날 · 회사 긴급)만 시간을 멈추고 나머지는 「미룬 결정」(HOME 맨 위)으로 — 기한이 지나면 기본 대응과 알림. 설정으로 예전처럼 모두 멈춤 가능. (K-07 · QA-15)
+- **금액 단위** (`js/money.js` `MM.money`): 원 · 만 원 · 억 원 · 조 원 자동, 「-0.0억」 · 「0만」 없앰. `UI.F.big` · `F.ax`와 그래프 5곳 축 교체. (K-04 · QA-02)
+- 저장: `P.ntf` · `P.dq` 추가(옛 저장은 처음 쓸 때 만든다). 엔진 drama · board · talk · dialogue는 고치지 않았다.
+- 시험: `tests/notify.test.js` 9 · `npm test` 104 · `tools/qa/ntf/ui-ntf.js`(1280 · 390 · 360 폭 에뮬레이션) · `count.js`(QA-09 재측정: 거래일당 토스트 0.33 → 0.17~0.20, 두 시드) · smoke · perf-check · bot 1. 문서 [notify-decision](docs/notify-decision.md).
 ## 2026-12-06 — 8.7.0 INDUSTRIAL I: 공통 공급망 — 유통기한 · 매입 계약 · 납품 계약 (빌드 `8.7.0+20261206a`)
 
 - 창업자 지시 「MINI TYCOON & INDUSTRIAL INTEGRATION」 재전달 §3 · §6 (원문 [directives/2026-12-06-industrial-integration-founder.md](docs/specs/directives/2026-12-06-industrial-integration-founder.md)). §1 과로 · §2 진행도 12항목 · §4 업종 개발 가이드 · §5 STEP 2 분리는 8.6.33에 이미 있음. **V8.7 전담 세션은 여전히 없다** — 이 스레드가 V8.7-1을 맡았다.

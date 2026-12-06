@@ -1,4 +1,4 @@
-# 통합 성장 시스템 — 공통 레벨 · 분야 숙련도 · 칭호 · 목표 · 해금 (8.7.1 GROWTH I)
+# 통합 성장 시스템 — 공통 레벨 · 분야 숙련도 · 칭호 · 목표 · 해금 (8.7.3 GROWTH I)
 
 지시: PRE-LAUNCH EXPERIENCE OVERHAUL D · E ([원문](specs/directives/2026-12-06-pre-launch-overhaul-growth.md)). 결함: E-03(QA-12) · E-04(QA-07) · E-05(QA-18) · K-08(QA-17).
 담당: 성장 시스템 세션, 브랜치 `claude/growth-system`. 코드: `js/growth.js`(엔진) · `js/ui-growth.js`(화면). 시험: `tools/qa/growth/`.
