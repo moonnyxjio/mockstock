@@ -1,0 +1,224 @@
+{
+ "schema": "mm-conv-receipt-v2",
+ "ready_name": "vol01-r2",
+ "volume": 1,
+ "kind": "revision",
+ "status": "INTEGRATED",
+ "reason": null,
+ "checked_at": "2026-12-06T04:05:50.166Z",
+ "ready": {
+  "path": "docs/content/factory/vol01-r2.ready.json",
+  "blob": "c2a6e98c132c2dac85f06408f18bcf00ff9dc5b4",
+  "branch": "gpt/ci-content-factory",
+  "branch_commit": "da480324d6f689375d09c8db442c751b59922bcf",
+  "declared": {
+   "status": "READY",
+   "source_commit": "337ecb587065e9c933e879d6587339da0c781142"
+  }
+ },
+ "sources": [
+  {
+   "path": "docs/content/factory/revisions/vol01-r2-chief-06.json",
+   "declared_blob": "1076ec8b642b6516190e8708db40567920c0d8c2",
+   "actual_blob": "1076ec8b642b6516190e8708db40567920c0d8c2",
+   "main_blob": null
+  },
+  {
+   "path": "docs/content/factory/revisions/vol01-r2-contra-05.json",
+   "declared_blob": "be02ee7677907928bbc432ddfbe9f1234fdf34a5",
+   "actual_blob": "be02ee7677907928bbc432ddfbe9f1234fdf34a5",
+   "main_blob": null
+  },
+  {
+   "path": "docs/content/factory/revisions/vol01-r2-events-08.json",
+   "declared_blob": "3de8d923b5bfe92ede74441f6e845cead3f03075",
+   "actual_blob": "3de8d923b5bfe92ede74441f6e845cead3f03075",
+   "main_blob": null
+  },
+  {
+   "path": "docs/content/factory/revisions/vol01-r2-group-09.json",
+   "declared_blob": "29df4080f83afb23740985b042a76db921e2e8d7",
+   "actual_blob": "29df4080f83afb23740985b042a76db921e2e8d7",
+   "main_blob": null
+  },
+  {
+   "path": "docs/content/factory/revisions/vol01-r2-momo-02.json",
+   "declared_blob": "dd98ad82c25ebfcc62756b709e94561969bf87cf",
+   "actual_blob": "dd98ad82c25ebfcc62756b709e94561969bf87cf",
+   "main_blob": null
+  },
+  {
+   "path": "docs/content/factory/revisions/vol01-r2-pilot.json",
+   "declared_blob": "c3f2f4a54621a484cc4722310e94bf8b2b06a22d",
+   "actual_blob": "c3f2f4a54621a484cc4722310e94bf8b2b06a22d",
+   "main_blob": null
+  },
+  {
+   "path": "docs/content/factory/revisions/vol01-r2-risk-04.json",
+   "declared_blob": "d2853d877973038106709b0d1c3a5baf86f3fdd9",
+   "actual_blob": "d2853d877973038106709b0d1c3a5baf86f3fdd9",
+   "main_blob": null
+  },
+  {
+   "path": "docs/content/factory/revisions/vol01-r2-rivals-07.json",
+   "declared_blob": "2cc795eec9f5b5842b3bce3ad734264937019bf6",
+   "actual_blob": "2cc795eec9f5b5842b3bce3ad734264937019bf6",
+   "main_blob": null
+  },
+  {
+   "path": "docs/content/factory/revisions/vol01-r2-value-03.json",
+   "declared_blob": "3124ecc8ae6f7ebbc6b0d5ba402090710248d6c6",
+   "actual_blob": "3124ecc8ae6f7ebbc6b0d5ba402090710248d6c6",
+   "main_blob": null
+  }
+ ],
+ "base_main": "09f8da62b72a602b11abfcfb1495f24b7298884e",
+ "manuscript": {
+  "path": "docs/content/conv-vol01.md",
+  "main_blob_before": "4ca1dd14c466ea7c998c8c507e54221de27a3d0c",
+  "blob_after": "b5826b8512213870174ec7f6ca59c4e8ca663272",
+  "sha16": "1f6c3bbddb606da2"
+ },
+ "revision": {
+  "revised": [
+   "MM-KO-C0001",
+   "MM-KO-C0002",
+   "MM-KO-C0003",
+   "MM-KO-C0004",
+   "MM-KO-C0005",
+   "MM-KO-C0006",
+   "MM-KO-C0007",
+   "MM-KO-C0008",
+   "MM-KO-C0009",
+   "MM-KO-C0010",
+   "MM-KO-C0011",
+   "MM-KO-C0012",
+   "MM-KO-C0013",
+   "MM-KO-C0014",
+   "MM-KO-C0015",
+   "MM-KO-C0016",
+   "MM-KO-C0017",
+   "MM-KO-C0018",
+   "MM-KO-C0019",
+   "MM-KO-C0020",
+   "MM-KO-C0021",
+   "MM-KO-C0022",
+   "MM-KO-C0023",
+   "MM-KO-C0024",
+   "MM-KO-C0025",
+   "MM-KO-C0026",
+   "MM-KO-C0027",
+   "MM-KO-C0028",
+   "MM-KO-C0029",
+   "MM-KO-C0030",
+   "MM-KO-C0031",
+   "MM-KO-C0032",
+   "MM-KO-C0033",
+   "MM-KO-C0034",
+   "MM-KO-C0035",
+   "MM-KO-C0036",
+   "MM-KO-C0037",
+   "MM-KO-C0038",
+   "MM-KO-C0039",
+   "MM-KO-C0040",
+   "MM-KO-C0041",
+   "MM-KO-C0042",
+   "MM-KO-C0043",
+   "MM-KO-C0044",
+   "MM-KO-C0045",
+   "MM-KO-C0046",
+   "MM-KO-C0047",
+   "MM-KO-C0048",
+   "MM-KO-C0049",
+   "MM-KO-C0050",
+   "MM-KO-C0051",
+   "MM-KO-C0052",
+   "MM-KO-C0053",
+   "MM-KO-C0054",
+   "MM-KO-C0055",
+   "MM-KO-C0056",
+   "MM-KO-C0057",
+   "MM-KO-C0058",
+   "MM-KO-C0059",
+   "MM-KO-C0060",
+   "MM-KO-C0061",
+   "MM-KO-C0062",
+   "MM-KO-C0063",
+   "MM-KO-C0064",
+   "MM-KO-C0065",
+   "MM-KO-C0066",
+   "MM-KO-C0067",
+   "MM-KO-C0068",
+   "MM-KO-C0069",
+   "MM-KO-C0070",
+   "MM-KO-C0071",
+   "MM-KO-C0072",
+   "MM-KO-C0073",
+   "MM-KO-C0074",
+   "MM-KO-C0075",
+   "MM-KO-C0076",
+   "MM-KO-C0077",
+   "MM-KO-C0078"
+  ],
+  "revised_count": 78,
+  "unchanged": 0,
+  "added": [],
+  "removed": [],
+  "violations": []
+ },
+ "production_delta": 0,
+ "content_branch": {
+  "name": "content/conv-vol01-r2-c2a6e98",
+  "head_sha": "73939b509aefa6e0df71ddecd94a1794e0a587c1"
+ },
+ "ci": {
+  "id": 47606618456,
+  "url": "https://github.com/moonnyxjio/mockstock/actions/runs/47606618456",
+  "status": "completed",
+  "conclusion": "success",
+  "head_sha": "73939b509aefa6e0df71ddecd94a1794e0a587c1",
+  "branch": "content/conv-vol01-r2-c2a6e98",
+  "created_at": "2026-12-06T04:07:15Z"
+ },
+ "local": {
+  "apply": "개정 적용 78개: MM-KO-C0052 MM-KO-C0053 MM-KO-C0054 MM-KO-C0056 MM-KO-C0057 MM-KO-C0058 MM-KO-C0059 MM-KO-C0060 MM-KO-C0044 MM-KO-C0045 MM-KO-C0046 MM-KO-C0047 MM-KO-C0048 MM-KO-C0049 MM-KO-C0050 MM-KO-C0051 MM-KO-C0001 MM-KO-C0002 MM-KO-C0003 MM-KO-C0004 MM-KO-C0005 MM-KO-C0006 MM-KO-C0007 MM-KO-C0008 MM-KO-C0009 MM-KO-C0010 MM-KO-C0011 MM-KO-C0012 MM-KO-C0013 MM-KO-C0014 MM-KO-C0015 MM-KO-C0073 MM-KO-C0074 MM-KO-C0075 MM-KO-C0077 MM-KO-C0078 MM-KO-C0016 MM-KO-C0017 MM-KO-C0019 MM-KO-C0020 MM-KO-C0021 MM-KO-C0022 MM-KO-C0023 MM-KO-C0024 MM-KO-C0018 MM-KO-C0025 MM-KO-C0034 MM-KO-C0043 MM-KO-C0055 MM-KO-C0061 MM-KO-C0064 MM-KO-C0076 MM-KO-C0035 MM-KO-C0036 MM-KO-C0037 MM-KO-C0038 MM-KO-C0039 MM-KO-C0040 MM-KO-C0041 MM-KO-C0042 MM-KO-C0062 MM-KO-C0063 MM-KO-C0065 MM-KO-C0066 MM-KO-C0067 MM-KO-C0068 MM-KO-C0069 MM-KO-C0070 MM-KO-C0071 MM-KO-C0072 MM-KO-C0026 MM-KO-C0027 MM-KO-C0028 MM-KO-C0029 MM-KO-C0030 MM-KO-C0031 MM-KO-C0032 MM-KO-C0033",
+  "structure": {
+   "ok": true,
+   "summary": "VOL.01 개정 대조 · 개정 78 · 그대로 0 · 신규 0 · 은퇴 0 · 구조 위반 0"
+  },
+  "conv_build": {
+   "ok": true,
+   "summary": "권 1 · 대화 78 · 활성 78 · 비활성 0 · 시험한 길 624 · 생성 팩 104KB · 경고 0 · 오류 0",
+   "errors": []
+  },
+  "unit": {
+   "ok": true,
+   "pass": 53,
+   "fail": 0,
+   "failed": []
+  },
+  "scale_2500": {
+   "ok": true,
+   "summary": [
+    "지금(VOL.01): 대화 정의 116 · 색인 1.2ms · 하루 3.97ms · 2년 연락 75건 · 대화 상태 101.9KB · 저장 203.4KB (압축 46.2KB) · 오류 0",
+    "+2500편: 대화 정의 2616 · 색인 11.5ms · 하루 4.06ms · 2년 연락 206건 · 대화 상태 128.3KB · 저장 232.5KB (압축 50.7KB) · 오류 0",
+    "예산 안"
+   ]
+  }
+ },
+ "integration_branch": "claude/factory-intake-vol01-r2",
+ "integration_commit": "27b23e046e4705d60a3f9bb6932acdf1d139db03",
+ "counts": {
+  "convs": 78,
+  "active": 78,
+  "inactive": 0,
+  "retired": 0,
+  "paths_tested": 624,
+  "manuscript_sha16": "1f6c3bbddb606da2"
+ },
+ "inactive": {},
+ "deploy": {
+  "state": "PENDING"
+ },
+ "build": "8.6.28+20261206n"
+}

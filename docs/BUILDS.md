@@ -42,3 +42,4 @@
 | `8.6.26+20261206k` | `24b39f5` (+ 기록 커밋, Pages id 재조회, 아티팩트 7파일) | ○ | ○ 오프라인 배포본 | △ 미리보기(CDN 대체) · `build` `academy` `academy3` `ui-ac3` + 새 파일 `campus` `ui-campus` · `index.html` | 8.6.25 + 캠퍼스 시설 4종 · 국제 학술상. 저장 형식 그대로 |
 | `8.6.27+20261206l` | `804c981` (+ 기록 커밋) | ○ | ○ 오프라인 배포본 (main = gh-pages 재조회, Pages build.js id 재조회 확인) | △ 미리보기(CDN 대체) · 10개 갱신(`index.html` `build` `store` `biz-models` `solo` `solo-fl` `solo-dg` `ui-l` `ui-tutor` `ui-solo2`), 나머지 해시 일치 확인 | 8.6.26 + BUSINESS MODELS I: 업종 30개 모델 분류 · 조작 정리, 프리랜서 개발 · 디지털 콘텐츠 전용 모델, 과외 수업 장소 |
 | `8.6.28+20261206m` | 메신저 카드 커밋 | ○ | ○ 오프라인 배포본 (main = gh-pages 재조회 · Pages build.js id 확인) | △ 미리보기(CDN 대체) · `build.js` `ui-q.js` 갱신 | 8.6.27 + MSG CARDS: 일정 요청 카드 글(ap.req · ir 키 노출 수정) · 메신저 하루마다 다시 만들기 제거(렉) |
+| `8.6.28+20261206n` | 원고 인수 커밋(+ 영수증 커밋) | ○ | ○ 오프라인 배포본 (factory-intake --deploy, main = gh-pages 재조회) | 정기 인수 작업이 바뀐 js만 게시 | 직전 빌드 + GPT 콘텐츠 공장 vol01-r2(개정 78, 활성 78/78, Actions success) |
