@@ -2,7 +2,7 @@
 //            (2) 켜도 시장은 같다 — 시장 난수 흐름 · 지수 · 종목 종가가 같다 (위험 사건 난수는 시장 난수와 분리)
 //            (3) 켠 게임의 장기 진행에서 모든 엔진 감사 통과, 저장 · 복원 동일
 // 사용: node tools/qa/tax/t203.js [years=6]
-const load = require('./load.js'), A = load(), B = load(['ptax', 'ptax2', 'threat', 'pr-talk']), YEARS = +process.argv[2] || 6;
+const load = require('./load.js'), A = load(), B = load(['ptax', 'ptax2', 'threat', 'threat2', 'pr-talk']), YEARS = +process.argv[2] || 6;
 let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('  FAIL', m); } return c; };
 const AUD = ['bizAudit', 'reAudit', 'grpAudit', 'ofAudit', 'talAudit', 'worldAudit', 'maAudit', 'exAudit', 'govAudit', 'sbAudit', 'lxAudit', 'acAudit', 'facAudit', 'foAudit', 'pwAudit', 'techAudit', 'taxAudit', 'riskAudit'];
 const aud = (MM, G) => { const e = MM.audit(G.P, G.M).slice(); for (const k of AUD) if (MM[k]) for (const x of (k === 'bizAudit' ? MM[k](G.P) : MM[k](G)) || []) e.push(k + ': ' + x); return e; };

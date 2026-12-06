@@ -1,0 +1,40 @@
+// 개인 세제 II · 위험 II 장기 지표 (8.6.32). 사용: node tools/qa/tax/t207.js <tax|risk> [policy=mix] [diffs=casual,normal,realism] [seeds=1,2] [years=30] [cap=0]
+//   tax : 「같은 행동 경로」 비교 — 같은 시드 · 같은 정해진 정책(tools/qa/tax/play.js)으로 세제를 끈 게임과 켠 게임(위험은 둘 다 끔).
+//         켠 게임은 달마다 나눠 내기도 따로 돌린다. 지표: 총 납부 세액 · 실효세율 · 세후 순자산 비율 · 납부불능 횟수 · 기업 가치 성장률 · 관리 부담(멈춤 알림/년)
+//   risk: 같은 시드 · 같은 정책으로 위험을 끈 게임 / 무방비 / 비용 대비 효과가 있는 수단만 / 전부 3단계 (세제는 끔).
+//         지표: 징후 · 발생 빈도, 직접 손실(장부), 간접 영향(평판 · 직원 신뢰 · 후속 영향 건수), 예방 비용, 피해 감소액, 관리 부담
+// 자율 봇 비교(행동이 세금 · 사건에 따라 달라지는 경로)는 tools/qa/tax/botx.js로 따로 돌린다 — 두 비교를 섞지 않는다.
+const MM = require('./load.js')(), play = require('./play.js')(MM), [mode = 'tax', policy = 'mix', dArg, sArg, yArg, cArg] = process.argv.slice(2);
+const diffs = (dArg || 'casual,normal,realism').split(','), seeds = (sArg || '1,2').split(',').map(Number), YEARS = +yArg || 30, cap = +cArg || 0, MARK = [5, 10, 30].filter(y => y <= YEARS);
+const jo = v => (Math.abs(v) >= 1e12 ? (v / 1e12).toFixed(2) + '조' : Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(1) + '억' : Math.round(v / 1e4) + '만'), pct = v => (100 * v).toFixed(1) + '%';
+const AUD = ['bizAudit', 'reAudit', 'grpAudit', 'exAudit', 'govAudit', 'sbAudit', 'lxAudit', 'taxAudit', 'riskAudit']; let fail = 0;
+const aud = G => { const e = MM.audit(G.P, G.M).slice(); for (const k of AUD) for (const x of (k === 'bizAudit' ? MM[k](G.P) : MM[k](G)) || []) e.push(k + ': ' + x); return e; };
+const coVal = G => (G.P.biz ? G.P.biz.cos.filter(c => c.owner === 'me' && !c.dead && !c.par).reduce((s, c) => s + MM.bizMyValue(G.P, G.M, c), 0) : 0) + (G.P.sb && MM.sbValue ? G.P.sb.brands.filter(b => !b.cid).reduce((s, b) => s + MM.sbValue(G, b), 0) : 0);
+/* 관리 부담: 세금 · 위험 때문에 게임이 멈춘 알림 수(P.alerts는 40개만 남으므로 진행하면서 센다) */
+function run(seed, diff, cfg, setup, each) { const G = MM.newGame(Object.assign({ seed, camp: 'free', diff }, cfg)); if (cap) MM.flow(G.P, G.M, cap - G.P.cash); if (policy !== 'invest' && policy !== 'trade') G.P.tier = MM.TIERS.length - 1; if (setup) setup(G);
+  const rows = {}, adv = MM.advance; let pauses = 0, hits = 0, last = 0; MM.advance = function (g) { const r = adv.apply(this, arguments); if (g === G) { for (const e of r.out) if (e.pause && (e.k === 'tax' || e.k === 'risk')) pauses++; for (const e of MM.prEvents(G, last)) { last = e.id; if (e.kind === 'risk.hit') hits++; } } return r; };
+  try { play.run(G, policy, 12 * YEARS, seed, m => { if (each) each(G, m); if (m % 12 === 0 && MARK.includes(m / 12)) { const a = aud(G); if (a.length) { fail++; console.log('  감사 실패', diff, seed, m / 12 + '년', a[0]); } const T = G.P.tax, R = G.P.risk, w = MM.wealth(G.P, G.M);
+      const inc = T ? T.hist.reduce((s, h) => s + Math.max(0, h.r.comp.inc) + Math.max(0, h.r.cap.inc) + h.Y.fg + h.Y.fu, 0) : 0, tax = T ? T.hist.reduce((s, h) => s + h.r.total + h.Y.fw, 0) : 0;
+      rows[m / 12] = { nw: w.total, co: coVal(G), paid: T ? T.paid - T.back : 0, pen: T ? T.pen : 0, lateN: T ? T.lateN || 0 : 0, inc, tax, pre: T ? T.preAll || 0 : 0, pauses, R: R ? JSON.parse(JSON.stringify({ seq: R.seq, tot: R.tot, rep: R.rep, trust: R.trust == null ? 60 : R.trust, fseq: R.fseq || 0 })) : null, hits }; } }); } finally { MM.advance = adv; }
+  return { rows, G }; }
+/* 위험 지표용 부자 상태(같은 시드면 같은 상태): 고가 소장품 · 대저택 · 시설 · 회사 · 비서실. 정책(play.js)은 그 위에서 그대로 돈다 */
+function rich(G) { const step = n => { for (let i = 0; i < n; i++) { if (G.P.pend) MM.decide(G, G.P.pend.def); MM.advance(G); } }; if (!G.P.lx) MM.lxStart(G); step(3); let nb = 0; for (const q of MM.lxShop(G).filter(q => q.x.kind === 'col' && q.price > 1e8)) { if (nb >= 10) break; if (MM.lxBuy(G, q.x.sku).ok) nb++; }
+  if (MM.lxBuyHome(G, 'mansion', true).ok) { const pid = G.P.lx.props[0].id; for (const k of ['library', 'garden', 'hall']) MM.facBuild(G, pid, k); } const c = MM.bizFound(G, { mk: 'soft', name: '지표소프트', tick: 'METR', cap: 300e8 }); if (c.ok) MM.bizDevStart(G, c.c.id, { name: '제품', delta: 3, budget: 5e8, risk: 'safe' });
+  for (const role of ['chief', 'sec', 'butler', 'wm']) { const k = MM.ofCandidates(G).find(x => x.role === role && !x.taken); if (k) MM.ofHire(G, k.key); } }
+const avg = a => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
+
+if (mode === 'tax') { console.log(`# 세제 II 장기 지표 — 같은 행동 경로(${policy}) · 시드 ${seeds.join(',')} · 시작 자금 ${cap ? jo(cap) : '난이도 기본'} · 위험 끔`);
+  console.log('난이도 | 년 | 세후 순자산 켬÷끔 | 총 납부 세액 | 실효세율(원천징수 포함) | 납부불능 | 가산금 | 기업 가치 켬÷끔 | 멈춤 알림/년 | 나눠 내기: 순자산÷일시납 · 납부불능');
+  for (const diff of diffs) { const acc = {}; for (const seed of seeds) { const off = run(seed, diff, { tax: false, risk: false }).rows, on = run(seed, diff, { tax: true, risk: false }).rows, pre = run(seed, diff, { tax: true, risk: false }, G => MM.taxPreAuto(G, true)).rows;
+      for (const y of MARK) (acc[y] = acc[y] || []).push({ r: on[y].nw / off[y].nw, paid: on[y].paid, eff: on[y].inc > 0 ? on[y].tax / on[y].inc : 0, late: on[y].lateN, pen: on[y].pen, co: off[y].co > 0 ? on[y].co / off[y].co : 1, pz: on[y].pauses / y, pr: pre[y].nw / on[y].nw, pl: pre[y].lateN }); }
+    for (const y of MARK) { const a = acc[y]; console.log(`${diff} | ${y} | ${avg(a.map(x => x.r)).toFixed(3)} | ${jo(avg(a.map(x => x.paid)))} | ${pct(avg(a.map(x => x.eff)))} | ${avg(a.map(x => x.late)).toFixed(1)}회 | ${jo(avg(a.map(x => x.pen)))} | ${avg(a.map(x => x.co)).toFixed(3)} | ${avg(a.map(x => x.pz)).toFixed(2)} | ${avg(a.map(x => x.pr)).toFixed(3)} · ${avg(a.map(x => x.pl)).toFixed(1)}회`); } } }
+else { console.log(`# 위험 II 장기 지표 — 같은 행동 경로(${policy}) · 시드 ${seeds.join(',')} · 시작 자금 ${cap ? jo(cap) : '난이도 기본'} · 세제 끔`);
+  console.log('난이도 | 년 | 방식 | 징후/년 | 발생/년 | 직접 손실 | 회수 · 보상 | 예방 비용 | 대응 비용 | 순비용(손실−회수+예방+대응) | 피해 감소액÷예방 비용 | 평판 | 직원 신뢰 | 후속 영향 | 멈춤 알림/년 | 순자산÷끔');
+  const all3 = G => { for (const k in MM.RISK_PROT) MM.riskProt(G, k, 3); }, smart = (G, m) => { if (m % 12 !== 1) return; for (const c of MM.riskCostBenefit(G)) if (!c.max && c.worth) MM.riskProt(G, c.k, c.lv + 1); };   // 해마다 한 번, 비용보다 효과가 큰 수단만 한 단계 올린다
+  /* 대응: 징후는 조사하고, 발생한 사건은 첫 번째 선택지(가장 적극적인 대응)를 고른다. 무방비 방식은 아무것도 하지 않는다 */
+  const act = (G, m, probe) => { const v = MM.riskView(G); if (!v.on) return; for (const w of v.warn) { if (probe && w.canProbe) MM.riskProbe(G, w.id); if (w.k === 'scam') MM.riskRespond(G, w.id, 'reject'); } for (const w of v.open) if (!w.resp) { const o = MM.riskOptions(G, w.id)[0]; if (o) MM.riskRespond(G, w.id, probe ? o.k : 'none'); } };
+  for (const diff of diffs) { const acc = {}; for (const seed of seeds) { const off = run(seed, diff, { tax: false, risk: false }, rich).rows, M = { '무방비 · 무대응': run(seed, diff, { tax: false, risk: true }, rich, (G, m) => act(G, m, false)).rows, '효과 있는 수단만': run(seed, diff, { tax: false, risk: true }, rich, (G, m) => { smart(G, m); act(G, m, true); }).rows, '전부 3단계': run(seed, diff, { tax: false, risk: true }, G => { rich(G); all3(G); }, (G, m) => act(G, m, true)).rows };
+      for (const k in M) for (const y of MARK) { const r = M[k][y], t = r.R.tot, loss = (t.loss || 0) + (t.coLoss || 0), rec = (t.rec || 0) + (t.ins || 0) + (t.coRec || 0), prot = t.prot || 0, resp = (t.resp || 0) + (t.coResp || 0); ((acc[y] = acc[y] || {})[k] = acc[y][k] || []).push({ sign: r.R.seq / y, hit: r.hits / y, loss, rec, prot, resp, net: loss - rec + prot + resp, rep: r.R.rep, trust: r.R.trust, fx: r.R.fseq, pz: r.pauses / y, nw: r.nw / off[y].nw }); } }
+    for (const y of MARK) { const base = acc[y]['무방비 · 무대응']; for (const k in acc[y]) { const a = acc[y][k], g = f => avg(a.map(f)), dmg = avg(base.map(x => x.loss - x.rec)) - g(x => x.loss - x.rec);
+        console.log(`${diff} | ${y} | ${k} | ${g(x => x.sign).toFixed(2)} | ${g(x => x.hit).toFixed(2)} | ${jo(g(x => x.loss))} | ${jo(g(x => x.rec))} | ${jo(g(x => x.prot))} | ${jo(g(x => x.resp))} | ${jo(g(x => x.net))} | ${g(x => x.prot) > 0 ? (dmg / g(x => x.prot)).toFixed(2) : '—'} | ${g(x => x.rep).toFixed(0)} | ${g(x => x.trust).toFixed(0)} | ${g(x => x.fx).toFixed(1)} | ${g(x => x.pz).toFixed(2)} | ${g(x => x.nw).toFixed(3)}`); } } } }
+console.log(fail ? 'FAIL ' + fail : 'ALL OK'); process.exit(fail ? 1 : 0);
