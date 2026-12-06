@@ -2,6 +2,18 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-06 — 8.6.31 HUMAN FACTOR H2-A: 개인 경제 · 성격 · 근황 (빌드 `8.6.31+20261206q`)
+
+- **개인 장부** (`js/people-econ.js`): 임원 · 교수 · 직원 · 운용 책임자 · 졸업생 · 거쳐 간 사람마다 예금 · 주식(시장 지수) · 빚. 월급은 원래 엔진이 내는 연봉의 1/12, 세금 누진, 생활비는 성격(절제력 · 과시욕 · 인내심)대로, 남으면 투자 · 모자라면 빚. 빚에 쫓김 → 파산(탕감, 2년 신용 불가) → 재기. 보존식 감사. 라이벌 · 나는 장부를 만들지 않는다(자기 장부가 있다).
+- **모델 밖 일자리 · 연금**: 다른 집으로 옮긴 직원, 경쟁 대학 교수, 인재 시장 대기자, 해고 뒤 재취업, 은퇴자 연금 — 바깥 경제에서 들어오는 월급(진짜 노동시장은 H2-D).
+- **확장 성격** 11축 + 스트레스 대응(저장하지 않음). 라이벌 8인은 기존 설정 + GPT 캐릭터 제안에 맞춤. 공개 `MM.hfTraits`(성격 모델 정본).
+- **근황** · **재산 이력** · 플레이어를 향한 **질투 · 애착**(재산 격차 · 세월에서, 돈으로 호감이 오르지 않음) · **공개 범위** 0~3.
+- **PEOPLE 화면**: 「요즘」 「나를 어떻게 여기나」 「성격(말로)」 「재산 · 소득(가까우면 금액 · 그래프)」 「나와의 역사」. `MM.UI.hfOpen` · 메신저 대화 머리의 이름 → 프로필.
+- 사건 발동 6종 추가: `hf_distress` · `hf_bankrupt` · `hf_recovered` · `hf_splurge` · `hf_milestone` · `hf_newjob`.
+- 명세 보존: [specs/human-network.md](docs/specs/human-network.md) · [specs/human-network-gpt-notes.md](docs/specs/human-network-gpt-notes.md) · [specs/directive-2026-12-06-human-factor-h2.md](docs/specs/directive-2026-12-06-human-factor-h2.md).
+- 시험: `tests/people-econ.test.js` 11 · `npm test` 85 · `tools/qa/hf/th2.js`(시드 3 × 30년) · `uih1`(1280 · 390). 경제 불변 유지.
+- 없음: 개인 간 대출 · 선물, 학생 개인, 진짜 노동시장, 진짜 회사로 창업, 가족. [human-factor-h2a](docs/human-factor-h2a.md).
+
 ## 2026-12-06 — 8.6.30 HUMAN FACTOR H1: 공통 인물 등록소 (빌드 `8.6.30+20261206p`)
 
 - **공통 인물 ID** (`js/people.js` · `js/people-text.js`): 라이벌 · 인재(임원 · 연구원 · 교수 · 졸업생) · 비서실 직원 · 패밀리오피스 운용 책임자를 하나의 인물 체계 `P.hf`로 묶었다. 직업이 바뀌어도 같은 ID, 원래 엔진이 명단에서 지운 사람도 남는다(인연 없는 사람만 5년 뒤 요약본).

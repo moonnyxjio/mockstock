@@ -32,6 +32,7 @@
 | `js/art.js` | 상품·집·건물 벡터 일러스트 (코드로 그림, 외부 이미지 없음) |
 | `js/board.js` | 경영 결정 카드, 기업 뉴스, 결정 이후 경과 추적, 기업 지표, 부문별 순위 |
 | `js/office.js`, `js/office-text.js` | PRIVATE OFFICE: 개인 수행 조직 채용·급여, 명령 8종(실제 구매·경매·부동산·조사 연결), 위임 결재, 월간 보고, 이직·퇴사 |
+| `js/people-econ.js` | THE HUMAN FACTOR H2-A: 인물마다 개인 장부(월급 · 세금 · 생활비 · 투자 · 빚 · 파산 · 재기), 근황, 재산 이력, 공개 범위 ([설명](docs/human-factor-h2a.md)) |
 | `js/people.js`, `js/people-text.js` | THE HUMAN FACTOR H1: 공통 인물 등록소 — 라이벌 · 인재 · 비서실 · 운용 책임자를 한 인물 ID로, 인생 기록 · 성격 · 관계 · 기억 · 재산 참조, 옛 저장 이전 ([설명](docs/human-factor-h1.md)) |
 | `js/ui-*.js`, `js/icons.js` | 12개 메뉴 화면 |
 

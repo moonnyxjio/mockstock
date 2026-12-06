@@ -100,7 +100,7 @@ test('재산은 참조: 라이벌 = 순위표 값, 나 = 장부 순자산, 임�
   for (const r of G.M.rivals) { const w = MM.hfWealth(G, MM.hfId(G, 'rv:' + r.k)); assert.ok(Math.abs(w.total - MM.rivalNW(G.M, r)) < 1, r.ko); assert.ok(Math.abs(w.fin + w.biz - w.total) < 1); }
   assert.ok(Math.abs(MM.hfWealth(G, 'me').total - MM.wealth(G.P, G.M).total) < 1);
   const c = myCo(G), t = MM.talents(G.P).find(z => z.emp && z.emp.cid === c.id && !z.self); c.inv.push({ name: t.name, sh: 1000, d: G.M.day, amt: 0, kind: 'emp', tid: t.id }); c.shares += 1000;
-  const pid = MM.hfId(G, 'tl:' + t.id), w = MM.hfWealth(G, pid); assert.strictEqual(w.shares.length, c.inv.filter(i => i.kind === 'emp' && i.tid === t.id).length); assert.ok(w.eq > 0 && Math.abs(w.total - w.eq) < 1e-6); assert.ok(w.untracked.includes('savings'), '추적하지 않는 재산을 밝혀야 함');
+  const pid = MM.hfId(G, 'tl:' + t.id), w = MM.hfWealth(G, pid); assert.strictEqual(w.shares.length, c.inv.filter(i => i.kind === 'emp' && i.tid === t.id).length); assert.ok(w.eq > 0 && Math.abs(w.total - (w.eq + w.cash + w.inv - w.debt)) < 1e-6, '합계 = 임직원 주식 + 개인 장부'); assert.ok(w.tracked.includes('account') && !w.untracked.length, '개인 장부(H2-A)');
   const sum = Object.values(G.P.hf.p).reduce((s, p) => s + (p.id === 'me' || p.ref.rv ? 0 : MM.hfWealth(G, p.id).eq), 0), all = MM.ensureBiz(G.P).cos.reduce((s, x) => s + (x.dead ? 0 : x.inv.reduce((a, i) => a + (i.kind === 'emp' ? (x.listed ? i.sh * x.listed.last : (i.sh / x.shares) * MM.bizValue(G.P, G.M, x)) : 0), 0)), 0);
   assert.ok(sum <= all + 1e-6 && sum >= w.eq - 1e-6, `사람들의 임직원 주식 합 ${sum} > 장부의 임직원 주식 ${all}`); audit(G);
   assert.ok(!('cash' in G.P.hf.p[pid]) && !JSON.stringify(G.P.hf).includes('"total"'), '등록소가 재산 값을 저장함');

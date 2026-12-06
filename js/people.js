@@ -17,7 +17,10 @@
   const h32 = (...xs) => { let h = 2166136261; for (const x of xs) { const s = String(x); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ 0x9e3779b9, 2246822519); } return h >>> 0; };
   const u01 = (...xs) => h32(...xs) / 4294967296;
   const T = () => MM.HF_TXT, r2 = v => +(+v).toFixed(2);
-  MM.HF_VER = 1;
+  MM.HF_VER = 2;   // 2: 확장 성격(px) · 개인 장부(js/people-econ.js)
+  /* 다른 HUMAN FACTOR 파일이 등록소의 흐름에 끼어드는 자리 — 달마다 · 상태가 바뀔 때 · 사람이 처음 등록될 때 · 감사 · 프로필 */
+  const HOOK = (MM.hfHook = { monthly: [], state: [], born: [], audit: [], view: [] });
+  const run = (k, ...a) => { for (const f of HOOK[k]) f(...a); };
   MM.HF_DIMS = ['like', 'close', 'trust', 'resp', 'love', 'riv', 'envy', 'stake', 'val', 'conf'];
   const CAR_MAX = 40, MEM_MAX = 60, EV_MAX = 200, STUB_AFTER = YEAR * 5;
 
@@ -63,7 +66,7 @@
   const RIVAL_PERS = {   /* 라이벌: 투자 규칙(js/engine.js)과 창업 성향(MM.VENTURE)에서 옮긴 값. 취향 · 습관은 공식 원고(CAPITALISM & IDIOTS)가 정본이라 여기서 만들지 않는다 */
     value: { amb: 0.45, indep: 0.7, comp: 0.5, risk: 0.2, loyal: 0.75, money: 0.5, social: 0.35 }, growth: { amb: 0.95, indep: 0.85, comp: 0.8, risk: 0.85, loyal: 0.4, money: 0.6, social: 0.75 },
     momo: { amb: 0.7, indep: 0.6, comp: 0.95, risk: 0.9, loyal: 0.35, money: 0.8, social: 0.55 }, income: { amb: 0.35, indep: 0.5, comp: 0.3, risk: 0.15, loyal: 0.9, money: 0.45, social: 0.7 },
-    macro: { amb: 0.6, indep: 0.65, comp: 0.55, risk: 0.5, loyal: 0.55, money: 0.5, social: 0.45 }, cmdty: { amb: 0.55, indep: 0.6, comp: 0.6, risk: 0.65, loyal: 0.6, money: 0.6, social: 0.5 },
+    macro: { amb: 0.6, indep: 0.65, comp: 0.55, risk: 0.5, loyal: 0.55, money: 0.5, social: 0.45 }, cmdty: { amb: 0.35, indep: 0.6, comp: 0.3, risk: 0.6, loyal: 0.7, money: 0.25, social: 0.6 },
     risk: { amb: 0.4, indep: 0.55, comp: 0.4, risk: 0.1, loyal: 0.7, money: 0.4, social: 0.5 }, contra: { amb: 0.65, indep: 0.95, comp: 0.7, risk: 0.7, loyal: 0.45, money: 0.55, social: 0.25 }
   };
   MM.HF_CANON = MM.HF_CANON || {};   /* 공식 원고가 정한 인물 설정을 넣는 자리: MM.HF_CANON['rv:momo'] = { val: [...], likes: [...], habit: '...' } — 지금은 비어 있다 */
@@ -73,14 +76,36 @@
     if (s && s.pers) Object.assign(ps, { amb: s.pers.amb, indep: s.pers.indep, risk: s.pers.risk, loyal: s.pers.loyal, money: s.pers.money, comp: r2(clamp(0.5 * s.pers.amb + 0.5 * u('comp'), 0, 1)), social: r2(clamp(0.6 * u('social') + 0.4 * (1 - (s.pers.auto != null ? s.pers.auto : 0.5)), 0, 1)) });
     else if (p.ref.rv && RIVAL_PERS[p.ref.rv]) Object.assign(ps, RIVAL_PERS[p.ref.rv]);
     else { for (const k of ['amb', 'indep', 'comp', 'risk', 'loyal', 'money', 'social']) ps[k] = r2(u(k)); if (s && s.temper) ps.risk = r2(clamp({ cautious: 0.2, neutral: 0.5, bold: 0.8 }[s.temper] + 0.2 * (u('risk') - 0.5), 0, 1)); if (s && s.persona === 'aggressive') ps.comp = r2(Math.max(ps.comp, 0.75)); if (s && s.persona === 'showoff') ps.social = r2(Math.max(ps.social, 0.7)); }
-    p.pers = ps; p.goal = (s && s.goal) || GOAL_OF(ps);
-    const canon = MM.HF_CANON[k0]; if (canon) { p.val = canon.val || null; p.likes = canon.likes || null; p.habit = canon.habit || null; return; }
+    p.pers = ps; p.goal = (s && s.goal) || GOAL_OF(ps); extend(G, p);
+    const canon = MM.HF_CANON[k0]; if (canon) { p.val = canon.val ? canon.val.slice() : null; p.likes = canon.likes ? canon.likes.slice() : null; p.habit = canon.habit || null; return; }
     if (p.ref.rv || p.id === 'me') return;   // 라이벌(공식 원고의 인물)과 플레이어는 취향 · 습관을 만들지 않는다
     const VW = { achieve: ps.amb, wealth: ps.money, freedom: ps.indep, family: 0.5 * ps.loyal + 0.5 * ps.social, honor: 0.5 * ps.amb + 0.5 * ps.loyal, knowledge: 1 - ps.money, stability: 1 - ps.risk, fun: 0.5 * ps.social + 0.5 * ps.risk, duty: ps.loyal, craft: 1 - ps.social };
     p.val = Object.keys(VW).map(k => [k, VW[k] + 0.35 * u('v' + k)]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
     const LK = Object.keys(T().likes), HB = Object.keys(T().habit), pick = []; for (let i = 0; pick.length < 3 && i < 12; i++) { const k = LK[h32(G.M.seed, 'hf', k0, 'lk', i) % LK.length]; if (!pick.includes(k)) pick.push(k); }
     p.likes = pick; p.habit = HB[h32(G.M.seed, 'hf', k0, 'hb') % HB.length];
   }
+  /* 확장 성격(명세 THE HUMAN NETWORK 2장) — 자존심 · 인정 욕구 · 질투 성향 · 충동성 · 인내심 · 절제력 · 유머 · 책임감 · 관대함 · 과시욕 + 스트레스 대응 · 실패 극복.
+     기본 7축에서 이어지되 사람마다 다르다(시드와 첫 키의 해시). 라이벌은 기존 인물 설정(MM.PERSONA)과 GPT 캐릭터 제안(docs/specs/human-network-gpt-notes.md)에 맞춘 표 */
+  const RIVAL_PX = {
+    value: { pride: 0.9, recog: 0.4, envy: 0.55, impulse: 0.1, patience: 0.95, thrift: 0.9, humor: 0.3, duty: 0.8, gener: 0.35, show: 0.1, resil: 0.8, cope: 'plan' }, growth: { pride: 0.8, recog: 0.95, envy: 0.85, impulse: 0.65, patience: 0.3, thrift: 0.35, humor: 0.5, duty: 0.5, gener: 0.45, show: 0.7, resil: 0.7, cope: 'work' },
+    momo: { pride: 0.7, recog: 0.8, envy: 0.6, impulse: 0.95, patience: 0.1, thrift: 0.1, humor: 0.7, duty: 0.3, gener: 0.75, show: 0.95, resil: 0.6, cope: 'joke' }, income: { pride: 0.4, recog: 0.3, envy: 0.15, impulse: 0.15, patience: 0.85, thrift: 0.8, humor: 0.5, duty: 0.9, gener: 0.7, show: 0.15, resil: 0.75, cope: 'talk' },
+    macro: { pride: 0.65, recog: 0.6, envy: 0.35, impulse: 0.35, patience: 0.6, thrift: 0.55, humor: 0.6, duty: 0.6, gener: 0.5, show: 0.3, resil: 0.6, cope: 'plan' }, cmdty: { pride: 0.3, recog: 0.15, envy: 0.1, impulse: 0.4, patience: 0.7, thrift: 0.6, humor: 0.65, duty: 0.6, gener: 0.7, show: 0.1, resil: 0.7, cope: 'hobby' },
+    risk: { pride: 0.6, recog: 0.3, envy: 0.2, impulse: 0.05, patience: 0.9, thrift: 0.85, humor: 0.25, duty: 0.9, gener: 0.4, show: 0.1, resil: 0.8, cope: 'plan' }, contra: { pride: 0.6, recog: 0.5, envy: 0.3, impulse: 0.7, patience: 0.5, thrift: 0.4, humor: 0.95, duty: 0.45, gener: 0.65, show: 0.4, resil: 0.85, cope: 'joke' }
+  };
+  /* 라이벌의 가치관 · 취향: GPT 캐릭터 제안에 글로 적힌 것만(공식 원고가 더 정하면 MM.HF_CANON을 덮어쓴다) */
+  const RIVAL_CANON = { 'rv:value': { val: ['honor', 'craft'] }, 'rv:growth': { val: ['achieve', 'honor'] }, 'rv:momo': { val: ['fun', 'wealth'] }, 'rv:income': { val: ['family', 'stability'] }, 'rv:macro': { val: ['knowledge', 'achieve'] }, 'rv:cmdty': { val: ['fun', 'freedom'], likes: ['fishing'] }, 'rv:risk': { val: ['stability', 'duty'] }, 'rv:contra': { val: ['freedom', 'fun'] } };
+  for (const k in RIVAL_CANON) if (!MM.HF_CANON[k]) MM.HF_CANON[k] = RIVAL_CANON[k];
+  const COPE = ['work', 'hide', 'talk', 'joke', 'blame', 'plan', 'hobby'];
+  function extend(G, p) {
+    if (p.px || !p.pers) return p.px || null; const k0 = p.keys[0] || p.id, u = k => u01(G.M.seed, 'hfx', k0, k), ps = p.pers, c1 = v => r2(clamp(v, 0, 1)), set = v => { Object.defineProperty(p, 'px', { value: v, enumerable: false, configurable: true, writable: true }); return v; };   // 저장하지 않는다 — 시드와 키에서 언제나 같은 값이 나온다
+    if (p.ref.rv && RIVAL_PX[p.ref.rv]) return set(Object.assign({}, RIVAL_PX[p.ref.rv]));
+    const impulse = c1(0.45 * ps.risk + 0.55 * u('imp')), recog = c1(0.4 * ps.amb + 0.2 * ps.social + 0.4 * u('rec')), patience = c1(0.6 * (1 - impulse) + 0.4 * u('pat'));
+    return set({ pride: c1(0.5 * ps.amb + 0.5 * u('pri')), recog, envy: c1(0.5 * ps.comp + 0.5 * u('env')), impulse, patience, thrift: c1(0.5 * (1 - impulse) + 0.5 * u('thr')), humor: r2(u('hum')), duty: c1(0.5 * ps.loyal + 0.5 * u('dut')), gener: c1(0.4 * (1 - ps.money) + 0.6 * u('gen')),
+      show: c1(0.35 * ps.money + 0.25 * recog + 0.4 * u('sho')), resil: c1(0.4 * patience + 0.3 * ps.amb + 0.3 * u('res')), cope: COPE[h32(G.M.seed, 'hfx', k0, 'cope') % COPE.length] });
+  }
+  /* 공개: 성격 조회 — 다른 세션(대화 반응 강도 · 직원 행동)이 읽는다. 키(rv: · of: · fo: · tl: · person:)나 인물 ID. 0~1 값과 cope(스트레스 대응) */
+  MM.hfTraits = function (G, k) { const H = sync(G), p = H.p[k] || byKey(H, k); if (!p || !p.pers) return null; extend(G, p); return Object.assign({ goal: p.goal, val: p.val ? p.val.slice() : null }, p.pers, p.px); };
+
   /* 가치관 일치도 0~1 — 두 사람의 성격 거리에서 계산(저장하지 않는다) */
   function compat(a, b) { if (!a.pers || !b.pers) return 0.5; let s = 0, n = 0; for (const k of ['amb', 'indep', 'risk', 'loyal', 'money', 'social']) { s += Math.abs(a.pers[k] - b.pers[k]); n++; } const shared = a.val && b.val ? a.val.filter(v => b.val.includes(v)).length : 0; return r2(clamp(1 - s / n * 1.4 + 0.12 * shared, 0, 1)); }
   MM.hfCompat = (G, a, b) => { const H = st(G.P), x = H.p[a], y = H.p[b]; return x && y ? compat(x, y) : null; };
@@ -130,7 +155,7 @@
   MM.hfRel = function (G, from, to) {
     const H = st(G.P), a = H.p[from], b = H.p[to]; if (!a || !b) return null; const e = H.ties[tk(from, to)], out = {}; for (const k of MM.HF_DIMS) out[k] = e ? dimsOf(e, from)[k] || 0 : 0;
     out.val = rnd(compat(a, b) * 100);
-    if (to === 'me' && G.P.dlg && G.P.dlg.x && MM.cxRel) { const key = cxKey(a), r = key && G.P.dlg.x.rel[key]; if (r) for (const k in CX_MAP) out[CX_MAP[k]] = clamp(out[CX_MAP[k]] + (r[k] || 0), k === 'aff' ? -100 : 0, 100); }
+    if (to === 'me' && G.P.dlg && G.P.dlg.x && MM.cxRel) { const key = cxKey(a), r = key && G.P.dlg.x.rel[key]; if (r) { for (const k in CX_MAP) out[CX_MAP[k]] = clamp(out[CX_MAP[k]] + (r[k] || 0), k === 'aff' ? -100 : 0, 100); out.love = clamp(out.love + (r.n || 0) * 0.6 - (r.grudge || 0) * 0.5, 0, 100); } }   // 애착: 함께한 세월(등록소) + 나눈 대화(대화 엔진)
     return { dims: out, types: e ? Object.keys(e.t).map(k => Object.assign({ k }, e.t[k])) : [], mem: e && e.mem ? e.mem.slice() : [] };
   };
   MM.hfTies = function (G, pid) { const H = st(G.P), out = []; for (const k in H.ties) { const e = H.ties[k]; if (e.a !== pid && e.b !== pid) continue; const o = e.a === pid ? e.b : e.a, p = H.p[o]; if (!p) continue; out.push({ id: o, name: p.name, types: Object.keys(e.t).map(x => Object.assign({ k: x }, e.t[x])), live: Object.values(e.t).some(x => !x.e), d: e.d }); } return out.sort((x, y) => y.live - x.live || x.d - y.d); };
@@ -167,8 +192,10 @@
     const boss = a => (a ? (a.mine ? 'me' : a.t === 'co' && a.own && H.ix['rv:' + a.own] ? H.ix['rv:' + a.own] : null) : null), b0 = boss(a0), b1 = boss(a1);
     if (b0 && b0 !== b1 && b0 !== p.id) tieEnd(G, H, b0, p.id, 'boss');
     if (b1 && b1 !== p.id && (b0 !== b1 || first)) { const e = tieStart(G, H, b1, p.id, 'boss', { n: a1.n, from: b1 }); if (!e.seed) { e.seed = 1; bump(e, p.id, { resp: 8, trust: 8 }); bump(e, b1, { trust: 5 }); } }
+    const prev = { role: p.role, st: p.st, aff: a0 };
     p.role = s.role; p.st = s.st; p.sig = sig;
     p.aff = a1 ? Object.assign({}, a1, { d: same && a0.d != null ? a0.d : at }) : null;
+    run('state', G, H, p, prev, s, !!init);
     return true;
   }
 
@@ -261,8 +288,10 @@
 
   /* ═════════ 9. 맞추기 ═════════ 하루에 한 번. 같은 날 다시 부르면 아무것도 하지 않는다(force면 다시) */
   const TEN = [1, 3, 5, 10, 15, 20, 25, 30];
-  function sync(G, force) {
-    const { M, P } = G, H = st(P), d = M.day; if (H.d === d && !force) return H; const first = H.d0 < 0, seen = {}, A = acOf(P);
+  let busy = false;   // 맞추는 도중에 조회 함수가 다시 부르면 그대로 돌려준다
+  function sync(G, force) { const H = st(G.P); if (busy || (H.d === G.M.day && !force)) return H; busy = true; try { return sync1(G, H); } finally { busy = false; } }
+  function sync1(G, H) {
+    const { M, P } = G, d = M.day, first = H.d0 < 0, seen = {}, A = acOf(P);
     if (!H.p.me) { const me = make(G, H, { id: 'me', name: T().me, age: 30, src: 'me', at: P.startDay != null ? P.startDay : d }); me.role = 'player'; me.sig = 'player'; character(G, me, { pers: { amb: 0.5, indep: 0.5, risk: 0.5, loyal: 0.5, money: 0.5, auto: 0.5 } }); career(G, me, 'first', '', T().role.player, '', P.startDay); }
     for (const r of M.rivals) syncRival(G, H, r, seen, first);
     /* 교수를 먼저(스승 관계는 교수가 등록돼 있어야 이어진다) */
@@ -277,7 +306,8 @@
     /* 근속 기념일 · 라이벌 관계 */
     for (const id in H.p) { const p = H.p[id]; if (p.me.mine && p.me.since != null && p.aff) { const y = yrsOf(G, p.me.since); if (y > (p.me.ten || 0) && TEN.includes(y) && (d - p.me.since) % YEAR === 0) { p.me.ten = y; emit(G, H, 'hf_tenure', p, { org: p.aff.n, yrs: y }, 1, 'hf_tenure:' + p.id + ':' + y); } } }
     if (first || !H.rvTie) { H.rvTie = 1; const ids = ['me'].concat(M.rivals.map(r => H.ix['rv:' + r.k]).filter(Boolean)); for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const e = tieStart(G, H, ids[i], ids[j], 'rival', { n: T().org.league, d: P.startDay != null ? P.startDay : d }); if (!e.rvSeed) { e.rvSeed = 1; bump(e, ids[i], { riv: 30 }); bump(e, ids[j], { riv: 30 }); } } }
-    if (first || d - (H.mon || 0) >= MON) { H.mon = d; monthly(G, H); }
+    if (H.v !== MM.HF_VER) H.v = MM.HF_VER;   // 옛 등록소(1)를 이어받는다 — 확장 성격은 저장하지 않으므로 옮길 것이 없다
+    if (first || d - (H.mon || 0) >= MON) { H.mon = d; monthly(G, H); run('monthly', G, H, first); }
     if (first) { H.d0 = d; H.mig = Object.assign({ d, n: 0, past: 0 }, H.mig || {}); H.mig.n = Object.keys(H.p).length; H.mig.rekey = H.rk || 0; }
     H.d = d; return H;
   }
@@ -295,7 +325,7 @@
     for (const k in H.ties) { const e = H.ties[k], x = e.t.col; if (x && !x.e && !now[k]) x.e = d; }
     /* 요약본: 플레이어와 인연이 없고, 원래 기록이 사라진 지 5년이 넘은 사람 */
     for (const id in H.p) { const p = H.p[id]; if (p.stub || id === 'me' || Object.keys(p.ref).length || p.me.mine || p.me.ex || p.me.alma || p.me.met) continue; const last = p.car.length ? p.car[p.car.length - 1].d : p.d0; if (d - last < STUB_AFTER) continue;
-      p.stub = 1; p.car = p.car.slice(0, 1).concat(p.car.slice(-2)).filter((x, i, L) => L.indexOf(x) === i); p.mem = []; p.snap = p.snap ? { f: p.snap.f, g: p.snap.g } : null; p.pers = null; p.val = null; p.likes = null; p.habit = null;
+      p.stub = 1; p.car = p.car.slice(0, 1).concat(p.car.slice(-2)).filter((x, i, L) => L.indexOf(x) === i); p.mem = []; p.snap = p.snap ? { f: p.snap.f, g: p.snap.g } : null; p.pers = null; delete p.px; p.val = null; p.likes = null; p.habit = null; delete p.ac; delete p.now; delete p.wh;
       for (const k in H.ties) { const e = H.ties[k]; if ((e.a === id || e.b === id) && Object.values(e.t).every(x => x.e)) delete H.ties[k]; } }
   }
 
@@ -305,12 +335,12 @@
     /* 지난 운용 책임자 (P.fo.past) */
     for (const m of (P.fo && P.fo.past) || []) { const key = 'fo:' + m.key; if (H.ix[key]) continue; const p = make(G, H, { name: m.name, age: m.age, src: 'fo', key, at: m.end != null ? m.end : d }); delete p.ref.fo; character(G, p, { temper: m.temper, persona: m.persona });
       p.snap = { sk: m.sk, g: m.grade || '', style: m.style, temper: m.temper, persona: m.persona || null, trait: m.trait || null, yrs: m.yrs }; career(G, p, 'first', TX.org.fo, TX.role.cio, '', m.d); career(G, p, /은퇴/.test(m.why || '') ? 'retire' : 'leave', TX.org.fo, TX.role.cio, m.why || '', m.end);
-      p.st = /은퇴/.test(m.why || '') ? 'retired' : 'left'; p.sig = sigOf({ role: 'none', st: p.st, aff: null }); p.me = { met: m.d, ex: 1, left: m.end }; remember(G, p, 'join_me', { n: TX.org.fo, t: TX.role.cio, o: 'me' }, m.d); remember(G, p, 'left_me', { n: TX.org.fo, t: TX.role.cio, x: m.why || '', y: m.end != null && m.d != null ? Math.floor((m.end - m.d) / YEAR) : null, o: 'me' }, m.end);
+      p.st = /은퇴/.test(m.why || '') ? 'retired' : 'active'; p.sig = sigOf({ role: 'none', st: p.st, aff: null }); p.me = { met: m.d, ex: 1, left: m.end }; remember(G, p, 'join_me', { n: TX.org.fo, t: TX.role.cio, o: 'me' }, m.d); remember(G, p, 'left_me', { n: TX.org.fo, t: TX.role.cio, x: m.why || '', y: m.end != null && m.d != null ? Math.floor((m.end - m.d) / YEAR) : null, o: 'me' }, m.end);
       const e = tieStart(G, H, 'me', p.id, 'boss', { n: TX.org.fo, from: 'me', d: m.d }); e.t.boss.e = m.end != null ? m.end : d; H.pend.push({ from: key, to: 'person:' + p.id }); past++; }
     /* 떠난 비서실 직원 (P.icev의 of.depart — 최근 300건 안에 남은 것) */
     for (const e of (P.icev && P.icev.list) || []) { if (e.kind !== 'of.depart' || !e.who || !e.who.key) continue; const key = 'of:' + e.who.key; if (H.ix[key]) continue; const why = (e.data && e.data.why) || '', title = MM.OF_TXT && MM.OF_TXT.roles[e.who.role] ? MM.OF_TXT.roles[e.who.role].ko : e.who.role || '';
       const p = make(G, H, { name: e.who.name, age: 35, src: 'of', key, at: e.d }); delete p.ref.of; p.ageQ = 1; character(G, p, {}); career(G, p, 'first', TX.org.office, title, '', e.d); career(G, p, /은퇴/.test(why) ? 'retire' : 'leave', TX.org.office, title, why, e.d);
-      p.st = /은퇴/.test(why) ? 'retired' : 'left'; p.sig = sigOf({ role: 'none', st: p.st, aff: null }); p.me = { met: e.d, ex: 1, left: e.d }; remember(G, p, 'left_me', { n: TX.org.office, t: title, x: why, o: 'me' }, e.d); H.pend.push({ from: key, to: 'person:' + p.id }); past++; }
+      p.st = /은퇴/.test(why) ? 'retired' : 'active'; p.sig = sigOf({ role: 'none', st: p.st, aff: null }); p.me = { met: e.d, ex: 1, left: e.d }; remember(G, p, 'left_me', { n: TX.org.office, t: title, x: why, o: 'me' }, e.d); H.pend.push({ from: key, to: 'person:' + p.id }); past++; }
     /* 인재 도감에 남은, 명단에서 사라진 사람 (내 회사에 있었던 사람 · 내 대학 출신 · 고유 특성 보유자) */
     const dex = P.world && P.world.tal && P.world.tal.dex ? P.world.tal.dex.p : null;
     if (dex) for (const k in dex) { const e = dex[k], key = 'tl:' + e.id; if (H.ix[key] || seen[key] || talWhere(P, +e.id) || !(e.mine || e.alma || e.sig || e.prof)) continue;
@@ -355,9 +385,11 @@
     const showPers = !!p.pers && (p.src !== 'tl' || kn >= 2 || p.me.mine || p.me.ex);   // 인재의 성격은 정밀 조사(인재 엔진 규칙)나 함께 일한 뒤에만 보인다
     const ps = p.pers, dec = ps ? [ps.risk >= 0.55 ? 'bold' : 'steady', ps.indep >= 0.55 ? 'solo' : 'team'] : [];
     const cx = key && G.P.dlg && G.P.dlg.x ? { key, rel: MM.cxRel ? MM.cxRel(G, key) : null, recall: MM.cxRecall ? MM.cxRecall(G, key).slice(0, 6) : [], n: (G.P.dlg.x.hist || []).filter(c => c.key === key).length } : { key, rel: null, recall: [], n: 0 };
-    return { p, id: p.id, name: p.name, age: ageOf(G, p), ageQ: !!p.ageQ, bornY: 2025 + Math.floor(p.born / YEAR), role: p.role, roleKo: TX.role[p.role] || p.role, st: p.st, stKo: TX.st[p.st] || p.st, aff: p.aff, since: p.aff && p.aff.d != null ? yrsOf(G, p.aff.d) : null,
+    const V = { p, id: p.id, name: p.name, age: ageOf(G, p), ageQ: !!p.ageQ, bornY: 2025 + Math.floor(p.born / YEAR), role: p.role, roleKo: TX.role[p.role] || p.role, st: p.st, stKo: TX.st[p.st] || p.st, aff: p.aff, since: p.aff && p.aff.d != null ? yrsOf(G, p.aff.d) : null,
       car: p.car.slice(), mem: p.mem.filter(m => m.o === 'me' || !m.o), pers: showPers ? ps : null, goal: showPers ? p.goal : null, val: showPers ? p.val : null, likes: showPers ? p.likes : null, habit: showPers ? p.habit : null, dec: showPers ? dec : [], canon: !!p.ref.rv,
-      snap: p.snap, wealth: MM.hfWealth(G, pid), ties: MM.hfTies(G, pid), relMe: pid === 'me' ? null : MM.hfRel(G, pid, 'me'), cx, keys: p.keys.slice(), me: p.me, stub: !!p.stub };
+      snap: p.snap, wealth: MM.hfWealth(G, pid), ties: MM.hfTies(G, pid), relMe: pid === 'me' ? null : MM.hfRel(G, pid, 'me'), cx, keys: p.keys.slice(), me: p.me, stub: !!p.stub, px: showPers ? extend(G, p) : null };
+    run('view', G, H, p, V);
+    return V;
   };
   MM.hfCarText = c => { const f = T().car[c.k]; return f ? f(c.n, c.t, c.x) : c.k; };
   MM.hfMemText = m => { const f = T().mem[m.k]; return f ? f(m.n, m.t, m.x, m.y) : m.k; };
@@ -389,9 +421,13 @@
     for (const c of cosOf(P)) { if (c.dead) continue; let sum = c.own || 0; const seenT = {}; for (const i of c.inv || []) { sum += i.sh; if (i.kind === 'emp' && i.tid != null) { const pid = H.ix['tl:' + i.tid]; if (pid && seenT[i.tid] && seenT[i.tid] !== pid) e.push(`${c.name}: 임직원 주식이 두 인물에게 잡힘`); seenT[i.tid] = pid || 1; } } if (sum > c.shares + 0.5) e.push(`${c.name}: 주주 주식 합 ${sum} > 발행 ${c.shares}`); }
     for (const r of G.M.rivals) { const pid = H.ix['rv:' + r.k], w = pid && MM.hfWealth(G, pid); if (!w) continue; if (!isFinite(w.total)) e.push(`${r.ko}: 재산 값 이상`); if (Math.abs(w.total - MM.rivalNW(G.M, r)) > 1) e.push(`${r.ko}: 등록소 재산 ${rnd(w.total)} ≠ 순위표 ${rnd(MM.rivalNW(G.M, r))}`); if (Math.abs(w.fin + w.biz - w.total) > 1) e.push(`${r.ko}: 금융 + 사업 ≠ 합계`); }
     { const w = MM.hfWealth(G, 'me'); if (Math.abs(w.total - MM.wealth(P, G.M).total) > 1) e.push('나: 등록소 재산 ≠ 장부 순자산'); }
+    run('audit', G, H, e);
     for (const k in H.ties) { const t = H.ties[k]; if (!H.p[t.a] || !H.p[t.b]) e.push(`관계 ${k}: 없는 인물`); if (t.a >= t.b) e.push(`관계 ${k}: 순서 오류`); for (const D of [t.ab, t.ba]) for (const x in D) if (!isFinite(D[x]) || D[x] > 100 || D[x] < -100) e.push(`관계 ${k}: ${x} 값 ${D[x]}`); }
     return e;
   };
+
+  /* 같은 엔진의 다른 파일(js/people-econ.js)이 쓰는 안쪽 도구 */
+  MM.hfX = { st, byKey, cxKey, ageOf, yrsOf, emit, career, remember, tieOf, bump, dimsOf, tk, compat, known, h32, u01, cosOf, talWhere, staffOf, YEAR, MON, extend };
 
   /* ═════════ 14. 엔진에 붙이기 ═════════ 모든 엔진(대화 엔진 포함)이 하루를 끝낸 뒤 읽는다. 오류가 나도 게임은 멈추지 않는다 */
   const adv0 = MM.advance;

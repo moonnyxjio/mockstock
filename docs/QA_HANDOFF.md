@@ -242,3 +242,12 @@ MARKET MASTERS QA 결과(2차). 지금 진행 중인 공식 대사 개정(인간
 원인은 확인하지 않았다(그 사이 다른 세션 변경으로 판의 진행이 달라져 통과한 것일 수 있다 — 시험이 특정 판의 우연에 기대는지 C가 확인).
 ```
 
+```
+[HUMAN FACTOR → B · C · QA] D 1단계 계약 문서 (2026-12-06, 빌드 8.6.31 — main 미배포, PR 대기)
+인물 조회 · 성격 · 기억: docs/human-factor-h1.md 7장 + docs/human-factor-h2a.md 3장.
+  성격(반응 성향) 읽기: MM.hfTraits(G, 'rv:momo' | 'of:OF3' | 'fo:<key>' | 'tl:5' | 'person:h9') → 18축 0~1 + cope + goal + val. 저장하지 않는 값이라 언제 불러도 같다.
+  기억 남기기/읽기: MM.hfRemember(G, MM.hfId(G, key), 'raise10x', { x: '연봉을 10배 올려 줌', o: 'me' }) · MM.hfMemory(G, id). 직업이 바뀌어도 같은 사람에게 남는다.
+  키 이전: 살아 있는 키는 그대로, 죽은 키만 person:<ID>로(MM.cxRekey) — docs/human-factor-h1.md 5장.
+아직: 대화 조건(need)에서 성격 · 등록소 기억을 직접 읽는 것(B의 조건 종류 필요), 성격별 「이후 행동」(H2-B).
+```
+
