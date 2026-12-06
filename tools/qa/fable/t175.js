@@ -54,7 +54,7 @@ const ev=(G,k)=>MM.icEvents(G).filter(e=>e.kind===k);
   ok(aud(G).length===0,'감사 '+aud(G).slice(0,2)); }
 
 // [6] 인상 요청 · 이직 제안 · 전략 제안 → icAction
-{ const G=base(7,1500e8); hireBest(G); MM.foMandate(G,{strat:'balanced'}); MM.foFund(G,1000e8); const F=G.P.fo, m=F.mgr; let got={raise:0,offer:0,strat:0};
+{ const G=base(7,1500e8); hireBest(G); MM.foMandate(G,{strat:'balanced'}); MM.foFund(G,1000e8); const F=G.P.fo, m=F.mgr; let got={raise:0,offer:0,strat:0}; m.pay=Math.round(m.pay*0.5/1e6)*1e6; m.contract.end=G.M.day+30;   /* 8차: 판의 우연에 기대지 않게 — 계약 만료(엔진의 재계약 경로)로 인상 요청을 반드시 만든다 */
   for(let d=0;d<252*6&&F.mgr&&!(got.raise&&got.offer&&got.strat);d++){ step(G,1); if(!F.mgr) break;
     if(F.ask&&F.ask.ev&&!got.raise){ const p0=F.mgr.pay, want=F.ask.pay; const r=MM.icAction(G,F.ask.ev,'accept'); ok(r.ok&&F.mgr.pay===want&&want>p0,'인상 수락 '+r.msg); got.raise=1; }
     else if(F.ask&&F.ask.ev) MM.icAction(G,F.ask.ev,'decline');

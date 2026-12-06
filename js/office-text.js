@@ -3,6 +3,7 @@
 (function (root) {
   'use strict';
   const MM = root.MM;
+  MM.FEATURE = Object.assign({ soon: true }, MM.FEATURE || {});   /* 기능 스위치(QA-11): 출시본에서 MM.FEATURE.soon = false 로 「개발 예정」 표시를 숨긴다 */
   MM.OF_TXT = {
     roles: {
       chief: { ko: '수석 비서실장', d: '명령을 받아 담당자를 배정하고, 위임 한도 안의 구매를 대신 결재하고, 달마다 보고서를 올린다' },
@@ -15,6 +16,8 @@
       legal: { ko: '전속 법률고문', d: '상장한 내 회사의 주주총회 재신임 전망과 경영권을 점검한다' },
       butler: { ko: '집사', d: '저택·주거의 관리비와 유지비를 줄인다 (명령 없이 매달 자동)' }
     },
+    /* 8차: 성향(직원 tone 0 · 1 · 2) — 파격 인상에 대한 반응이 갈린다 (js/office.js MM.ofSetPay) */
+    tones: [{ ko: '원칙형', d: '이유 없는 큰돈을 의심한다' }, { ko: '정서형', d: '대우에 감격해 더 열심히 한다' }, { ko: '실리형', d: '받을 만큼 받으면 느슨해진다' }],
     traits: {
       PERFECT_SECRETARY: { ko: 'PERFECT SECRETARY', roles: ['chief', 'sec'], d: '맡은 명령을 30% 빨리 끝낸다' },
       ORGANIZATION_GENIUS: { ko: 'ORGANIZATION GENIUS', roles: ['chief'], d: '모든 직원이 명령을 하나 더 동시에 맡을 수 있다' },

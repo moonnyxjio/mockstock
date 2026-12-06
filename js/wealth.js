@@ -49,7 +49,7 @@
 
   /* ═════════ 비상장: 실사 · 평가 · 제안 ═════════ */
   /* 책임자 실사: 숨은 품질 q를 능력에 따른 오차로 추정. 같은 거래는 한 번만 (기록은 F.dd) */
-  function dd(G, d) { const F = st(G), m = F.mgr; F.pdd = F.pdd || {}; if (F.pdd[d.id]) return F.pdd[d.id]; const R = MM.rng(h32(G.M.seed, 'pwdd', d.id, m.key)), err = Math.max(0.06, (1 - m.sk / 100) * 0.35) * (m.trait === 'QUANT_EDGE' ? 0.7 : 1)   /* 실사 오차: 최고 운용역도 최소 ±6%p는 틀린다 (7차) */, est = clamp(d.q + err * (2 * R.u() - 1), 0, 1);
+  function dd(G, d) { const F = st(G), m = F.mgr; F.pdd = F.pdd || {}; if (F.pdd[d.id]) return F.pdd[d.id]; const R = MM.rng(h32(G.M.seed, 'pwdd', d.id, m.key)), err = Math.max(0.06, (1 - (MM.foAb ? MM.foAb(m, 'verify') : m.sk) / 100) * 0.35) * (m.trait === 'QUANT_EDGE' ? 0.7 : 1)   /* 실사 오차: 최고 운용역도 최소 ±6%p는 틀린다 (7차) */, est = clamp(d.q + err * (2 * R.u() - 1), 0, 1);
     const fail3 = 1 - Math.pow(1 - (1 - est) * 0.3, 3), mult = (1 - fail3) * (1 + 0.3 + 1.2 * est) ** 3 * 0.8 * 1.15 / 1.25;   // 세 라운드 생존 확률 × 라운드당 평균 가치 상승 × 희석 — 엔진 공식으로 만든 추정
     const r = { est, score: rnd(est * 100), fail: fail3, mult, note: est > 0.7 ? '팀과 기술 모두 검증됨' : est > 0.45 ? '성장 가능성과 위험 공존' : '핵심 가정이 검증되지 않음', by: m.name, at: G.M.day }; F.pdd[d.id] = r; return r; }
   MM.pwPrivScan = function (G) { const F = st(G); if (!F.mgr) return []; return (G.P.priv.deals || []).filter(d => d.exp > G.M.day).map(d => Object.assign({ d, fld: MM.pwField(d.name) }, dd(G, d))).sort((a, b) => b.est - a.est); };
@@ -69,7 +69,7 @@
     MM.icEvent(G, 'fo.priv.invest', mgrWho(F), { inv: iv.id, name: iv.name, amt: p.amt }); if (out) out.push({ t: 'ok', k: 'fo', m: `패밀리오피스 · ${iv.name}에 ${big(p.amt)}원 투자` }); return ok(`${iv.name}에 ${big(p.amt)}원 투자했습니다`); }
   function followPlan(G, out) { const F = st(G), b = F.man.pw.priv; if (!b.on || !b.follow) return; const nav = MM.foNav(G);
     for (const e of F.pv) { const iv = ivOf(G, e.id); if (!iv || !iv.fo || G.M.day > iv.fo.until || F.pend.some(p => p.type === 'follow' && p.id2 === iv.id) || e.fwd === iv.stage) continue; e.fwd = iv.stage;
-      const x = (F.pdd || {})[iv.id] || { est: iv.q, score: 50 }, R = MM.rng(h32(G.M.seed, 'pwfo', iv.id, iv.stage)), est2 = clamp(x.est + Math.max(0.04, (1 - F.mgr.sk / 100) * 0.2) * (2 * R.u() - 1), 0, 1);
+      const x = (F.pdd || {})[iv.id] || { est: iv.q, score: 50 }, R = MM.rng(h32(G.M.seed, 'pwfo', iv.id, iv.stage)), est2 = clamp(x.est + Math.max(0.04, (1 - (MM.foAb ? MM.foAb(F.mgr, 'verify') : F.mgr.sk) / 100) * 0.2) * (2 * R.u() - 1), 0, 1);
       if (est2 < b.minScore / 100) { plog(G, `${iv.name} 후속 투자 건너뜀 (재평가 ${rnd(est2 * 100)}점)`); continue; }
       const amt = Math.floor(Math.min(iv.fo.max, b.maxDeal, Math.max(0, nav * b.maxPct / 100 - privTot(G)), F.cash - F.man.minCash) / 1e6) * 1e6; if (amt < 1e6) continue;
       const p = { id: ++F.seq, type: 'follow', id2: iv.id, d: G.M.day, side: 'buy', amt, name: iv.name, risk: { score: rnd(est2 * 100) } };
@@ -173,7 +173,7 @@
     m.sat = clamp(m.sat + (65 - m.sat) * 0.03, 0, 100); }
   /* 운용 전략 변경 제안: 성향이 판단을 바꾼다. 신중한 사람은 낙폭이 커지면 방어로, 대담한 사람은 반등장에서 공격으로. 고집 센 성격(천재·허세)은 거절당해도 석 달 뒤 다시 말한다 */
   const DEF = ['preserve', 'income'], OFF = ['growth', 'aggressive'];
-  function stratSuggest(G, out) { const F = st(G), m = F.mgr, man = F.man, c = G.M.idx.ALL.c, n = c.length, r63 = n > 63 ? c[n - 1] / c[n - 64] - 1 : 0; if (F.sugg && G.M.day <= F.sugg.until) return;
+  function stratSuggest(G, out) { const F = st(G), m = F.mgr, man = F.man, c = G.M.idx.ALL.c, n = c.length, mac = MM.foAb ? MM.foAb(m, 'macro') : m.sk, r63 = (n > 63 ? c[n - 1] / c[n - 64] - 1 : 0) + (1 - mac / 100) * 0.08 * (2 * MM.rng(h32(G.M.seed, 'fomac', G.M.day >> 4)).u() - 1);   /* 8차: 거시 분석이 약하면 시장을 잘못 읽고 제안한다 */ if (F.sugg && G.M.day <= F.sugg.until) return;
     if (F.sugg && !F.sugg.done) { const ev = F.sugg.ev; markDone(G, e => e.id === ev, 'expired', 'engine'); F.sugg = null; }
     const last = (F.suggLog || []).slice(-1)[0], stubborn = m.persona === 'genius' || m.persona === 'showoff'; if (last && G.M.day - last.d < (last.no && stubborn ? 63 : 126)) return;
     let to = null, why = ''; if ((m.temper === 'cautious' || m.persona === 'cautious') && F.dd > man.lossRep / 200 && !DEF.includes(man.strat)) { to = 'income'; why = 'dd'; } else if ((m.temper === 'bold' || m.persona === 'aggressive') && r63 > 0.08 && !OFF.includes(man.strat) && man.strat !== 'custom') { to = 'growth'; why = 'rally'; }
