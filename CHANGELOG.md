@@ -2,6 +2,15 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-06 — 8.6.40 MOBILE SHELL & IDENTITY (빌드 `8.6.40+20261206z`) — PRE-LAUNCH B · C
+
+- **폰 상단 바 한 줄 고정** (K-05 · QA-03): 390폭 상단 110~151px → 53px. 순자산 · 날짜 · 1일 · 1주 · 1개월 · 자동만 남기고 경기 · AP · 레벨 · 1년 · 장기 · 설정은 「더보기」로 접는다. 스크롤해도 상단 바는 남는다.
+- **아래쪽 이동 바**: HOME · MARKET · RESEARCH · PORTFOLIO · 전체 메뉴(아래에서 올라오는 시트, 잠긴 메뉴는 조건 표시). 가이드 잠금 그대로.
+- 알림은 폰에서 상단 바 아래 최근 2개, 메신저 단추 · 가이드 카드 겹침 정리, iOS 안전 영역(`viewport-fit=cover`), 입력칸 16px(확대 방지), 팝업 높이 `dvh`.
+- **시작 화면 정체성** (K-06 · QA-05): 「투자 게임」 → THE ULTIMATE CAPITALISM SIMULATOR, 지금 있는 기능만으로 「걸을 수 있는 길」 7가지. `<title>` · README 첫 줄 · 「다른 방식」 화면 소개.
+- 파일: `js/ui-mobile.js` · `mobile.css` 신규, `index.html` 4줄. 다른 화면 파일은 그대로. 엔진 · 저장 형식 변경 없음.
+- 시험: `tools/qa/mobile/m01.js`(폭 흉내 — 실기기 아님), `npm test` 86, smoke. 문서 [mobile-shell-identity](docs/mobile-shell-identity.md).
+
 ## 2026-12-06 — 8.6.39 CONNECTED INVESTMENT: 거래 · 리서치 동선 (빌드 `8.6.39+20261206y`)
 
 - 베타테스터 요청 「매수창에 리서치 연결 버튼 만들어 주세요. 왔다 갔다 하기 힘들어요.」 — P0.
