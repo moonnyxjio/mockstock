@@ -136,3 +136,78 @@ P.prev = { seq: 12, list: [
 | 저장 | 새 키 `P.tax` · `P.risk` · `P.prev`. 저장 형식 번호(`fmt`)는 그대로 — 키가 없으면 꺼진 게임으로 읽는다 |
 | 설정 | `cfg.tax` · `cfg.risk` (`true` 강제 켬 · `false` 강제 끔 · 없으면 기본: 자유 플레이 새 게임에서 켬, SANDBOX · 캠페인은 끔) |
 | 시험 번호 | `tools/qa/tax/` — t200~t209 |
+
+## 5. 8.6.32 추가 — 세제 II · 위험 II · 다른 엔진 연결
+
+파일: `js/ptax2.js`(세제 II) · `js/threat2.js`(위험 II) · `js/pr-talk.js`(대사 엔진 발동). 설계와 검증은 `docs/personal-tax-2.md` · `docs/threat-2.md`.
+앞 절의 함수 · 상태는 그대로다. 꺼진 게임에서는 아래 함수가 상태를 바꾸지 않는다.
+
+### 5.1 세무 고문 · 비서가 쓰는 함수 (INNER CIRCLE)
+
+| 함수 | 내용 |
+|---|---|
+| `MM.taxPlan(G)` | 납부 계획. `status`(none · ok · plan · tight · short · late) · `due` 고지액 · `now` 올해 지금까지의 세금 · `est` 연말 예상 · `nextIn` · `dueBy` 예상 납부일 · `cash` · `spare`(석 달 치 생활비를 뺀 여유) · `gap` · `sources[]`(자금 마련 방법, 세금 부담이 낮은 순) · `pick[]`(부족액을 메우는 조합) · `advice[]`(`{ k, sev, data }` — 문장 없음) · `advisor` · `keeper` · `depth` |
+| `MM.taxAdvisor(G)` · `MM.taxKeeper(G)` | 세무 고문(직무 `wm` → `legal`) · 일정 담당(`sec` → `chief` → …)인 **실제 비서실 직원**. `{ src: 'office', key: 'of:<id>', name, role, pid: null }` 또는 `null` |
+| `MM.taxPrepay(G, amt?)` | 올해 세금 미리 내기(기납부). 정산 때 그대로 빠지고 더 냈으면 환급. 세금 총액은 같다 |
+| `MM.taxPreAuto(G, on)` | 달마다 그 달까지의 세액을 나눠 낸다(석 달 치 생활비는 남김) |
+| `MM.taxRaise(G, 'sell', { sym, amt })` · `MM.taxRaise(G, 'div', { id, amt })` | 납부 자금 마련. 기존 주문(`MM.placeOrder`) · 배당(`MM.bizDividend`) 기능을 그대로 부른다 — 검증 · 이사회 · 한도는 그 엔진이 한다 |
+| `MM.taxBasis(G)` | 취득원가 대장. 행: `{ type, id, name, cost, value, gain, basket, … }`. `type`: listed · re · home · item · life · company · brand · stake · priv · sub |
+| `MM.taxFlows(G)` · `MM.TAX_FLOW_RULES` | 법인 ↔ 개인 자금 흐름(출자 · 배당 · 보수 · 자본 회수)과 과세 규칙 |
+
+**고문이 있어도 세금은 줄지 않는다.** `depth: 'full'`일 때 `advice`에 숫자를 붙인 검토(`prepay` · `divVsSell` · `structure` · `strategies`)가 더해질 뿐이다. 고문이 대신 실행하게 하려면 INNER CIRCLE이 위임 규칙 안에서 `taxPrepay` · `taxRaise`를 부른다.
+
+### 5.2 소득을 알리는 계약 (CAREER · 약속 · 강연 등 새 소득이 생기는 엔진)
+
+```js
+MM.flow(G.P, G.M, +amt);                                   // 1) 돈은 부르는 쪽이 준다
+MM.taxIncome(G, 'wage', amt, { memo: '강연료' });          // 2) 세제에 알린다 — 근로소득은 8% × 난이도 배수를 여기서 원천징수
+```
+- `cat`: `wage` 근로 · `biz` 사업 · `rent` 임대 · `other` 기타. 세제가 꺼져 있으면 `false`를 돌려주고 아무 일도 없다.
+- `P.incomeLog`에 적는 엔진은 따로 부르지 않는다: `kind`가 `보수 · 성과급 · 급여 · 수당 · 자문료 · 강연료`로 끝나거나 `cat: 'wage'`면 근로소득으로 읽는다. **같은 돈을 두 방법으로 알리면 두 번 과세된다.**
+- 기본 월급(LIFE) · 월 적립금(`P.monthly`)은 세후 돈으로 설계돼 있어 알리지 않는다.
+
+### 5.3 상속 · 증여 연결 계약 (LEGACY · 가족 엔진)
+
+```js
+const r = MM.taxTransfer(G, { kind: 'gift', dir: 'out', value: 시가, asset: { type: 'listed', id: 'SYM' }, who: { key: 'person:12', name: '…' } });
+// r = { ok, basis, rule: 'carryover' | 'stepup', quote, levied: false, tax: 0 }
+```
+- 지금은 **세금을 걷지 않는다**(`MM.PTAX.xfer.on === false`). 원가 승계 규칙을 답하고 `P.tax.xfer` · `P.prev`(`tax.xfer`)에 기록만 한다.
+- `basis` = 받은 사람이 나중에 팔 때 쓸 원가. 증여는 준 사람의 원가를 잇고, 상속은 시가로 다시 잡는다.
+- 자산을 실제로 옮기는 일(주식 · 지분 · 부동산의 소유자 변경)과 상속 · 증여세의 세율 · 납세자 · 공제는 LEGACY 엔진이 정한다. 그때 `xfer.on`을 켜고 `quote` 자리에 실제 징수를 넣는다.
+
+### 5.4 경호 · 감사 담당이 쓰는 함수 (INNER CIRCLE)
+
+| 함수 | 내용 |
+|---|---|
+| `MM.riskProbe(G, id)` | 징후 조사(한 번). 원인 · 관련 인물이 드러나면 차단 확률 +25%p, 못 찾아도 +5%p |
+| `MM.riskCostBenefit(G)` | 예방 수단마다 `{ k, lv, cost, add, save, worth }` — 한 단계 올릴 때 더 드는 연 비용과 줄어드는 연 기대 피해 |
+| `MM.riskView(G)` 추가 값 | `trust` 직원 신뢰 · `foe` 사이가 나쁜 경쟁자 · `liquid` · `tech` · `access` · `vuln[]` · `fx[]`(예정된 후속 영향) · `insUp` · `probeCost` · `residual`. 사건 행에 `pb` · `log[]` · `from` · `canProbe` · `whoKnown` |
+| `MM.RISK_AFTER[종류]` · `MM.RISK_FX[영향]` | 후속 영향 표와 처리기. 다른 엔진이 감싸거나 새 영향 종류를 등록할 수 있다(`docs/threat-2.md` 4절) |
+| `MM.RISK.ACCESS` | 직무별 권한 가중치. 새 직무(경호 · 세무 등)를 만들면 여기에 값을 넣는다 |
+
+### 5.5 인물 키 — 사건의 당사자
+
+`who = { src, key, name, role, pid }`. `key`는 대사 엔진의 인물 키 그대로다: `of:<비서실 직원 id>` · `rv:<라이벌>` · `tl:<인재 id>`. **사람을 만들어 내지 않는다** — 맞는 실제 인물이 없으면 `who`는 `null`이다.
+- 8.6.31의 내부자 사건 `who.key`는 직원 id 그대로였다. 8.6.32부터 `of:` 접두를 붙인다.
+- 공통 인물 ID(HUMAN FACTOR)가 생기면 `pid`를 채우고, 대사 엔진의 `MM.cxRekey`와 같은 때에 `P.risk.inc[].who.key` · `P.risk.fx[].who.key` · `P.prev.list[].who.key`를 옮기면 된다.
+
+### 5.6 대사 엔진 발동 (CAPITALISM & IDIOTS · LIVE MESSENGER)
+
+`js/pr-talk.js`가 `MM.cxDeclare`로 등록하고, 세제 · 위험이 실제로 일어난 일만 `MM.cxEmit`으로 보낸다. **문장은 없다.** 원고가 이 이름을 쓰면 대화가 열린다.
+
+| 발동 | 자리표시자 | 화자 |
+|---|---|---|
+| `tax_bill` · `tax_due_soon` · `tax_short` · `tax_late` | `amt` `days` / `gap` `days` / `left` `pen` | 일정 담당 직원(`MM.taxKeeper`). 없으면 보내지 않는다 |
+| `risk_sign` · `risk_probe` | `type` `target` `days` / `type` `found` | 조사로 드러난 당사자, 아니면 총괄 · 비서 · 법률 · 집사 순의 직원 |
+| `risk_offer` | `name` `ask` `mult` | 제안을 가져온 사람(라이벌 투자자). 모르는 곳의 제안이면 직원 |
+| `risk_hit` · `risk_resolved` · `risk_after` | `type` `loss` `days` / `type` `result` `rec` / `type` `effect` | 당사자, 없으면 직원 |
+
+`P.prev` 사건 종류 추가: `tax.prepay` · `tax.xfer` · `tax.raise` · `risk.probe` · `risk.fx`.
+
+### 5.7 아직 잇지 않은 것
+
+- 세무 고문 · 경호원이라는 **직무** 자체(INNER CIRCLE). 지금은 `wm` · `legal` · `sec` · `chief` · `butler`를 읽는다.
+- 약속 달력(`MM.apCalendar`)에 세금 일정 넣기 — APPOINTMENTS 세션이 `MM.taxCalendar(G)`를 읽으면 된다.
+- 저택 보안 시설 · 금고(`docs/MANSION_FAC.md`의 경호시설) → `MM.riskGuard(G, 'mansion', { fac, asset })`.
+- 직원의 만족도 · 재정 · 질투 같은 개인 상태를 사건 확률에 더 반영하기: 지금은 만족도(`sat`) · 직무 권한 · 직원 신뢰(`P.risk.trust`)만 쓴다. 공통 인물 ID가 생기면 그 인물의 상태를 `MM.RISK.hooks.facts`에서 읽는다.
