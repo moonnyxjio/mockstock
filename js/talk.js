@@ -27,7 +27,7 @@
   MM.CX_LEVELS = [['vhigh', '매우 활발'], ['high', '활발'], ['norm', '보통'], ['min', '최소'], ['off', '음소거']];
   const TO_FREQ = { off: 'off', min: 'major', norm: 'all', high: 'all', vhigh: 'all' }, FROM_FREQ = { off: 'off', major: 'min', all: 'norm' };
   const NUDGE_AFTER = 10, EXPIRE_AFTER = 40, IDLE_GAP = 12, HIST = 80;
-  /* 반복 억제 (8.6.39, PRE-LAUNCH F · H-06 — QA-06 「30년 방치 반복 91%」): 실제 사건에 묶이지 않은 연락(일상 · 콜백 · 시장 · 순위 · 단체방)은
+  /* 반복 억제 (8.7.2, PRE-LAUNCH F · H-06 — QA-06 「30년 방치 반복 91%」): 실제 사건에 묶이지 않은 연락(일상 · 콜백 · 시장 · 순위 · 단체방)은
      같은 대화 1년(252거래일) 안에 다시 열지 않고, 한 판에 5번까지만, 제목이 같은 대화(뜻이 같은 대화)도 1년 간격, 같은 사람은 5거래일 안에 다시 먼저 연락하지 않는다.
      쓸 대화가 없으면 아무도 연락하지 않는다(침묵). 사건이 정한 대화(bound 'event' · 사건 잇기 · INNER CIRCLE 결재 · 말 걸기)는 그 사건의 값이 매번 달라 이 규칙 밖이다 */
   const CONV_GAP = 252, LIFE_CAP = 5, QUIET_D = 5;
@@ -170,7 +170,7 @@
     return { p, c };
   }
   function inboxPush(G, c, def) {
-    const D = MM.ciState(G.P); D.inbox.push({ n: ++D.seq, d: G.M.day, kind: 'conv', iid: c.iid, id: def.id, title: def.title, who: { key: c.key, name: c.name, src: c.src, role: c.role || null }, imp: (def.imp || 0) >= 2 && (!ambient(def) || def.on === 'my_drop') });   // 8.6.39: 「중요」는 답이 필요한 사건(결재 · 세금 · 위험 등 imp 2)과 내 순자산 급감만 — 예전엔 imp 1 이상이라 대화 대부분이 중요였다(QA-06). 순위 · 단체방 · 일상은 아님
+    const D = MM.ciState(G.P); D.inbox.push({ n: ++D.seq, d: G.M.day, kind: 'conv', iid: c.iid, id: def.id, title: def.title, who: { key: c.key, name: c.name, src: c.src, role: c.role || null }, imp: (def.imp || 0) >= 2 && (!ambient(def) || def.on === 'my_drop') });   // 8.7.2: 「중요」는 답이 필요한 사건(결재 · 세금 · 위험 등 imp 2)과 내 순자산 급감만 — 예전엔 imp 1 이상이라 대화 대부분이 중요였다(QA-06). 순위 · 단체방 · 일상은 아님
     if (D.inbox.length > 200) { const i = D.inbox.findIndex(z => !z.imp); D.inbox.splice(i >= 0 ? i : 0, 1); }
   }
   function open(G, def, vars, why, o) {
@@ -277,7 +277,7 @@
   const RANK = { official: 2, pilot: 1, temp: 0 }, rank = df => RANK[df.src] != null ? RANK[df.src] : 0;
   MM.cxRank = rank;
   const best = L => { if (!L.length) return L; const top = Math.max(...L.map(rank)); return L.filter(df => rank(df) === top); };
-  /* 고르기 (8.6.39): 공식 원고 우선 → 덜 쓴 대화 → 조건이 더 구체적인 대화(관계 · 기억 · 상황을 보는 대화가 아무 때나 되는 대화보다 먼저) → 해시 */
+  /* 고르기 (8.7.2): 공식 원고 우선 → 덜 쓴 대화 → 조건이 더 구체적인 대화(관계 · 기억 · 상황을 보는 대화가 아무 때나 되는 대화보다 먼저) → 해시 */
   const spec = df => { const n = df.need || {}; return Object.keys(n).length + (n.rel ? Object.keys(n.rel).length : 0); };
   function pickDef(G, on, code, vars, salt, o) {
     let L = best(defs().list.filter(df => df.on === on && (code == null || df.who === code)).filter(df => canOpen(G, df, vars, o))); if (!L.length) return null;

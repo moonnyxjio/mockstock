@@ -1,4 +1,4 @@
-/* MARKET MASTERS — NPC 반응 (8.6.39, PRE-LAUNCH EXPERIENCE OVERHAUL F · H-06)
+/* MARKET MASTERS — NPC 반응 (8.7.2, PRE-LAUNCH EXPERIENCE OVERHAUL F · H-06)
    「내 행동 → 그 사람 반응」 연결 층. 새 대화 엔진이 아니다 — 문장은 SEASON 1 공식 원고(js/ci-volNN.js)를 대사 엔진(MM.ciSay)으로, 대화는 대화 엔진 등록부(MM.cxDeclare · MM.cxEmit)로만 낸다.
    하는 일
    - 하루가 끝날 때 다른 엔진의 장부를 읽기만 해서 플레이어가 실제로 한 일을 찾는다: 사치품 구매 · 경매 낙찰 · 집 매입 · 이사 · 회사 창업 · 첫 분기 흑자 · 상장 · 보호예수 해제 · 인수 · 점포 창업 · 가맹 시작 · 대학 설립 · 장학 제도 · 패밀리오피스.

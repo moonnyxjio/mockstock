@@ -35,6 +35,7 @@
 | 8.6.39 | 빌드 `8.6.39+20261206y` | CONNECTED INVESTMENT: 주문창 「종목 핵심 정보」 카드 · 리서치 매수/매도/조건 주문 · 종목별 주문 초안 보존 · 돌아가기 막대. [trade-research-link](trade-research-link.md) | 베타테스터 P0 (UI RELEASE 계열) | — |
 | 8.6.40 | 빌드 `8.6.40+20261206z` | INVESTMENT ONBOARDING: 시작 세 갈래(처음이에요 · 주식은 알아요 · 바로 시작) · 체험형 첫 투자 12단계 · 도움말(?) 재실행 · 초보자 판단 도우미(RESEARCH) · 학습 모듈 구조. [learn-onboarding](learn-onboarding.md) | 02 교육 · 첫 30분 (RELEASE_SCOPE 12 일부) | — |
 | 8.7.1 | 빌드 `8.7.1+20261206a` | ALERTS & DECISIONS: 알림 등급 5단계 · 묶음 · 알림 센터 · 브리핑 · 비서실 분류, 결정의 순간 나중에 · 무시 · 위임 · 기한(긴급만 멈춤), 금액 단위 자동 전환 — [notify-decision](notify-decision.md) |
+| 8.7.2 | 빌드 `8.7.2+20261206c` | NPC REACTIONS (PRE-LAUNCH F · H-06 · H-08): 플레이어 행동 12종 → SEASON 1 공식 대사로 실제 인물 반응(`js/npc-react.js`), 자동 연락 반복 억제(1년 · 5회 · 같은 화자 5거래일 · 침묵 허용), 「중요」 규칙, 단체방 화자 이름 — [npc-react-f](npc-react-f.md) | PRE-LAUNCH EXPERIENCE OVERHAUL F | 출시 전 품질 |
 
 **번호 충돌:** 실제 V8.5 태그가 대학·인재 도감으로 먼저 쓰였다. 계획의 「FROM STORE TO EMPIRE」는 다음 빈 번호로 배포한다. 이미 배포된 번호는 바꾸지 않는다(21장).
 

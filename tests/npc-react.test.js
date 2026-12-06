@@ -1,4 +1,4 @@
-/* PRE-LAUNCH F (8.6.39) — NPC 반응(js/npc-react.js) · 반복 억제(js/talk.js · js/dialogue.js) · 단체방 화자 이름(H-08). 실행: node --test tests/npc-react.test.js */
+/* PRE-LAUNCH F (8.7.2) — NPC 반응(js/npc-react.js) · 반복 억제(js/talk.js · js/dialogue.js) · 단체방 화자 이름(H-08). 실행: node --test tests/npc-react.test.js */
 const test = require('node:test'), assert = require('node:assert');
 const MM = require('./load-engine')();
 const step = (G, n) => { for (let i = 0; i < n; i++) { if (G.P.pend) MM.decide(G, G.P.pend.def); MM.advance(G); } };
