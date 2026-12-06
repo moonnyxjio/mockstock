@@ -32,6 +32,8 @@
 | 8.6.31 | 빌드 `8.6.31+20261206q` | TAX & THREAT FOUNDATION: 개인 세제(연간 정산 · 세무 자문 조회) · 개인 위험 사건 10종(징후 · 예방 · 대응) · TAX & SECURITY 화면. 기존 저장은 꺼진 채 유지 | V9.4 · V8.8 선행 기반 (지시 2026-12-05d) | — |
 | 8.6.32 | 빌드 `8.6.32+20261206r` | APPOINTMENTS & VIP ACCESS III — SOCIAL CAPITAL: 내가 여는 행사(저택 시설 · 손님끼리의 일) · 정기 약속 · 메신저 미루기/대리 · 투자 설명회 주장과 인상 | V9.4 일부 선행 | — |
 | 8.6.38 | 빌드 `8.6.38+20261206x` | TAX & THREAT II: 세제 II(소수 지분 · 취득원가 대장 · 납부 계획 · 상속·증여 계약) · 위험 II(조건 확장 · 실제 인물 · 조사 · 후속 영향 · 비용 대비 효과) · 처리할 일 단추. [personal-tax-2](personal-tax-2.md) · [threat-2](threat-2.md) |
+| 8.6.39 | 빌드 `8.6.39+20261206y` | CONNECTED INVESTMENT: 주문창 「종목 핵심 정보」 카드 · 리서치 매수/매도/조건 주문 · 종목별 주문 초안 보존 · 돌아가기 막대. [trade-research-link](trade-research-link.md) | 베타테스터 P0 (UI RELEASE 계열) | — |
+| 8.6.40 | 빌드 `8.6.40+20261206z` | INVESTMENT ONBOARDING: 시작 세 갈래(처음이에요 · 주식은 알아요 · 바로 시작) · 체험형 첫 투자 12단계 · 도움말(?) 재실행 · 초보자 판단 도우미(RESEARCH) · 학습 모듈 구조. [learn-onboarding](learn-onboarding.md) | 02 교육 · 첫 30분 (RELEASE_SCOPE 12 일부) | — |
 
 **번호 충돌:** 실제 V8.5 태그가 대학·인재 도감으로 먼저 쓰였다. 계획의 「FROM STORE TO EMPIRE」는 다음 빈 번호로 배포한다. 이미 배포된 번호는 바꾸지 않는다(21장).
 
