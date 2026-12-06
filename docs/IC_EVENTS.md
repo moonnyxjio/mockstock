@@ -26,6 +26,8 @@ P.icev = { seq: 42, list: [   // 최근 300건
 | `fo.bonus` | 연간 성과 보수 | amt, alpha |
 | `fo.raise.ask` | 연봉 인상 요청 | pct, pay |
 | `fo.offer` | 책임자 이직 제안 | who, pay |
+| `of.pay` (8.6.34) | 비서실 직원 연봉 조정 | from, to, mult(시장 대비), react: zeal · doubt · slack · ok · cut |
+| `of.pay.peer` · `of.pay.ask` · `of.pay.ask.miss` · `of.pay.warn` (8.6.34) | 다른 직원의 질투 · 형평성 인상 요구 · 요구 무시 · 비서실장 경고 | peer, gap / pay / mult, cost |
 | `fo.quit` · `fo.retire` | 책임자 사직·이직 / 은퇴 (8.6.23: 급여를 줄 현금이 없으면 why '급여 체불') | why |
 | `fo.trade.ask` (8.6.12) | 자동 승인 한도를 넘는 증권 매수·매도 결재 | pid, sym, side, amt, act |
 | `fo.alert` (8.6.12부터 실제로 씀) | 고점 대비 손실이 보고 기준을 넘음 | dd, limit |

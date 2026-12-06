@@ -13,7 +13,8 @@
 
   /* 역할별 기본 연봉(C등급) · 동시에 맡는 명령 수 */
   MM.OF_ROLES = { chief: { pay: 1.2e8, cap: 2 }, sec: { pay: 0.45e8, cap: 1 }, wm: { pay: 1.5e8, cap: 1 }, buyer: { pay: 0.8e8, cap: 1 }, estate: { pay: 0.9e8, cap: 1 }, scout: { pay: 1.0e8, cap: 1 },
-    /* 2차 */ acad: { pay: 1.6e8, cap: 1 }, legal: { pay: 1.8e8, cap: 1 }, butler: { pay: 0.6e8, cap: 1 } };
+    /* 2차 */ acad: { pay: 1.6e8, cap: 1 }, legal: { pay: 1.8e8, cap: 1 }, butler: { pay: 0.6e8, cap: 1 },
+    /* 8차: 경호 (THREAT 엔진 main 병합 8.6.31 뒤) — 명령 없이 상시 근무, 보호 수준을 MM.riskGuard로 알린다 */ guard: { pay: 0.7e8, cap: 1 }, gchief: { pay: 1.6e8, cap: 1 } };
   /* 명령: 맡을 수 있는 역할(앞이 전문) · 기본 소요 거래일 · 예산 필요 여부 · 돈을 쓰는 명령인지 */
   MM.OF_CMDS = {
     FIN_REPORT: { roles: ['wm', 'sec', 'chief'], days: 5 },
@@ -60,10 +61,10 @@
   MM.ofCandidates = G => candidates(G).map(c => Object.assign({}, c, { grade: gradeOf(c.sk), taken: st(G).staff.some(s => s.key === c.key) }));
   MM.ofHire = function (G, key) { const O = st(G), c = candidates(G).find(x => x.key === key); if (!c) return no('이미 지난 후보입니다 — 후보는 달마다 바뀝니다.'); if (O.staff.some(s => s.key === key)) return no('이미 고용했습니다.');
     if (c.role === 'chief' && chief(O)) return no('수석 비서실장은 한 명만 둘 수 있습니다.'); const first = rnd(c.pay / 12); if (MM.availCash(G.P, G.M) < first) return no(`첫 달 급여 ${big(first)}원을 낼 현금이 없습니다.`);
-    spend(G, first, `채용 · ${c.name} 첫 달 급여`); O.seq++; const s = Object.assign({ id: 'OF' + O.seq, d: G.M.day, trust: 50, sat: 70, done: 0, fail: 0, raise: 0 }, c); O.staff.push(s);
+    spend(G, first, `채용 · ${c.name} 첫 달 급여`); O.seq++; const s = Object.assign({ id: 'OF' + O.seq, d: G.M.day, trust: 50, sat: 70, done: 0, fail: 0, raise: 0 }, c); O.staff.push(s); if (c.role === 'guard' || c.role === 'gchief') MM.ofGuardSync(G);
     chron(G, `${T().roles[c.role].ko} ${c.name} 채용 (연봉 ${big(c.pay)}원)`); return ok(`${c.name}을(를) ${T().roles[c.role].ko}(으)로 고용했습니다 — 연봉 ${big(c.pay)}원, 달마다 개인 현금에서 나갑니다`); };
   MM.ofFire = function (G, id) { const O = st(G), s = O.staff.find(x => x.id === id); if (!s) return no('찾을 수 없는 직원입니다.'); const sev = rnd(s.pay / 12); if (MM.availCash(G.P, G.M) < sev) return no(`퇴직 위로금 ${big(sev)}원(한 달 급여)이 필요합니다.`);
-    spend(G, sev, `해고 · ${s.name} 위로금`); for (const c of O.cmds) if (active(c) && c.by === s.id) { c.st = 'cancel'; c.log.push({ d: G.M.day, m: '담당자 해고로 취소' }); } O.staff = O.staff.filter(x => x !== s); chron(G, `${s.name} 해고 (근속 ${((G.M.day - s.d) / 252).toFixed(1)}년)`); return ok(`${s.name}을(를) 내보냈습니다 — 위로금 ${big(sev)}원`); };
+    spend(G, sev, `해고 · ${s.name} 위로금`); for (const c of O.cmds) if (active(c) && c.by === s.id) { c.st = 'cancel'; c.log.push({ d: G.M.day, m: '담당자 해고로 취소' }); } O.staff = O.staff.filter(x => x !== s); if (s.role === 'guard' || s.role === 'gchief') MM.ofGuardSync(G); chron(G, `${s.name} 해고 (근속 ${((G.M.day - s.d) / 252).toFixed(1)}년)`); return ok(`${s.name}을(를) 내보냈습니다 — 위로금 ${big(sev)}원`); };
   MM.ofRaise = function (G, id) { const O = st(G), s = O.staff.find(x => x.id === id); if (!s) return no('찾을 수 없는 직원입니다.'); const np = rnd(s.pay * 1.15 / 1e5) * 1e5; s.pay = np; s.sat = clamp(s.sat + 15, 0, 100); s.trust = clamp(s.trust + 5, 0, 100); s.raise++; if (s.ask && np >= s.ask.pay) { delete s.ask; s.sat = clamp(s.sat + 5, 0, 100); }
     if (s.offer) { if (np >= s.offer.pay) { chron(G, `${s.name}, 이직 제안을 거절하고 남기로 함`); delete s.offer; return ok(`${s.name}의 연봉을 ${big(np)}원으로 올렸습니다 — 이직 제안을 거절하고 남습니다`); } }
     return ok(`${s.name}의 연봉을 ${big(np)}원으로 올렸습니다 (+15%)`); };
@@ -100,7 +101,7 @@
     if (s.ask && d >= s.ask.until) { if (s.pay < s.ask.pay) { s.sat = clamp(s.sat - 15, 0, 100); s.trust = clamp(s.trust - 10, 0, 100); ev(G, 'of.pay.ask.miss', s, { peer: s.ask.peer }); out.push({ t: 'warn', k: 'office', m: `${s.name}의 형평성 인상 요구를 들어주지 않았습니다 — 만족도가 떨어졌습니다` }); } delete s.ask; } }
   MM.ofMatch = function (G, id) { const O = st(G), s = O.staff.find(x => x.id === id); if (!s || !s.offer) return no('이직 제안이 없습니다.'); s.pay = s.offer.pay; s.sat = clamp(s.sat + 10, 0, 100); s.trust = clamp(s.trust + 8, 0, 100); chron(G, `${s.name}, 이직 제안을 받았지만 연봉을 맞춰 줘서 남음 (연봉 ${big(s.pay)}원)`); delete s.offer; return ok(`${s.name}의 연봉을 ${big(s.pay)}원으로 맞췄습니다 — 남습니다`); };
   MM.ofLetGo = function (G, id) { const O = st(G), s = O.staff.find(x => x.id === id); if (!s || !s.offer) return no('이직 제안이 없습니다.'); const nm = s.name; depart(G, s, `${s.offer.who}(으)로 이직`); return ok(`${nm}을(를) 보냈습니다`); };
-  function depart(G, s, why, out) { const O = st(G); ev(G, 'of.depart', s, { why }); for (const c of O.cmds) if (active(c) && c.by === s.id) { c.st = 'cancel'; c.log.push({ d: G.M.day, m: '담당자 퇴사로 취소' }); } O.staff = O.staff.filter(x => x !== s); const m = `${T().roles[s.role].ko} ${s.name} 퇴사 — ${why}`; chron(G, m); if (out) out.push({ t: 'bad', k: 'office', m }); }
+  function depart(G, s, why, out) { const O = st(G); if (s.role === 'guard' || s.role === 'gchief') O.gsync = 1; ev(G, 'of.depart', s, { why }); for (const c of O.cmds) if (active(c) && c.by === s.id) { c.st = 'cancel'; c.log.push({ d: G.M.day, m: '담당자 퇴사로 취소' }); } O.staff = O.staff.filter(x => x !== s); const m = `${T().roles[s.role].ko} ${s.name} 퇴사 — ${why}`; chron(G, m); if (out) out.push({ t: 'bad', k: 'office', m }); }
 
   /* ═════════ 명령 ═════════ 접수 → 배정 → 조사 → (협상) → (승인 대기) → 실행 → 완료/실패 */
   const pickStaff = (O, k, want) => { const C = MM.OF_CMDS[k], free = O.staff.filter(s => !s.leave && C.roles.includes(s.role) && loadOf(O, s) < capOf(O, s)); if (want) return free.find(s => s.id === want) || null;
@@ -185,7 +186,11 @@
       if (c.st === 'wait' && d - c.wait > MON) { c.st = 'fail'; c.res = '결재가 한 달 넘게 없어 기회가 지나갔습니다'; c.end = d; c.say = ''; c.log.push({ d, m: c.res }); } } }
 
   /* ═════════ 월말: 급여 · 만족도 · 이직 제안 · 퇴사 · 정기 보고 ═════════ */
-  function month(G, out) { const O = st(G), { M, P } = G, m = Math.floor((M.day - O.d0) / MON), R = MM.rng(h32(M.seed, 'ofm', m)); if (!O.staff.length) return;
+  /* 8차: 경호 인력의 보호 수준 → 위협 엔진(js/threat.js MM.riskGuard). 경호원 1명당 신변 보호 +(능력/80)×15%(최대 4명), 경호실장은 신변 +20%×능력/80 · 직원 검증(내부자) +30%×능력/80. 사람이 없으면 지운다 */
+  MM.ofGuardSync = function (G) { if (!MM.riskGuard) return null; const O = G.P.office, L = O ? O.staff.filter(s => !s.leave && (s.role === 'guard' || s.role === 'gchief')) : []; if (!L.length) { MM.riskGuard(G, 'guard', null); return null; }
+    const gs = L.filter(s => s.role === 'guard').sort((a, b) => b.sk - a.sk).slice(0, 4), gc = L.find(s => s.role === 'gchief'), lv = { person: clamp(gs.reduce((t, s) => t + 0.15 * s.sk / 80, 0) + (gc ? 0.2 * gc.sk / 80 : 0), 0, 0.85), staff: gc ? clamp(0.3 * gc.sk / 80, 0, 0.5) : 0 };
+    MM.riskGuard(G, 'guard', lv); return lv; };
+  function month(G, out) { const O = st(G), { M, P } = G, m = Math.floor((M.day - O.d0) / MON), R = MM.rng(h32(M.seed, 'ofm', m)); if (!O.staff.length) return; if (O.staff.some(s => s.role === 'guard' || s.role === 'gchief') || (G.P.risk && G.P.risk.ext && G.P.risk.ext.guard)) MM.ofGuardSync(G);
     const total = O.staff.reduce((t, s) => t + rnd(s.pay / 12), 0), paid = MM.availCash(P, M) >= total; if (paid) spend(G, total, `${m}월차 급여 ${O.staff.length}명`);
     else { out.push({ t: 'bad', k: 'office', pause: 1, m: `비서실 급여 ${big(total)}원을 내지 못했습니다 — 직원 만족도가 크게 떨어집니다` }); chron(G, `급여 체불 (${big(total)}원)`); }
     const done = O.cmds.filter(c => c.end > M.day - MON), mine = s => O.cmds.filter(c => c.by === s.id && c.d0 > M.day - MON).length;
@@ -221,7 +226,7 @@
   /* 개인 가계부(LIFE)에 비서실 급여를 보여 준다 — 실제 지급은 위 month()가 한다 */
   if (MM.lxBudget) { const b0 = MM.lxBudget; MM.lxBudget = function (G) { const r = b0.apply(this, arguments); if (r && G.P.office) r.office = rnd(G.P.office.staff.reduce((t, s) => t + s.pay, 0) / 12); return r; }; }
 
-  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), { M, P } = G, O = P.office; if (!O || (!O.staff.length && !O.cmds.some(active))) return res; const out = [];
+  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), { M, P } = G, O = P.office; if (O && O.gsync) { delete O.gsync; MM.ofGuardSync(G); } if (!O || (!O.staff.length && !O.cmds.some(active))) return res; const out = [];
     step(G, out); if (M.day > O.d0 && (M.day - O.d0) % MON === 0) month(G, out);
     if (out.length) { res.out.push(...out); if (out.some(e => e.pause)) res.pause = true; P.alerts = P.alerts.concat(out.filter(e => e.t !== 'ok').map(e => ({ d: M.day, t: e.t, m: e.m }))).slice(-40); } return res; };
 })(typeof window !== 'undefined' ? window : globalThis);
