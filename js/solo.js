@@ -89,9 +89,9 @@
       s.mot = +clamp(s.mot + (g > 3 ? 0.02 : g < 0.8 ? -0.03 : 0) + R.n() * 0.015, 0.1, 0.98).toFixed(2);
       if (s.fl === 2) ev('', `${s.nm}(${s.sub}) 성적이 두 달째 제자리입니다 — 동기 ${Math.round(s.mot * 100)}. ${s.tch ? '담당 강사 교육을 늘리거나 ' : ''}교재 · 특강 · 수업 방식을 바꿔 볼 만합니다`);
       if (s.sat < 0.35 && s.fl >= 2 && R.chance(0.5)) { ev('bad', `${s.nm} 학부모 상담 — "돈 내는 만큼 오르는 게 없다"는 항의가 들어왔습니다`); s.cmp = (s.cmp || 0) + 1; }
-      if (!s.hit && s.sc >= s.tg) { s.hit = 1; tu.rep = clamp(tu.rep + 0.02, 0, 1); ev('ok', `${s.nm} 목표 점수 ${s.tg}점 달성 — 입소문이 납니다`); if (R.chance(0.55)) { tu.off.push(offer(G, b, R, { ref: s.nm })); ev('ok', `${s.nm} 학부모가 친구를 소개했습니다 — 새 문의 1건`); } }
+      if (!s.hit && s.sc >= s.tg) { const tired = s.tch === 0 && strain > 0.2; s.hit = 1; tu.rep = clamp(tu.rep + 0.02, 0, 1); ev('ok', `${s.nm} 목표 점수 ${s.tg}점 달성 — 입소문이 납니다`); if (!tired && R.chance(0.55)) { tu.off.push(offer(G, b, R, { ref: s.nm })); ev('ok', `${s.nm} 학부모가 친구를 소개했습니다 — 새 문의 1건`); } }
       /* 2. 이탈 · 재등록 */
-      let leave = R.chance(clamp(0.01 + Math.max(0, 0.5 - s.sat) * 0.8 + (tu.rival && over > 0 ? 0.05 : 0), 0, 0.6)), why = '만족도가 낮아';
+      let leave = R.chance(clamp(0.01 + (s.tch === 0 ? 0.12 * strain : 0) + Math.max(0, 0.5 - s.sat) * 0.8 + (tu.rival && over > 0 ? 0.05 : 0), 0, 0.6)), why = '만족도가 낮아';
       if (!leave && s.m >= s.dur) { const rn = clamp(s.sat * 0.85 + (s.sc < s.tg ? 0.18 : -0.1) + (tu.lc ? 0.12 : 0) - Math.max(0, feeOf(G, b, s) / s.bud - 1) * 0.8, 0.02, 0.96);
         if (R.chance(rn)) { s.dur += R.pick([3, 6, 6, 12]); rp.ren++; const nf = feeOf(G, b, s); if (nf !== s.fee) { ev('', `${s.nm} 재등록 — 수강료 ${man(s.fee)} → ${man(nf)}원`); s.fee = nf; } if (s.hit) { s.hit = 0; s.tg = rnd(Math.min(99, s.sc + 6 + R.u() * 10)); } }
         else { leave = true; why = s.hit ? '목표를 이루고' : '계약 기간이 끝나'; } }
@@ -107,7 +107,7 @@
     assign(b);
     /* 4. 경쟁 과외 · 평판 */
     if (tu.rival > 0) { tu.rival--; if (!tu.rival) ev('', '근처 경쟁 과외의 공세가 끝났습니다'); } else if (tu.rep > 0.3 && R.chance(0.025)) { tu.rival = 6; ev('bad', '근처에 경쟁 과외 선생님이 싸게 학생을 모읍니다 — 여섯 달 동안 문의가 줄고 가격에 민감한 학생이 흔들립니다', 1); }
-    const avgSat = tu.st.length ? tu.st.reduce((a, s) => a + s.sat, 0) / tu.st.length : 0.5; tu.rep = clamp(tu.rep + (avgSat - 0.55) * 0.03 + 0.0015 * Math.sqrt(tu.st.length) + (b.mkt || 0) * 0.002 - 0.004 - 0.01 * Math.max(0, tu.rep - 0.7), 0.02, 1);   /* 입소문은 만족 · 성과로 쌓이고 저절로 식는다. 높을수록 유지가 어렵다 */
+    const avgSat = tu.st.length ? tu.st.reduce((a, s) => a + s.sat, 0) / tu.st.length : 0.5; tu.rep = clamp(tu.rep - 0.03 * strain + (avgSat - 0.55) * 0.03 + 0.0015 * Math.sqrt(tu.st.length) + (b.mkt || 0) * 0.002 - 0.004 - 0.01 * Math.max(0, tu.rep - 0.7), 0.02, 1);   /* 입소문은 만족 · 성과로 쌓이고 저절로 식는다. 높을수록 유지가 어렵다 */
     /* 5. 대기자 → 빈자리 */
     tu.wl = tu.wl.filter(s => s.ex > M.day - 63 && !R.chance(0.12)); while (tu.wl.length && freeSlots(b) > 0) { const s = tu.wl.shift(); join(G, b, s); rp.inS++; ev('ok', `대기자 ${s.nm}(${s.gr} ${s.sub})이(가) 자리가 나서 등록했습니다`); }
     /* 6. 새 문의: 평판 · 마케팅 · 소개 · 온라인 · 가격대 */
@@ -136,7 +136,7 @@
   const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), S = G.P.sb; if (!S || !S.lab || S.lab.d !== G.M.day || S.tuD === G.M.day) return res; S.tuD = G.M.day; const out = [];
     for (const b of S.brands) { if (isTu(b)) month(G, b, out); fzGuard(G, b, out); }
     if (out.length) { res.out.push(...out); G.P.alerts = G.P.alerts.concat(out.map(e => ({ d: G.M.day, t: e.t, m: e.m }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; } return res; };
-  const found0 = MM.sbFound; MM.sbFound = function (G, k, ...a) { const r = found0(G, k, ...a); if (r.ok && k === 'tutor') { const b = G.P.sb.brands[G.P.sb.brands.length - 1]; ensure(G, b); const o = a[3]; if (o && MM.TU_PLACE[o.place]) b.tu.place = o.place; r.msg += ' — 첫 문의 3건이 들어와 있습니다'; } return r; };
+  const found0 = MM.sbFound; MM.sbFound = function (G, k, ...a) { const r = found0(G, k, ...a); if (r.ok && k === 'tutor') { const b = G.P.sb.brands[G.P.sb.brands.length - 1]; ensure(G, b); const o = a[3]; if (o && MM.TU_PLACE[o.place]) b.tu.place = o.place; r.msg = `개인 과외 「${b.name}」 시작 — ${MM.TU_PLACE[b.tu.place].ko}. 교재 · 준비물에 ${Math.round(MM.SB_TYPES.find(t => t.k === 'tutor').capex * (G.P.sb.cpi || 1) / 1e4)}만원을 썼고, 첫 문의 3건이 들어와 있습니다`; } return r; };
   /* 과외에서 '직영점 +1/−1'은 강사 고용 · 해고다 (옛 화면 · 시험 호환) */
   const open0 = MM.sbOpen; MM.sbOpen = function (G, id, n, reg) { const b = G.P.sb && G.P.sb.brands.find(x => x.id === +id); if (!isTu(b)) return open0(G, id, n, reg); ensure(G, b); let r = no('강사 후보가 없습니다.'), k = 0; for (let i = 0; i < (n | 0 || 1); i++) { if (!b.tu.cand.length) b.tu.cand = [mkIns(G, b, RR(G, 'c', b.id, G.M.day, i))]; r = MM.tuHire(G, id, b.tu.cand[0].id); if (!r.ok) break; k++; } return k ? ok(`강사 ${k}명을 고용했습니다`) : r; };
   const shut0 = MM.sbShut; MM.sbShut = function (G, id, n, reg) { const b = G.P.sb && G.P.sb.brands.find(x => x.id === +id); if (!isTu(b)) return shut0(G, id, n, reg); ensure(G, b); const i = b.tu.ins[b.tu.ins.length - 1]; return i ? MM.tuFire(G, id, i.id) : no('강사가 없습니다.'); };
