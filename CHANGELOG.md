@@ -2,6 +2,15 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-06 — 출시 필수 검증 1차 (게임 코드 변경 없음 · 빌드 그대로)
+
+- PRE-LAUNCH EXPERIENCE OVERHAUL H절. 결과 [PRELAUNCH_VERIFICATION](docs/release/PRELAUNCH_VERIFICATION.md).
+- R-01 저장 호환: 과거 15버전 × 4유형 저장 60개 지금 엔진에서 모두 열림(시장 재생 · 장부 일치 · 감사 0), 8.6.40에서 24/24 · 화면 시작 경로 48/48.
+- R-02 실제 아이폰: 미실시 — 창립자 체크리스트 [R02_IPHONE_CHECKLIST](docs/release/R02_IPHONE_CHECKLIST.md).
+- R-03 성장 밸런스: 14전략 × 10시드 × 10년 140판 — 붕괴 · 손실 · 정체 · 회생 확인, 발견 7건(BACKLOG REL-05 ~ REL-12).
+- R-04 100년: 저장 · 복원 무결성 통과(엔진 2판 · 브라우저 4판), 휴대폰 불러오기 시간 우려(REL-02).
+- 도구 `tools/qa/release/` (r01-compat · r01-browser · r03-balance · r04-long), 원자료 `docs/release/data/`.
+
 ## 2026-12-06 — 8.6.40 INVESTMENT ONBOARDING: 체험형 첫 투자 튜토리얼 (빌드 `8.6.40+20261206z`)
 
 - 베타테스터 요청 「주식 어떻게 하는지 튜토리얼 만들어 주세요」 · 「튜토리얼 스킵도 만들어 주세요. 기다리기 싫어요」 — P0.

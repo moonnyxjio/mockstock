@@ -1,0 +1,97 @@
+{
+ "cpu": 1,
+ "rows": [
+  {
+   "restoreMs": 1471,
+   "serializeMs": 17,
+   "mb": 2,
+   "day": 8064,
+   "saveCallMs": 73,
+   "saveTotalMs": 255,
+   "longTasks": [
+    94,
+    74
+   ],
+   "maxBlockMs": 94,
+   "st": "ok",
+   "where": "ls",
+   "idbReadMs": 22,
+   "storedSame": true,
+   "bootLoadMs": 1324,
+   "bootDay": 8064,
+   "bootSame": true,
+   "heapMB": 40,
+   "file": "r04-normal-30y.save",
+   "errors": 0
+  },
+  {
+   "restoreMs": 3641,
+   "serializeMs": 39,
+   "mb": 5.5,
+   "day": 25704,
+   "saveCallMs": 38,
+   "saveTotalMs": 226,
+   "longTasks": [
+    80,
+    100
+   ],
+   "maxBlockMs": 100,
+   "st": "ok",
+   "where": "idb",
+   "idbReadMs": 76,
+   "storedSame": true,
+   "bootLoadMs": 4235,
+   "bootDay": 25704,
+   "bootSame": true,
+   "heapMB": 111,
+   "file": "r04-normal-100y.save",
+   "errors": 0
+  },
+  {
+   "restoreMs": 1921,
+   "serializeMs": 25,
+   "mb": 3.93,
+   "day": 13104,
+   "saveCallMs": 25,
+   "saveTotalMs": 148,
+   "longTasks": [
+    63,
+    80
+   ],
+   "maxBlockMs": 80,
+   "st": "ok",
+   "where": "idb",
+   "idbReadMs": 52,
+   "storedSame": true,
+   "bootLoadMs": 2515,
+   "bootDay": 13104,
+   "bootSame": true,
+   "heapMB": 58,
+   "file": "r04-active-50y.save",
+   "errors": 0
+  },
+  {
+   "restoreMs": 4138,
+   "serializeMs": 44,
+   "mb": 7.33,
+   "day": 25704,
+   "saveCallMs": 47,
+   "saveTotalMs": 309,
+   "longTasks": [
+    86,
+    76
+   ],
+   "maxBlockMs": 86,
+   "st": "ok",
+   "where": "idb",
+   "idbReadMs": 91,
+   "storedSame": true,
+   "bootLoadMs": 4448,
+   "bootDay": 25704,
+   "bootSame": true,
+   "heapMB": 111,
+   "file": "r04-active-100y.save",
+   "errors": 0
+  }
+ ]
+}

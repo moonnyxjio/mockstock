@@ -1,0 +1,173 @@
+{
+ "years": 1,
+ "saveFile": "/tmp/r04/r04-normal-100y.save",
+ "loadSaveMs": 3221,
+ "cpuThrottle": 4,
+ "initialLoadMs": 259,
+ "engine": {
+  "seed": 9,
+  "date": "2128-01-01",
+  "day": {
+   "n": 240,
+   "avg": 18.11,
+   "p95": 7.5,
+   "max": 3353.7
+  },
+  "dayLast200": {
+   "n": 200,
+   "avg": 3.92,
+   "p95": 6.5,
+   "max": 12.3
+  },
+  "month": {
+   "n": 11,
+   "avg": 17.39,
+   "p95": 23,
+   "max": 23
+  },
+  "year": {
+   "n": 1,
+   "avg": 21.7,
+   "p95": 21.7,
+   "max": 21.7
+  }
+ },
+ "views": {
+  "home": {
+   "navMs": 396,
+   "nodes": 485,
+   "htmlKB": 21,
+   "tick": {
+    "avg": 606.3,
+    "med": 535.2,
+    "max": 827
+   },
+   "parts": {
+    "engine": 24.8,
+    "save": 11.9,
+    "header": 24.3,
+    "view.render": 74.7,
+    "killCharts": 3.7,
+    "mount": 452.7,
+    "render.total": 565.6,
+    "advance.total": 606.3
+   },
+   "domEtc": 10.2
+  },
+  "market": {
+   "navMs": 908.1,
+   "nodes": 590,
+   "htmlKB": 24,
+   "tick": {
+    "avg": 896.6,
+    "med": 873.4,
+    "max": 1352.2
+   },
+   "parts": {
+    "engine": 32,
+    "save": 0.1,
+    "header": 22.7,
+    "view.render": 11.3,
+    "killCharts": 5.8,
+    "mount": 793.3,
+    "render.total": 864,
+    "advance.total": 896.6
+   },
+   "domEtc": 30.9
+  },
+  "business": {
+   "navMs": 122.9,
+   "nodes": 201,
+   "htmlKB": 10,
+   "tick": {
+    "avg": 41.4,
+    "med": 38.4,
+    "max": 84.8
+   },
+   "parts": {
+    "engine": 20.9,
+    "save": 0,
+    "header": 17.2,
+    "view.render": 2,
+    "killCharts": 0,
+    "mount": 0.1,
+    "render.total": 20.3,
+    "advance.total": 41.4
+   },
+   "domEtc": 1
+  }
+ },
+ "save": {
+  "rawKB": 5700,
+  "packedKB": 1934,
+  "serializeMs": 38.2,
+  "packMs": 434.6,
+  "localStorageMs": 15.2,
+  "localStorageOk": true,
+  "restoreMs": 3639.7,
+  "restoreSame": true,
+  "restoreErr": null,
+  "topKB": [
+   [
+    "world",
+    2980
+   ],
+   [
+    "eq",
+    1280
+   ],
+   [
+    "biz",
+    433
+   ],
+   [
+    "trades",
+    243
+   ],
+   [
+    "paid",
+    189
+   ],
+   [
+    "hf",
+    140
+   ],
+   [
+    "journal",
+    102
+   ],
+   [
+    "dlg",
+    97
+   ],
+   [
+    "appt",
+    60
+   ],
+   [
+    "icev",
+    59
+   ],
+   [
+    "orders",
+    39
+   ],
+   [
+    "incomeLog",
+    30
+   ],
+   [
+    "decs",
+    13
+   ],
+   [
+    "rum",
+    7
+   ]
+  ]
+ },
+ "heapMB": 190,
+ "errors": [],
+ "profile": null,
+ "trace": null
+}
