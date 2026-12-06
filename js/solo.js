@@ -15,6 +15,7 @@
   /* ═════════ 과외 데이터 ═════════ */
   MM.TU_PX = [{ ko: '입문', f: 30e4, d: '대학생 과외 수준' }, { ko: '일반', f: 40e4, d: '동네 시세' }, { ko: '숙련', f: 55e4, d: '경력 과외' }, { ko: '고액', f: 80e4, d: '입소문 난 선생님' }, { ko: '최상위', f: 120e4, d: '대기자가 줄 서는 전문가' }];   /* 1:1 한 달(주 2회) 수강료, 시작 시점 물가 */
   MM.TU_MODE = { one: { ko: '1:1', h: 8, prep: 2, fm: 1, gm: 1 }, grp: { ko: '그룹', h: 8, prep: 1, fm: 0.55, gm: 0.78, g: 4 }, onl: { ko: '온라인', h: 6, prep: 1.4, fm: 0.72, gm: 0.86 } };   /* h: 월 수업 시간(그룹은 반 하나당 · 최대 g명) · prep: 학생 한 명 준비 시간 · fm: 수강료 배수 · gm: 성적 효과 */
+  MM.TU_PLACE = { visit: { ko: '방문 과외', trav: 2.5, rent: 0, inK: 1, d: '학생 집으로 간다 · 학생 한 명당 월 2.5시간 이동' }, online: { ko: '온라인 (화상)', trav: 0, rent: 5e4, inK: 1.2, gK: 0.93, d: '지역 제한 없이 모집 · 장비 월 5만 · 집중도 조금 낮음' }, home: { ko: '재택 (내 공간)', trav: 0, rent: 0, inK: 0.85, d: '학생이 우리 집으로 · 비용 0, 꺼리는 학부모가 있다' }, room: { ko: '교습 공간 임대', trav: 0, rent: 40e4, inK: 1.12, gK: 1.03, d: '월 40만 · 그룹 수업 교실 포함 · 신뢰 ↑' } };   /* 수업 장소 (BUSINESS MODEL REFACTOR §6) */
   MM.TU_EX = ['특강 안 함', '시험 전 특강'];
   MM.TU_AA = ['직접 고름', '조건 맞으면 수락'];
   MM.TU_MK = [0, 10, 20];   /* 교재 제작에 쓰는 월 시간 */
@@ -34,7 +35,7 @@
 
   /* 상태 만들기 · 옛 저장 이어받기: 과외 브랜드에 b.tu가 없으면 지난달 매출과 직원 수로 학생 · 강사를 만들어 이어 간다 */
   function ensure(G, b) { if (!isTu(b)) return null; if (b.tu) return b.tu;
-    const tu = (b.tu = { v: 1, seq: 0, px: 1, cap: 6, mode: 'one', ex: 1, aa: 1, lc: 0, mk: 0, mp: 0, trn: 0, rep: 0.2, st: [], off: [], wl: [], ins: [], cand: [], log: [], rp: null, rival: 0, sp: 0, iseq: 0 });
+    const tu = (b.tu = { v: 1, seq: 0, place: 'visit', px: 1, cap: 6, mode: 'one', ex: 1, aa: 1, lc: 0, mk: 0, mp: 0, trn: 0, rep: 0.2, st: [], off: [], wl: [], ins: [], cand: [], log: [], rp: null, rival: 0, sp: 0, iseq: 0 });
     const R = RR(G, 'init', b.id), h = b.hist[b.hist.length - 1];
     if (h && h.rev > 0) {   /* 옛 저장: 지난 매출만큼 학생이 있었다고 보고 이어 간다 */
       tu.px = 1; tu.rep = clamp(b.b || 0.2, 0.05, 0.9);
@@ -57,14 +58,14 @@
   function hours(b) { const tu = b.tu, mine = tu.st.filter(s => s.tch === 0), ml = Math.min(3, matLv(tu)), pf = 1 - 0.15 * ml, r = { teach: 0, prep: 0, mgmt: 0, mat: MM.TU_MK[tu.mk] || 0, sp: 0 };
     const g = mine.filter(s => s.mode === 'grp').length; r.teach += Math.ceil(g / MM.TU_MODE.grp.g) * MM.TU_MODE.grp.h;
     for (const s of mine) { const m = MM.TU_MODE[s.mode]; if (s.mode !== 'grp') r.teach += m.h * (s.tm >= 12 ? 1.5 : 1); r.prep += m.prep * pf; }
-    r.mgmt = tu.ins.length * (3 + 2 * tu.trn); if (tu.sp) r.sp = 6 + 1.5 * mine.length; r.tot = r.teach + r.prep + r.mgmt + r.mat + r.sp; return r; }
+    r.mgmt = tu.ins.length * (3 + 2 * tu.trn); r.trav = mine.filter(s => s.mode !== 'onl').length * (MM.TU_PLACE[tu.place || 'visit'].trav || 0); if (tu.sp) r.sp = 6 + 1.5 * mine.length; r.tot = r.teach + r.prep + r.mgmt + r.mat + r.sp + r.trav; return r; }
   const matLv = tu => MM.TU_MAT.filter(x => tu.mp >= x).length - 1;
   MM.tuHours = b => (b && b.tu ? hours(b) : null);
   MM.tuLoad = (G, b) => { const tu = ensure(G, b); return tu ? hours(b).tot / HOURS_FT : 0; };
 
   /* 한 달 손익 (점포 장부로 간다) */
   function money(G, b) { const tu = b.tu, c = cpiOf(G), lost = tu.bo ? 1 : 1 - (tu.eff == null ? 1 : tu.eff), rev = tu.st.reduce((a, s) => a + s.fee * (s.tch === 0 ? 1 - lost : 1), 0), spRev = tu.sp ? tu.st.reduce((a, s) => a + rnd(s.fee * 0.35), 0) : 0;
-    const com = tu.st.filter(s => s.tch).reduce((a, s) => a + s.fee * 0.5, 0), base = tu.ins.reduce((a, i) => a + i.base, 0) * c, room = tu.st.some(s => s.mode === 'grp') ? 30e4 * c : 0, tool = tu.st.some(s => s.mode === 'onl') ? 5e4 * c : 0, trn = tu.trn * 10e4 * c * tu.ins.length, rent = T_('tutor').rent * c;
+    const com = tu.st.filter(s => s.tch).reduce((a, s) => a + s.fee * 0.5, 0), base = tu.ins.reduce((a, i) => a + i.base, 0) * c, PL = MM.TU_PLACE[tu.place || 'visit'], room = (PL.rent && tu.place === 'room' ? PL.rent : tu.st.some(s => s.mode === 'grp') ? 30e4 : 0) * c, tool = (tu.place === 'online' ? PL.rent : tu.st.some(s => s.mode === 'onl') ? 5e4 : 0) * c, trn = tu.trn * 10e4 * c * tu.ins.length, rent = T_('tutor').rent * c;
     return { rev: rev + spRev, spRev, lost: rnd(tu.st.filter(s => s.tch === 0).reduce((a, s) => a + s.fee * lost, 0)), com: rnd(com), base: rnd(base), room: rnd(room + tool), trn: rnd(trn), rent: rnd(rent), cg: 0.03, fixed: rnd(com + base + room + tool + trn + rent) }; }
   MM.tuMoney = (G, b) => (ensure(G, b) ? money(G, b) : null);
   MM.tuUnit = function (G, b) { ensure(G, b); const m = money(G, b), n = Math.max(1, b.own), rev = m.rev / n, fixed = m.fixed / n, profit = rev * (1 - m.cg) - fixed; return { rev, cg: m.cg, fixed, profit, margin: profit / Math.max(1, rev), roy: 0 }; };
@@ -77,7 +78,7 @@
     /* 1. 수업 → 성적 · 만족 · 동기 */
     for (const s of tu.st.slice()) { const ins = s.tch ? tu.ins.find(i => i.id === s.tch) : null, md = MM.TU_MODE[s.mode];
       const tq = ins ? ins.sk * (0.75 + 0.12 * tu.trn) : (0.55 + 0.45 * sk) * (1 - 0.45 * strain) * Math.min(1, 0.4 + 0.6 * eff);
-      let g = 5.2 * tq * (0.4 + s.mot) * md.gm * (1 + 0.08 * ml + (tu.lc && ml >= 1 ? 0.08 : 0)) * clamp((100 - s.sc) / 55, 0.15, 1.2) * (s.tm >= 12 ? 1.25 : 1);
+      let g = 5.2 * tq * (0.4 + s.mot) * md.gm * (1 + 0.08 * ml + (tu.lc && ml >= 1 ? 0.08 : 0)) * clamp((100 - s.sc) / 55, 0.15, 1.2) * (s.tm >= 12 ? 1.25 : 1) * (s.mode === 'onl' ? 1 : MM.TU_PLACE[tu.place || 'visit'].gK || 1);
       const abs = R.chance(0.1 * (1.2 - s.mot)); if (abs) g *= 0.55;
       const flat = R.chance(0.1 + 0.18 * (1 - s.mot) + 0.1 * strain); if (flat) g *= 0.15; g += R.n() * 0.8;
       if (tu.sp) g += 2.2 * tq;
@@ -111,7 +112,7 @@
     tu.wl = tu.wl.filter(s => s.ex > M.day - 63 && !R.chance(0.12)); while (tu.wl.length && freeSlots(b) > 0) { const s = tu.wl.shift(); join(G, b, s); rp.inS++; ev('ok', `대기자 ${s.nm}(${s.gr} ${s.sub})이(가) 자리가 나서 등록했습니다`); }
     /* 6. 새 문의: 평판 · 마케팅 · 소개 · 온라인 · 가격대 */
     tu.off = tu.off.filter(s => s.ex > M.day);
-    const pxK = [1.25, 1, 0.78, 0.55, 0.36][tu.px] * (1 + 0.9 * Math.max(0, tu.rep - 0.4) * tu.px / 4), lam = (0.7 + 3.2 * tu.rep + 0.7 * (b.mkt || 0)) * pxK * (tu.rival ? 0.55 : 1) * (tu.mode === 'onl' ? 1.25 : 1) * (EXM.includes((mi + 1) % 12) ? 1.3 : 1) / (1 + tu.st.length / 45);   /* 한 동네 · 한 이름으로 모을 수 있는 학생에는 한계가 있다 */
+    const pxK = [1.25, 1, 0.78, 0.55, 0.36][tu.px] * (1 + 0.9 * Math.max(0, tu.rep - 0.4) * tu.px / 4), lam = (0.7 + 3.2 * tu.rep + 0.7 * (b.mkt || 0)) * pxK * (tu.rival ? 0.55 : 1) * (tu.mode === 'onl' ? 1.25 : 1) * (MM.TU_PLACE[tu.place || 'visit'].inK || 1) * (EXM.includes((mi + 1) % 12) ? 1.3 : 1) / (1 + tu.st.length / 45);   /* 한 동네 · 한 이름으로 모을 수 있는 학생에는 한계가 있다 */
     let nOff = 0; for (let k = 0; k < 6; k++) if (R.chance(clamp(lam - k, 0, 1))) nOff++;
     for (let k = 0; k < nOff; k++) { const s = offer(G, b, R); if (tu.aa && fits(G, b, s) && freeSlots(b) > 0) { join(G, b, s); rp.inS++; } else if (freeSlots(b) <= 0 && tu.rep >= 0.35 && s.bud >= feeOf(G, b, s) * 0.95 && tu.wl.length < 12) { tu.wl.push(s); } else tu.off.push(s); }
     if (tu.off.length > 8) tu.off.splice(0, tu.off.length - 8);
@@ -135,7 +136,7 @@
   const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), S = G.P.sb; if (!S || !S.lab || S.lab.d !== G.M.day || S.tuD === G.M.day) return res; S.tuD = G.M.day; const out = [];
     for (const b of S.brands) { if (isTu(b)) month(G, b, out); fzGuard(G, b, out); }
     if (out.length) { res.out.push(...out); G.P.alerts = G.P.alerts.concat(out.map(e => ({ d: G.M.day, t: e.t, m: e.m }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; } return res; };
-  const found0 = MM.sbFound; MM.sbFound = function (G, k, ...a) { const r = found0(G, k, ...a); if (r.ok && k === 'tutor') { const b = G.P.sb.brands[G.P.sb.brands.length - 1]; ensure(G, b); r.msg += ' — 첫 문의 3건이 들어와 있습니다'; } return r; };
+  const found0 = MM.sbFound; MM.sbFound = function (G, k, ...a) { const r = found0(G, k, ...a); if (r.ok && k === 'tutor') { const b = G.P.sb.brands[G.P.sb.brands.length - 1]; ensure(G, b); const o = a[3]; if (o && MM.TU_PLACE[o.place]) b.tu.place = o.place; r.msg += ' — 첫 문의 3건이 들어와 있습니다'; } return r; };
   /* 과외에서 '직영점 +1/−1'은 강사 고용 · 해고다 (옛 화면 · 시험 호환) */
   const open0 = MM.sbOpen; MM.sbOpen = function (G, id, n, reg) { const b = G.P.sb && G.P.sb.brands.find(x => x.id === +id); if (!isTu(b)) return open0(G, id, n, reg); ensure(G, b); let r = no('강사 후보가 없습니다.'), k = 0; for (let i = 0; i < (n | 0 || 1); i++) { if (!b.tu.cand.length) b.tu.cand = [mkIns(G, b, RR(G, 'c', b.id, G.M.day, i))]; r = MM.tuHire(G, id, b.tu.cand[0].id); if (!r.ok) break; k++; } return k ? ok(`강사 ${k}명을 고용했습니다`) : r; };
   const shut0 = MM.sbShut; MM.sbShut = function (G, id, n, reg) { const b = G.P.sb && G.P.sb.brands.find(x => x.id === +id); if (!isTu(b)) return shut0(G, id, n, reg); ensure(G, b); const i = b.tu.ins[b.tu.ins.length - 1]; return i ? MM.tuFire(G, id, i.id) : no('강사가 없습니다.'); };
@@ -163,6 +164,7 @@
     for (const k of ['ex', 'aa', 'trn', 'mk']) if (o[k] != null) tu[k] = clamp(+o[k] | 0, 0, k === 'trn' || k === 'mk' ? 2 : 1);
     if (o.lc != null) { if (+o.lc && matLv(tu) < 1) return no('장기 커리큘럼은 자체 교재 1단계부터 운영할 수 있습니다.'); tu.lc = +o.lc ? 1 : 0; }
     if (o.mode && MM.TU_MODE[o.mode]) tu.mode = o.mode;
+    if (o.place != null) { if (!MM.TU_PLACE[o.place]) return no('알 수 없는 수업 장소'); tu.place = o.place; return ok(`수업 장소: ${MM.TU_PLACE[o.place].ko} — ${MM.TU_PLACE[o.place].d}`); }
     if (o.sp != null) { if (+o.sp && !tu.st.length) return no('학생이 없습니다.'); tu.sp = +o.sp ? 1 : 0; }
     return ok('설정을 바꿨습니다'); };
   MM.tuStu = function (G, id, sid, act, v) { const b = getB(G, id); if (!b) return no('과외 브랜드가 아닙니다.'); const tu = b.tu, s = tu.st.find(x => x.id === +sid); if (!s) return no('학생을 찾을 수 없습니다.');
@@ -178,5 +180,6 @@
   MM.tuStage = function (b) { const tu = b.tu; if (!tu) return { i: 0, ko: '개인 과외' }; const n = tu.st.length, g = tu.st.filter(s => s.mode === 'grp').length;
     if (b.corp) return { i: 5, ko: '교육 법인' }; if (tu.ins.length >= 3 && n >= 30) return { i: 4, ko: '학원급' }; if (tu.ins.length) return { i: 3, ko: '강사 고용' }; if (g >= 4) return { i: 2, ko: '그룹 수업' }; if (tu.px >= 3 && tu.rep >= 0.5) return { i: 1, ko: '고액 전문 과외' }; return { i: 0, ko: '개인 과외' }; };
   MM.TU_STAGES = ['개인 과외', '고액 전문 과외', '그룹 수업', '강사 고용', '학원급', '교육 법인'];
+  (MM.SOLO_U = MM.SOLO_U || {}).tutor = MM.tuUnit; (MM.SOLO_L = MM.SOLO_L || {}).tutor = MM.tuLoad;
   MM.tuFee = (G, b, s, mode) => feeOf(G, b, s, mode); MM.tuFree = freeSlots; MM.tuMatLv = matLv;
 })(typeof window !== 'undefined' ? window : globalThis);

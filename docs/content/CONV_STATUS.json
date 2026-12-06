@@ -4,15 +4,15 @@
   {
    "vol": 1,
    "file": "docs/content/conv-vol01.md",
-   "sha": "6a12541ff87c3c6f",
-   "received": "8.6.14+20261205v",
+   "sha": "1f6c3bbddb606da2",
+   "received": "8.6.28+20261206m",
    "validated": "pass",
    "paths": 624,
    "convs": 78,
    "active": 78,
    "inactive": 0,
    "retired": 0,
-   "integrated": "8.6.14+20261205v",
+   "integrated": "8.6.28+20261206m",
    "state": {
     "MM-KO-C0001": "active",
     "MM-KO-C0002": "active",
@@ -94,7 +94,19 @@
     "MM-KO-C0078": "active"
    },
    "reasons": {},
-   "history": []
+   "history": [
+    {
+     "ready": "vol01-r2",
+     "ready_blob": "c2a6e98c132c2dac85f06408f18bcf00ff9dc5b4",
+     "kind": "revision",
+     "md_blob": "b5826b8512213870174ec7f6ca59c4e8ca663272",
+     "sha16": "1f6c3bbddb606da2",
+     "revised": 78,
+     "added": 0,
+     "ci": "https://github.com/moonnyxjio/mockstock/actions/runs/47606618456",
+     "at": "2026-12-06"
+    }
+   ]
   }
  ]
 }

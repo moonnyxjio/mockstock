@@ -38,7 +38,7 @@
       <div class="t3" style="font-size:10.5px;line-height:1.5;margin-top:4px">100% = 한 달 ${Math.round(cap)}시간. 135%를 넘기면 수업을 미루고 환불하게 되며, 석 달 넘게 이어지면 탈진해 한 달을 쉽니다. 그룹 · 온라인 수업, 자체 교재, 강사로 시간을 줄일 수 있습니다.</div>`; }
 
   function policy(b) { const tu = b.tu, id = b.id, G = S.G, need = [0, 0, 0, 35, 60], ml = MM.tuMatLv(tu);
-    return `<div class="sb-ctl"><div><label>수강료 단계 (1:1 한 달 · 새 학생부터, 기존 학생은 재등록 때)</label>${seg(id, 'px', MM.TU_PX.map((p, i) => `${p.ko} ${pr(p.f * MM.sbState(G).cpi)}`), tu.px)}<div class="t3" style="font-size:10px">${MM.TU_PX[tu.px].d}${tu.px < 4 && need[tu.px + 1] ? ` · 다음 단계는 평판 ${need[tu.px + 1]} 필요` : ''}</div></div>
+    return `<div class="sb-ctl"><div><label>수업 장소</label>${segS(id, 'place', Object.keys(MM.TU_PLACE).map(k => [k, MM.TU_PLACE[k].ko]), tu.place || 'visit')}<div class="t3" style="font-size:10px">${MM.TU_PLACE[tu.place || 'visit'].d}</div></div><div><label>수강료 단계 (1:1 한 달 · 새 학생부터, 기존 학생은 재등록 때)</label>${seg(id, 'px', MM.TU_PX.map((p, i) => `${p.ko} ${pr(p.f * MM.sbState(G).cpi)}`), tu.px)}<div class="t3" style="font-size:10px">${MM.TU_PX[tu.px].d}${tu.px < 4 && need[tu.px + 1] ? ` · 다음 단계는 평판 ${need[tu.px + 1]} 필요` : ''}</div></div>
       <div><label>내가 직접 맡는 정원</label>${segS(id, 'cap', [[2, '2'], [4, '4'], [6, '6'], [8, '8'], [10, '10'], [12, '12'], [16, '16']], tu.cap)}</div>
       <div><label>새 학생 기본 수업 방식</label>${segS(id, 'mode', [['one', '1:1'], ['grp', '그룹 (55%)'], ['onl', '온라인 (72%)']], tu.mode)}</div>
       <div><label>문의 처리</label>${seg(id, 'aa', MM.TU_AA, tu.aa)}</div>
