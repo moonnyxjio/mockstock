@@ -45,7 +45,7 @@
   /* INNER CIRCLE이 알려 주는 보호 수준(0~1)이 줄이는 사건 */
   const EXT = { person: { imperson: 0.3, trespass: 0.3 }, asset: { theft: 0.6 }, fac: { trespass: 0.5, accident: 0.4, theft: 0.2 }, cyber: { privacy: 0.6, secret: 0.5, imperson: 0.3 }, staff: { insider: 0.6, secret: 0.2 }, legal: { dispute: 0.4, scam: 0.4, repute: 0.3 } };
 
-  /* 8.6.32 확장 자리(js/threat2.js가 쓴다): 실제 상태 읽기 · 노출도 · 징후 · 발생 · 종료 · 하루 · 달 · 조회에 끼어드는 함수 */
+  /* 8.6.38 확장 자리(js/threat2.js가 쓴다): 실제 상태 읽기 · 노출도 · 징후 · 발생 · 종료 · 하루 · 달 · 조회에 끼어드는 함수 */
   K.where = ' → 메뉴 TAX & SECURITY › 위험 · 보안';
   K.hooks = { facts: [], expo: [], sign: [], hit: [], close: [], day: [], month: [], view: [], block: [] }; const hk = (k, ...a) => { for (const f of K.hooks[k]) f(...a); };
   const st = G => (G && G.P && G.P.risk) || null, on = G => { const R = st(G); return !!(R && R.on); };

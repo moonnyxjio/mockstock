@@ -1,4 +1,4 @@
-// PERSONAL TAX II 단위 시험 (8.6.32). 사용: node tools/qa/tax/t205.js
+// PERSONAL TAX II 단위 시험 (8.6.38). 사용: node tools/qa/tax/t205.js
 // 소수 지분 · 구 개인 자산 · 소득 알림 계약 · 취득원가 대장 · 법인↔개인 흐름 · 상속·증여 계약 · 미리 내기 · 납부 계획 · 세무 고문 · 대사 발동 · 저장 복원 · 꺼진 게임
 const MM = require('./load.js')(), X = MM.PTAX;
 let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('  FAIL', m); } return c; }, near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 2 : tol);

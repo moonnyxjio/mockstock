@@ -137,7 +137,7 @@ P.prev = { seq: 12, list: [
 | 설정 | `cfg.tax` · `cfg.risk` (`true` 강제 켬 · `false` 강제 끔 · 없으면 기본: 자유 플레이 새 게임에서 켬, SANDBOX · 캠페인은 끔) |
 | 시험 번호 | `tools/qa/tax/` — t200~t209 |
 
-## 5. 8.6.32 추가 — 세제 II · 위험 II · 다른 엔진 연결
+## 5. 8.6.38 추가 — 세제 II · 위험 II · 다른 엔진 연결
 
 파일: `js/ptax2.js`(세제 II) · `js/threat2.js`(위험 II) · `js/pr-talk.js`(대사 엔진 발동). 설계와 검증은 `docs/personal-tax-2.md` · `docs/threat-2.md`.
 앞 절의 함수 · 상태는 그대로다. 꺼진 게임에서는 아래 함수가 상태를 바꾸지 않는다.
@@ -189,7 +189,7 @@ const r = MM.taxTransfer(G, { kind: 'gift', dir: 'out', value: 시가, asset: { 
 ### 5.5 인물 키 — 사건의 당사자
 
 `who = { src, key, name, role, pid }`. `key`는 대사 엔진의 인물 키 그대로다: `of:<비서실 직원 id>` · `rv:<라이벌>` · `tl:<인재 id>`. **사람을 만들어 내지 않는다** — 맞는 실제 인물이 없으면 `who`는 `null`이다.
-- 8.6.31의 내부자 사건 `who.key`는 직원 id 그대로였다. 8.6.32부터 `of:` 접두를 붙인다.
+- 8.6.31의 내부자 사건 `who.key`는 직원 id 그대로였다. 8.6.38부터 `of:` 접두를 붙인다.
 - 공통 인물 ID(HUMAN FACTOR)가 생기면 `pid`를 채우고, 대사 엔진의 `MM.cxRekey`와 같은 때에 `P.risk.inc[].who.key` · `P.risk.fx[].who.key` · `P.prev.list[].who.key`를 옮기면 된다.
 
 ### 5.6 대사 엔진 발동 (CAPITALISM & IDIOTS · LIVE MESSENGER)

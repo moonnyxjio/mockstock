@@ -1,4 +1,4 @@
-/* MARKET MASTERS — 위험 · 사건 II (THREAT & INCIDENT II, 8.6.32). js/threat.js 뒤에 읽는다.
+/* MARKET MASTERS — 위험 · 사건 II (THREAT & INCIDENT II, 8.6.38). js/threat.js 뒤에 읽는다.
    threat.js의 확장 자리(MM.RISK.hooks)와 내부 함수(MM._risk)만 쓴다. 난수는 위험 엔진의 것(MM._risk.rng)만 — 시장 난수를 건드리지 않는다. 위험이 꺼진 게임에서는 아무 일도 하지 않는다.
    1. 발생 조건: 유동자산 · 직원이 가진 권한 · 회사의 제품과 기술 · 사이가 나쁜 경쟁자 · 직원 신뢰 · 지난 사건의 뒤탈을 실제 상태에서 읽어 노출도에 곱한다
    2. 인물 연결: 사건의 당사자는 실제 인물 키(of:<비서실 직원> · rv:<라이벌> · tl:<인재>)다. 사람을 만들어 내지 않는다. 당사자가 없으면 who는 비어 있다

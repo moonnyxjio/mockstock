@@ -1,4 +1,4 @@
-/* MARKET MASTERS — 개인 세제 · 위험 사건 → 대사 엔진 연결 (8.6.32). js/talk.js 뒤에 읽는다.
+/* MARKET MASTERS — 개인 세제 · 위험 사건 → 대사 엔진 연결 (8.6.38). js/talk.js 뒤에 읽는다.
    세제(js/ptax2.js) · 위험(js/threat.js)이 「실제로 일어난 일」을 대사 엔진의 발동으로 보낸다. 문장은 여기에 없다 — 원고(docs/content/conv-volNN.md)가 이 발동 이름을 쓰면 대화가 열리고, 원고가 없으면 아무 일도 없다.
    화자는 실제 인물 키(of:<비서실 직원 id> · rv:<라이벌> · fo · tl:<인재 id>)만 쓴다. 그 사람이 없으면 보내지 않는다. 인물을 만들어 내지 않는다. */
 (function (root) {

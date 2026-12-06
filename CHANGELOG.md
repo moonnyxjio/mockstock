@@ -2,7 +2,7 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
-## 2026-12-06 — 8.6.37 TAX & THREAT II (빌드 `8.6.37+20261206w`) — PERSONAL ECONOMY & RISK FOUNDATION II
+## 2026-12-06 — 8.6.38 TAX & THREAT II (빌드 `8.6.38+20261206x`) — PERSONAL ECONOMY & RISK FOUNDATION II
 
 - **통합 배포(지시 PART A)**: 8.6.31(`9bc5fec`)로 개인 세제 · 위험 사건을 main · Pages · 아티팩트에 올렸다(PR #8). 이번 빌드는 그 위의 II.
 - **개인 세제 II** `js/ptax2.js`: 남의 회사 소수 지분(매각 · 인수 대금 · 청산 분배, 배당은 금융소득으로 분리), 구 개인 자산 매각, 소득 알림 계약 `MM.taxIncome`, 취득원가 대장 `MM.taxBasis`, 법인 ↔ 개인 자금 흐름 `MM.taxFlows`, 상속 · 증여 연결 계약 `MM.taxTransfer`(세금은 걷지 않음).

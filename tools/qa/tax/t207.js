@@ -1,4 +1,4 @@
-// 개인 세제 II · 위험 II 장기 지표 (8.6.32). 사용: node tools/qa/tax/t207.js <tax|risk> [policy=mix] [diffs=casual,normal,realism] [seeds=1,2] [years=30] [cap=0]
+// 개인 세제 II · 위험 II 장기 지표 (8.6.38). 사용: node tools/qa/tax/t207.js <tax|risk> [policy=mix] [diffs=casual,normal,realism] [seeds=1,2] [years=30] [cap=0]
 //   tax : 「같은 행동 경로」 비교 — 같은 시드 · 같은 정해진 정책(tools/qa/tax/play.js)으로 세제를 끈 게임과 켠 게임(위험은 둘 다 끔).
 //         켠 게임은 달마다 나눠 내기도 따로 돌린다. 지표: 총 납부 세액 · 실효세율 · 세후 순자산 비율 · 납부불능 횟수 · 기업 가치 성장률 · 관리 부담(멈춤 알림/년)
 //   risk: 같은 시드 · 같은 정책으로 위험을 끈 게임 / 무방비 / 비용 대비 효과가 있는 수단만 / 전부 3단계 (세제는 끔).

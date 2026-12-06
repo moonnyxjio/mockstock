@@ -25,7 +25,7 @@
     k: { casual: 0.6, tycoon: 0.6, normal: 1, genius: 1, wall: 1, hard: 1, realism: 1.2, sandbox: 1 }
   };
   const X = MM.PTAX;
-  /* 8.6.32 확장 자리: scans = 관찰할 때 함께 도는 원가 추적(소수 지분 …), hooks = 달 · 정산 · 체납 시점에 부르는 함수. js/ptax2.js가 쓴다 */
+  /* 8.6.38 확장 자리: scans = 관찰할 때 함께 도는 원가 추적(소수 지분 …), hooks = 달 · 정산 · 체납 시점에 부르는 함수. js/ptax2.js가 쓴다 */
   X.scans = []; X.hooks = { day: [], month: [], settle: [], late: [] }; X.wageRe = /(보수|성과급|급여|수당|자문료|강연료)$/;
   X.where = ' → 메뉴 TAX & SECURITY › 세금';
   const st = G => (G && G.P && G.P.tax) || null, on = G => { const T = st(G); return !!(T && T.on); };

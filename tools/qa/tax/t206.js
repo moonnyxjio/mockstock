@@ -1,4 +1,4 @@
-// THREAT & INCIDENT II 단위 시험 (8.6.32). 사용: node tools/qa/tax/t206.js
+// THREAT & INCIDENT II 단위 시험 (8.6.38). 사용: node tools/qa/tax/t206.js
 // 발생 조건 확장 · 피해가 순자산에 묶이지 않음 · 실제 인물 연결 · 조사 · 후속 영향(회수 · 평판 · 신뢰 · 취약 · 소송 · 보험료) · 장부 일치 · 예방의 한계 · 비용 대비 효과 · 대사 발동 · 저장 복원 · 꺼진 게임
 const load = require('./load.js'), MM = load(), E = MM;
 let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('  FAIL', m); } return c; }, near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 2 : tol), sec = t => console.log('· ' + t);

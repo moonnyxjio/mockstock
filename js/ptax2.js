@@ -1,4 +1,4 @@
-/* MARKET MASTERS — 개인 세제 II (PERSONAL TAX II, 8.6.32). js/ptax.js 뒤에 읽는다.
+/* MARKET MASTERS — 개인 세제 II (PERSONAL TAX II, 8.6.38). js/ptax.js 뒤에 읽는다.
    ptax.js의 확장 자리(MM.PTAX.scans · hooks)와 내부 함수(MM._ptax)만 쓴다. 다른 엔진의 장부 · 난수를 바꾸지 않는다. 세제가 꺼진 게임에서는 아무 일도 하지 않는다.
    1. 과세 범위: 남의 회사 소수 지분(inv[].by === 'me')의 매각 · 인수 대금 · 청산 분배, 구 개인 자산(P.life) 매각, 다른 엔진이 알리는 소득(MM.taxIncome)
    2. 취득원가 대장 MM.taxBasis — 자산마다 원가 · 평가액 · 과세 바구니. 법인 ↔ 개인 자금 흐름 MM.taxFlows
