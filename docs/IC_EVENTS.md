@@ -61,3 +61,5 @@ P.icev = { seq: 42, list: [   // 최근 300건
 ## 일정 사건 `ap.*` (8.6.24, 일정 세션)
 
 `js/appt.js`가 같은 기록에 `ap.req` · `ap.counter`(응답 `accept` · `decline`) · `ap.set` · `ap.refused` · `ap.declined` · `ap.due` · `ap.done` · `ap.missed` · `ap.expired` · `ap.cancel` · `ap.withdrawn`을 남긴다. `who.src = 'appt'`, `who.key`는 인물 키(`rv:` · `tl:` · `org:`). `MM.icAction`은 `ap.*` 사건이면 `MM.apAnswer`를, 그 밖에는 기존 처리기를 부른다. 메신저(`icScan`)는 아직 `ap.*`를 읽지 않는다 — [appointments-vip-1](appointments-vip-1.md) 「연결 지점」.
+
+8.6.30: `ap.req`의 `act`에 `later`(며칠 뒤로 미루기) · `proxy`(직원을 대신 보내기, 행사 초청만)가, `ap.due`에 `later`(사람) · `proxy`(행사)가 더해졌다. 일정이 끝나면 답하지 않은 사건에 `done = { act: 'closed', by: 'engine' }`. [appointments-vip-3](appointments-vip-3.md).

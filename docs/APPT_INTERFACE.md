@@ -2,6 +2,8 @@
 
 빌드 8.6.24부터. 담당: 일정 세션(`claude/appointments-vip`). **상태 `P.appt`는 `js/appt.js`만 쓴다. 다른 세션은 아래 함수로 읽고 요청한다.** 구현 기록: [appointments-vip-1](appointments-vip-1.md) · [appointments-vip-2](appointments-vip-2.md).
 
+> **3차(8.6.30) 추가 — 기존 함수 · 상태 · 사건은 그대로다(이름 · 인자 · 돌려주는 모양 변경 없음).** 새 함수: `MM.apHost(G, { kind, place, guests, day, tier })` · `MM.apVenues(G, kind)` · `MM.apHostCost(G, kind, tier, n, 외부)` · `MM.apRecur(G, key, 21｜63｜0)` · 상수 `MM.AP_RECUR` · `MM.AP_TXT.hostKinds`. 새 상태: `P.appt.recur` · `pair` · `stat.host`, 일정 항목의 `type: 'host'`(`kind` · `guests[{ key, name, st }]` · `tier` · `placeKo`)와 `rc`(정기). 사건 `ap.req` · `ap.due`의 `data.act`에 `later` · `proxy`가 더해졌다 — `MM.icAction`이 받는다. 끝난 일정의 사건은 `done.act = 'closed'`. 저택 시설은 `MM.facVenues`로 읽는다(행사). 자세한 것: [appointments-vip-3](appointments-vip-3.md).
+
 ## 1. 읽기
 
 | 함수 | 돌려주는 것 |
