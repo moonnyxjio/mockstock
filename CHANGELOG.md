@@ -2,6 +2,17 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-06 — 8.6.35 WORLD FOUNDATION (빌드 `8.6.35+20261206u`)
+
+창립자 지시 「INNER CIRCLE VIII」 ([inner-circle-8](docs/inner-circle-8.md) · [WORLD_FOUNDATION](docs/WORLD_FOUNDATION.md)).
+
+- QA-13: 비서실 직원 연봉 직접 조정 — 성향별 반응(열의 · 의심 · 해이)이 명령 기간 · 실패율 · 이직 제안에 실제 반영, 다른 직원 질투 · 형평성 인상 요구, 비서실장 경고, 삭감, 메신저 연락(임시 대사).
+- QA-14 · 10 · 11 · 12: 비서실 등급 보상(LV1 ~ 3), 조건별 진행도 · 예상 기간 · 다음 보상, 명령 카드 넘침, 기능 스위치 `MM.FEATURE.soon`, 패밀리오피스까지 경로.
+- 경호원 · 경호실장(비서실) · 경호시설(저택) → 위협 엔진 `MM.riskGuard` 연결. 남은 시설: 체육시설 · 영빈관 · 격납고 · 헬리패드.
+- 운용 책임자 능력 10가지 분리 · 국면 특기(호황형 · 불황형) · 후보 화면은 추정치(1년 뒤 실제).
+- 직접 투자자의 분할 주문 엔진 `js/split-order.js`(화면 연결 전). 시뮬 비교 기준을 분할 매수 지수로, 지표에 중앙값 · 분포 · 변동성 · 위험 조정 · 이긴 비율 · 중단 비율.
+- 공통 엔진 전수 조사 · 소유 · 연결 계약 문서. 집필 자료 `docs/content/office-pay/`.
+- 시험: `tic01` · `tic02` 신규, `t175` · `t176` 인상 요청을 재계약 경로로 고정. 저장: 직원 `eff` · `ask`, 책임자 `ab` · `abShow` · `regime` · `abSeen`, `P.so`, 패밀리오피스 `drift`가 늘어난다(예전 저장은 기본값으로 동작).
 ## 2026-12-06 — 8.6.34 ACADEMY IV-1: 대학을 본편에 잇는다 (빌드 `8.6.34+20261206t`)
 
 - 창립자 지시 2026-12-06a ACADEMY IV — KNOWLEDGE, CAPITAL & POWER (원문 `docs/specs/directive-2026-12-06a-…`, GPT 설계 메모 `docs/specs/reference-2026-12-06-…`). 지시 대 코드 대조표와 상세는 [academy-4-v8.6.34](docs/academy-4-v8.6.34.md).

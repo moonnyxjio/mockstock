@@ -82,3 +82,8 @@
 세션별로 쓰는 구간: **t170~t179 INNER CIRCLE**. t170~t179를 다 써서(2026-12-06) 다음 INNER CIRCLE 시험은 **tic01~tic99**(`tools/qa/fable/tic01.js` …)를 쓴다. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.
 세션별로 쓰는 구간: **t170~t179 INNER CIRCLE** · **`tools/qa/appt/t-appt-N.js` · `p-appt-N.js` 일정 세션(APPOINTMENTS & VIP ACCESS)**. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다.
 개인 세제 · 위험 세션의 시험은 **t200~t219**(`tools/qa/tax/`)를 쓴다.
+
+
+## 9. 공통 엔진 소유 (INNER CIRCLE VIII, 2026-12-06)
+
+상세: [WORLD_FOUNDATION](WORLD_FOUNDATION.md). 공통 인물 = HUMAN FACTOR · 위협 · 세제 = 개인 세제 · 위협 세션(사람 · 시설은 INNER CIRCLE) · 일정 · 면담 = APPOINTMENTS · 대화 = NPC EXPERIENCE · 저택 시설 = INNER CIRCLE. **제안(합의 전):** 공통 계약 = INNER CIRCLE(H1 main 병합 뒤 시작) · 건강 · 생활 = 신규 전담 세션 · 이동 · 공간 = APPOINTMENTS. 다른 엔진은 자기 계약 · 인물 · 시설을 공통 엔진에 어댑터로 등록하고, 같은 데이터를 두 곳에 저장하지 않는다.
