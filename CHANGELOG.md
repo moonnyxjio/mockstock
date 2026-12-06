@@ -2,6 +2,16 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+
+## 2026-12-06 — 8.6.33 TYCOON INTEGRATION (빌드 `8.6.33+20261206s`)
+
+- 창업자 지시 「MINI TYCOON & INDUSTRIAL INTEGRATION」(원문 `docs/specs/directives/2026-12-06-industrial-integration.md`).
+- 과외 과로(창업자 결정: 지금 수준 유지 + 누적 효과): 사장 한 사람의 피로(`MM.sbFatigue`, 모든 1인 사업 공통)가 100% 넘게 일하면 쌓이고 쉬면 풀린다. 피로가 높으면 직접 맡은 학생 만족이 떨어지고, 170% 넘으면 해지 · 평판 하락, 70% 이하면 실력이 는다. 구간 표시.
+- 시간당 수입 경로: **교재 판매**(교재 1단계부터, 내 학생 + 외부, 인쇄비 30%) · **온라인 강의**(60시간 촬영 → 수업 없이 판매, 업데이트, 수수료 30%).
+- 공통 공급망 v0: 상품 고유 ID(`MM.supId`), 카테고리별 원자재 → 금융시장 원자재 가격 연동(`MM.supCostK`, 기업 엔진과 같은 식), 재주문 단가 변동, 공급 부족 사건. 인터페이스 문서 `docs/specs/supply-chain-interface.md`.
+- 업종 모듈 개발 가이드(`docs/specs/business-module-guide.md`) · 진행도 12항목 현황표(`business-models.md`).
+- 시험: `tsolo1` [9] 피로 · 교재 · 강의, `tsolo3` [8] 공급망 연동.
+
 ## 2026-12-06 — 8.6.32 APPOINTMENTS & VIP ACCESS III — SOCIAL CAPITAL (빌드 `8.6.32+20261206r`)
 
 - 창립자 지시 [3차](docs/specs/appointments-vip-3-directive.md). 기록 [appointments-vip-3](docs/appointments-vip-3.md).
