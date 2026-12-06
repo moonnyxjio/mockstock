@@ -32,7 +32,7 @@ const waitConv=(G,id,n)=>{ for(let i=0;i<(n||60);i++){ const c=foConvs(G).find(c
     ok(r.ok&&r.act&&!r.act.ok,'실행 거부 '+(r.act&&r.act.msg)); ok(F.cash===cash&&JSON.stringify(F.pos)===pos,'장부 그대로'); ok(MM.cxGet(G,c.iid).log.some(l=>/화면에서 상황을 확인/.test(l.t)),'실패 대사'); } }
 
 // [4] 연봉 · 전략 · 이직: 메신저 답장이 협상 함수를 부름
-{ const G=setup(7,'genius',{lim:1e12}); const F=G.P.fo; let got={raise:0,strat:0,offer:0};
+{ const G=setup(7,'genius',{lim:1e12}); const F=G.P.fo; let got={raise:0,strat:0,offer:0}; F.mgr.pay=Math.round(F.mgr.pay*0.5/1e6)*1e6; F.mgr.contract.end=G.M.day+30;   /* 8차: 재계약 경로로 인상 요청을 반드시 만든다 */
   for(let d=0;d<252*6&&F.mgr&&!(got.raise&&got.strat);d++){ step(G,1); if(!F.mgr) break; F.mgr.sat=Math.max(F.mgr.sat,55);
     for(const c of foConvs(G)){ const opts=MM.cxOptions(G,c.iid);
       if(c.id==='TMP-FO-RAISE'&&!got.raise){ const want=F.ask&&F.ask.pay; const r=MM.cxReply(G,c.iid,opts.find(o=>o.act==='ic:accept').i); ok(r.act&&r.act.ok&&F.mgr.pay===want,'인상 수락 → 연봉 '+(r.act&&r.act.msg)); got.raise=1; }

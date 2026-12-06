@@ -47,4 +47,9 @@ function start(seed,diff,cash){ const G=MM.newGame({seed,camp:'free',diff:diff||
     warn+=b.fz?b.fz.asN||0:0; ok(aud(G).length===0,`${k} 감사 0건`); console.log(`   ${k}(${seed}): 가맹 ${b.fz?b.fz.opened:0}곳 개점 · 폐점 ${b.fz?b.fz.shut:0} · 지금 ${b.fr}곳 · 자동중단 ${b.fz&&b.fz.as?'중':'아님'}`); }
   console.log(`   가맹사업 시작 ${tried} · 자동 중단 상태였던 달 ${stops} · 경고 ${warn} · 최저 가맹 이익률 ${Math.round(minM*100)}%`); ok(tried>0,'가맹사업 시작'); ok(warn>0&&stops>0,'이익률이 떨어지면 경고하고 모집을 자동 중단');
   const G=MM.newGame({seed:21,camp:'free',diff:'normal'}), b={id:1,k:'cafe',fz:{stop:0,na:0}}; ok(MM.sbSet(G,99,{na:1}).ok===false,'가맹 없는 브랜드엔 끄기 불가'); }
+// [9] 피로 구간 · 시간당 수입 경로 (창업자 결정 2026-12-06): 과로는 막지 않되 피로가 쌓이고, 교재 판매 · 온라인 강의가 수업 시간 없이 번다
+{ console.log('[9] 피로 · 교재 판매 · 온라인 강의'); const R={}; for(const mode of ['over','light','product']){ const {G,b}=start(31,'normal',3000e4); MM.tuSet(G,b.id,{cap:mode==='over'?16:mode==='light'?3:6,mk:mode==='product'?2:0}); let maxFat=0,sk0=b.sk||0;
+    for(let m=0;m<36;m++){ mon(G); for(const s of b.tu.off.slice()) MM.tuOffer(G,b.id,s.id,'disc'); maxFat=Math.max(maxFat,MM.sbFatigue(G)); if(mode==='product'&&MM.tuMatLv(b.tu)>=1){ if(!b.tu.ms) MM.tuSet(G,b.id,{ms:1}); if(!b.tu.lec) MM.tuSet(G,b.id,{lec:1}); } }
+    R[mode]={fat:maxFat,y:ttm(b),sk:(b.sk||0)-sk0,wb:b.tu.side.wb,lec:b.tu.lec?b.tu.lec.n:0,h:MM.tuHours(b).tot,a:aud(G)}; console.log(`   ${mode}: 최대 피로 ${Math.round(maxFat*100)} · 연 이익 ${jo(R[mode].y)} · 숙련 +${Math.round(R[mode].sk*100)} · 교재 ${jo(R[mode].wb)}/월 · 강의 수강 ${R[mode].lec} · 내 시간 ${Math.round(R[mode].h)}h`); ok(R[mode].a.length===0,mode+' 감사 0건'); }
+  ok(R.over.fat>0.5&&R.light.fat<0.1,'과로하면 피로가 쌓이고 여유로우면 안 쌓인다'); ok(R.light.sk>R.over.sk,'여유 구간에서 실력이 더 는다'); ok(R.product.wb>0&&R.product.lec>0,'교재 판매 · 온라인 강의 수입'); }
 console.log(fail?`FAIL ${fail}`:'ALL OK'); process.exit(fail?1:0);

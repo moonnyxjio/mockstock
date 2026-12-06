@@ -58,7 +58,7 @@
   function hours(b) { const tu = b.tu, mine = tu.st.filter(s => s.tch === 0), ml = Math.min(3, matLv(tu)), pf = 1 - 0.15 * ml, r = { teach: 0, prep: 0, mgmt: 0, mat: MM.TU_MK[tu.mk] || 0, sp: 0 };
     const g = mine.filter(s => s.mode === 'grp').length; r.teach += Math.ceil(g / MM.TU_MODE.grp.g) * MM.TU_MODE.grp.h;
     for (const s of mine) { const m = MM.TU_MODE[s.mode]; if (s.mode !== 'grp') r.teach += m.h * (s.tm >= 12 ? 1.5 : 1); r.prep += m.prep * pf; }
-    r.mgmt = tu.ins.length * (3 + 2 * tu.trn); r.trav = mine.filter(s => s.mode !== 'onl').length * (MM.TU_PLACE[tu.place || 'visit'].trav || 0); if (tu.sp) r.sp = 6 + 1.5 * mine.length; r.tot = r.teach + r.prep + r.mgmt + r.mat + r.sp + r.trav; return r; }
+    r.mgmt = tu.ins.length * (3 + 2 * tu.trn); r.trav = mine.filter(s => s.mode !== 'onl').length * (MM.TU_PLACE[tu.place || 'visit'].trav || 0); if (tu.sp) r.sp = 6 + 1.5 * mine.length; r.lec = tu.lec && !tu.lec.live ? 15 : tu.lec && tu.lec.live && tu.lec.upd ? 6 : 0; r.tot = r.teach + r.prep + r.mgmt + r.mat + r.sp + r.trav + r.lec; return r; }
   const matLv = tu => MM.TU_MAT.filter(x => tu.mp >= x).length - 1;
   MM.tuHours = b => (b && b.tu ? hours(b) : null);
   MM.tuLoad = (G, b) => { const tu = ensure(G, b); return tu ? hours(b).tot / HOURS_FT : 0; };
@@ -66,7 +66,8 @@
   /* 한 달 손익 (점포 장부로 간다) */
   function money(G, b) { const tu = b.tu, c = cpiOf(G), lost = tu.bo ? 1 : 1 - (tu.eff == null ? 1 : tu.eff), rev = tu.st.reduce((a, s) => a + s.fee * (s.tch === 0 ? 1 - lost : 1), 0), spRev = tu.sp ? tu.st.reduce((a, s) => a + rnd(s.fee * 0.35), 0) : 0;
     const com = tu.st.filter(s => s.tch).reduce((a, s) => a + s.fee * 0.5, 0), base = tu.ins.reduce((a, i) => a + i.base, 0) * c, PL = MM.TU_PLACE[tu.place || 'visit'], room = (PL.rent && tu.place === 'room' ? PL.rent : tu.st.some(s => s.mode === 'grp') ? 30e4 : 0) * c, tool = (tu.place === 'online' ? PL.rent : tu.st.some(s => s.mode === 'onl') ? 5e4 : 0) * c, trn = tu.trn * 10e4 * c * tu.ins.length, rent = T_('tutor').rent * c;
-    return { rev: rev + spRev, spRev, lost: rnd(tu.st.filter(s => s.tch === 0).reduce((a, s) => a + s.fee * lost, 0)), com: rnd(com), base: rnd(base), room: rnd(room + tool), trn: rnd(trn), rent: rnd(rent), cg: 0.03, fixed: rnd(com + base + room + tool + trn + rent) }; }
+    const sd = tu.side || {}, wb = sd.wb || 0, lec = sd.lec || 0, sideCost = rnd(wb * 0.3 + lec * 0.3);   /* 교재 판매(인쇄비 30%) · 온라인 강의(플랫폼 수수료 30%) — 지난 결산 뒤 팔린 몫 */
+    return { rev: rev + spRev + wb + lec, spRev, wb, lec, sideCost, lost: rnd(tu.st.filter(s => s.tch === 0).reduce((a, s) => a + s.fee * lost, 0)), com: rnd(com), base: rnd(base), room: rnd(room + tool), trn: rnd(trn), rent: rnd(rent), cg: 0.03, fixed: rnd(com + base + room + tool + trn + rent + sideCost) }; }
   MM.tuMoney = (G, b) => (ensure(G, b) ? money(G, b) : null);
   MM.tuUnit = function (G, b) { ensure(G, b); const m = money(G, b), n = Math.max(1, b.own), rev = m.rev / n, fixed = m.fixed / n, profit = rev * (1 - m.cg) - fixed; return { rev, cg: m.cg, fixed, profit, margin: profit / Math.max(1, rev), roy: 0 }; };
 
@@ -117,6 +118,15 @@
     for (let k = 0; k < nOff; k++) { const s = offer(G, b, R); if (tu.aa && fits(G, b, s) && freeSlots(b) > 0) { join(G, b, s); rp.inS++; } else if (freeSlots(b) <= 0 && tu.rep >= 0.35 && s.bud >= feeOf(G, b, s) * 0.95 && tu.wl.length < 12) { tu.wl.push(s); } else tu.off.push(s); }
     if (tu.off.length > 8) tu.off.splice(0, tu.off.length - 8);
     if (tu.wl.length >= 3 && !tu.wlw) { tu.wlw = 1; ev('ok', `대기자 ${tu.wl.length}명 — 자리가 모자랄 만큼 찾는 사람이 많습니다. 수강료를 올리거나 강사를 쓸 때입니다`); } else if (tu.wl.length < 2) tu.wlw = 0;
+    /* 피로 누적 (창업자 결정 2026-12-06): 70% 이하 여유(실력이 는다) · 70~100% 안정 · 100~135% 수익↑ 피로 누적 · 135~170% 품질 저하 · 170%↑ 해지 · 평판 하락 · 탈진. 피로는 사람 한 명의 것이라 모든 사업이 같이 쓴다(MM.sbFatigue, HEALTH · CAREER가 이어받을 자리) */
+    const fat = MM.sbFatigue ? MM.sbFatigue(G) : 0; if (LB.r <= 0.7) b.sk = Math.min(1, (b.sk || 0) + 0.004);
+    if (fat > 0.55) { for (const s of tu.st) if (s.tch === 0) s.sat = +Math.max(0, s.sat - 0.04 * (fat - 0.4)).toFixed(2); if (!tu.fatW) { tu.fatW = 1; ev('bad', `피로가 쌓였습니다 (${Math.round(fat * 100)}) — 수업 집중력이 떨어져 학생 만족이 매달 조금씩 내려갑니다. 업무량을 100% 밑으로 낮추면 회복합니다`, 1); } } else if (fat < 0.3) tu.fatW = 0;
+    if (LB.r > 1.7 && R.chance(0.25)) { const vic = tu.st.filter(s => s.tch === 0).sort((x, y) => x.sat - y.sat)[0]; if (vic) { tu.st = tu.st.filter(x => x !== vic); rp.outS++; tu.rep = clamp(tu.rep - 0.02, 0.02, 1); ev('bad', `업무량 ${Math.round(LB.r * 100)}% — ${vic.nm} 학부모가 수업이 자꾸 밀린다며 계약을 해지했습니다`); } }
+    /* 노동시간 대비 생산성: 교재 판매 · 온라인 강의 (만들어 두면 수업 시간 없이 팔린다) */
+    const lv = matLv(tu); tu.side = { wb: 0, lec: 0 };
+    if (tu.ms && lv >= 1) { const ext = Math.max(0, rnd((2 + 25 * tu.rep) * lv * (0.7 + R.u() * 0.6))), own = tu.st.length; tu.side.wb = rnd((ext * 18e3 + own * 12e3) * c / 1e3) * 1e3; rp.wb = ext + own; }
+    if (tu.lec) { const L = tu.lec; if (!L.live) { L.h += 15 * Math.min(1, LB.eff); if (L.h >= L.need) { L.live = 1; L.fresh = 1; L.q = +clamp(0.45 + 0.4 * sk + 0.05 * lv, 0.2, 0.98).toFixed(2); ev('ok', `온라인 강의 「${L.nm}」 공개 — 품질 ${Math.round(L.q * 100)}. 이제 수업하지 않아도 수강생이 들어옵니다`, 1); } }
+      else { if (L.upd) { L.fresh = Math.min(1, L.fresh + 0.5); L.upd = 0; ev('', `「${L.nm}」 강의를 업데이트했습니다 — 다시 노출됩니다`); } L.fresh = Math.max(0.25, L.fresh * 0.975); const n = Math.max(0, rnd((2 + 30 * tu.rep) * L.q * L.fresh * (0.7 + R.u() * 0.6))); L.n = (L.n || 0) + n; L.last = n; tu.side.lec = rnd(n * 90e3 * c / 1e3) * 1e3; rp.lec = n; } }
     /* 7. 시험 기간 · 특강 · 교재 */
     if (tu.sp) tu.sp = 0;
     if (EXM.includes((mi + 1) % 12) && tu.st.length) { if (tu.ex) { tu.sp = 1; ev('', '다음 달은 시험 기간 — 특강을 엽니다 (수강료 35% 추가 · 사장 시간 증가 · 성적 효과)'); } else { for (const s of tu.st) if (s.mot > 0.6) s.sat = +Math.max(0, s.sat - 0.05).toFixed(2); ev('', '시험 기간 보강 요청이 들어왔지만 특강을 열지 않았습니다 — 의욕 있는 학생들의 만족이 조금 떨어집니다'); } }
@@ -133,7 +143,7 @@
     else if (f.stop && f.as && m > 0.12) { f.stop = 0; f.as = 0; out.push({ t: 'ok', k: 'life', m: `「${b.name}」: 가맹점 이익률이 ${Math.round(m * 100)}%로 회복해 신규 모집을 다시 엽니다` }); } }
 
   /* ═════════ 점포 엔진 연결 ═════════ */
-  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), S = G.P.sb; if (!S || !S.lab || S.lab.d !== G.M.day || S.tuD === G.M.day) return res; S.tuD = G.M.day; const out = [];
+  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), S = G.P.sb; if (!S || !S.lab || S.lab.d !== G.M.day || S.tuD === G.M.day) return res; S.tuD = G.M.day; const out = []; { const r = MM.sbLabor(G).r; S.fat = +clamp((S.fat || 0) + (r > 1 ? (r - 1) * 0.15 : r <= 0.7 ? -0.1 : -0.04), 0, 1).toFixed(3); }   /* 사장 한 사람의 피로 — 모든 1인 사업 공통 */
     for (const b of S.brands) { if (isTu(b)) month(G, b, out); fzGuard(G, b, out); }
     if (out.length) { res.out.push(...out); G.P.alerts = G.P.alerts.concat(out.map(e => ({ d: G.M.day, t: e.t, m: e.m }))).slice(-40); if (out.some(e => e.pause)) res.pause = true; } return res; };
   const found0 = MM.sbFound; MM.sbFound = function (G, k, ...a) { const r = found0(G, k, ...a); if (r.ok && k === 'tutor') { const b = G.P.sb.brands[G.P.sb.brands.length - 1]; ensure(G, b); const o = a[3]; if (o && MM.TU_PLACE[o.place]) b.tu.place = o.place; r.msg = `개인 과외 「${b.name}」 시작 — ${MM.TU_PLACE[b.tu.place].ko}. 교재 · 준비물에 ${Math.round(MM.SB_TYPES.find(t => t.k === 'tutor').capex * (G.P.sb.cpi || 1) / 1e4)}만원을 썼고, 첫 문의 3건이 들어와 있습니다`; } return r; };
@@ -163,6 +173,8 @@
     if (o.cap != null) { tu.cap = clamp(+o.cap | 0, 0, 16); const mine = tu.st.filter(s => s.tch === 0); for (const s of mine.slice(tu.cap)) s.tch = null; assign(b); const over = tu.st.filter(s => s.tch === 0).length - tu.cap; if (over > 0) { tu.cap += over; return no('맡길 강사가 없어 정원을 그만큼 줄일 수 없습니다.'); } }
     for (const k of ['ex', 'aa', 'trn', 'mk']) if (o[k] != null) tu[k] = clamp(+o[k] | 0, 0, k === 'trn' || k === 'mk' ? 2 : 1);
     if (o.lc != null) { if (+o.lc && matLv(tu) < 1) return no('장기 커리큘럼은 자체 교재 1단계부터 운영할 수 있습니다.'); tu.lc = +o.lc ? 1 : 0; }
+    if (o.ms != null) { if (+o.ms && matLv(tu) < 1) return no('교재 판매는 자체 교재 1단계부터 할 수 있습니다.'); tu.ms = +o.ms ? 1 : 0; return ok(tu.ms ? '교재 판매 시작 — 내 학생에게 팔고 서점 · 온라인에서도 팔립니다 (인쇄비 30%)' : '교재 판매 중단'); }
+    if (o.lec != null) { if (tu.lec && tu.lec.live) { tu.lec.upd = 1; return ok('다음 달 강의를 업데이트합니다 (6시간)'); } if (tu.lec) return no('강의를 찍고 있습니다.'); if (matLv(tu) < 1) return no('온라인 강의는 자체 교재 1단계부터 만들 수 있습니다.'); tu.lec = { nm: `${b.name} 핵심 강의`, h: 0, need: 60, live: 0 }; return ok('온라인 강의 촬영 시작 — 월 15시간씩 60시간을 찍으면 공개합니다. 공개 뒤엔 수업 시간 없이 팔립니다 (수수료 30%)'); }
     if (o.mode && MM.TU_MODE[o.mode]) tu.mode = o.mode;
     if (o.place != null) { if (!MM.TU_PLACE[o.place]) return no('알 수 없는 수업 장소'); tu.place = o.place; return ok(`수업 장소: ${MM.TU_PLACE[o.place].ko} — ${MM.TU_PLACE[o.place].d}`); }
     if (o.sp != null) { if (+o.sp && !tu.st.length) return no('학생이 없습니다.'); tu.sp = +o.sp ? 1 : 0; }
@@ -180,6 +192,8 @@
   MM.tuStage = function (b) { const tu = b.tu; if (!tu) return { i: 0, ko: '개인 과외' }; const n = tu.st.length, g = tu.st.filter(s => s.mode === 'grp').length;
     if (b.corp) return { i: 5, ko: '교육 법인' }; if (tu.ins.length >= 3 && n >= 30) return { i: 4, ko: '학원급' }; if (tu.ins.length) return { i: 3, ko: '강사 고용' }; if (g >= 4) return { i: 2, ko: '그룹 수업' }; if (tu.px >= 3 && tu.rep >= 0.5) return { i: 1, ko: '고액 전문 과외' }; return { i: 0, ko: '개인 과외' }; };
   MM.TU_STAGES = ['개인 과외', '고액 전문 과외', '그룹 수업', '강사 고용', '학원급', '교육 법인'];
+  MM.sbFatigue = G => (G.P.sb && G.P.sb.fat) || 0;   /* 0~1. HEALTH · CAREER 세션이 체력 · 스트레스로 이어받을 공용 값 */
+  MM.sbFatigueBand = r => (r <= 0.7 ? { k: 0, ko: '여유 — 실력이 는다' } : r <= 1 ? { k: 1, ko: '안정' } : r <= 1.35 ? { k: 2, ko: '수익↑ · 피로 누적' } : r <= 1.7 ? { k: 3, ko: '품질 저하' } : { k: 4, ko: '해지 · 평판 하락 · 탈진 위험' });
   (MM.SOLO_U = MM.SOLO_U || {}).tutor = MM.tuUnit; (MM.SOLO_L = MM.SOLO_L || {}).tutor = MM.tuLoad;
   MM.tuFee = (G, b, s, mode) => feeOf(G, b, s, mode); MM.tuFree = freeSlots; MM.tuMatLv = matLv;
 })(typeof window !== 'undefined' ? window : globalThis);

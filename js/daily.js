@@ -65,9 +65,13 @@
   };
   D.back = function () {
     UI.setAuto(false, true); UI.closeModal();
+    /* 본 게임 저장은 대용량 저장소(IndexedDB)에 있을 수 있다 — 가장 최신의 읽을 수 있는 저장을 불러온다(PERFORMANCE II) */
+    const none = () => { S.G = S.M = S.P = null; S.view = 'start'; UI.render(); try { location.hash = 'start'; } catch (e) {} };
+    const ok = () => { S.view = 'home'; D.claim(); UI.render(); try { location.hash = 'home'; } catch (e) {} };
+    if (UI.loadNewest) { UI.loadNewest().then(r => (r.ok ? ok() : none())).catch(none); return; }
     let raw = null; try { raw = localStorage.getItem(UI.KEY); } catch (e) {}
-    if (raw) { try { UI.load(raw); S.view = 'home'; D.claim(); UI.render(); try { location.hash = 'home'; } catch (e) {} return; } catch (e) {} }
-    S.G = S.M = S.P = null; S.view = 'start'; UI.render(); try { location.hash = 'start'; } catch (e) {}
+    if (raw) { try { UI.load(raw); ok(); return; } catch (e) {} }
+    none();
   };
 
   /* ── 보상(통합 8.6.0): 공식 기록을 완주한 날마다 원래 게임에 경험치를 한 번만 준다. 받았다는 표시는 날짜 기록에 남는다(중복 지급 없음).

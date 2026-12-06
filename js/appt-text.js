@@ -13,6 +13,7 @@
       ma: { ko: '기업 인수 협상', slot: 1, len: 1, need: 56, person: 1, proxy: 0, d: '상대가 가진 회사를 두고 만난다. 실제 인수는 BUSINESS의 인수 절차로 한다.' },
       talent: { ko: '교수 · 인재 면담', slot: 1, len: 1, need: 30, person: 1, proxy: 0, d: '사람을 직접 만나 본다. 잘 풀리면 그 사람의 능력과 목표를 알게 된다.' },
       ir: { ko: '투자 설명회', slot: 0, len: 1, need: 0, person: 0, proxy: 1, d: '실제로 나온 비상장 투자 건의 설명회. 투자는 WEALTH › 비상장에서 직접 한다.' },
+      host: { ko: '내가 여는 행사', slot: 2, len: 1, need: 0, person: 0, proxy: 0, d: '손님을 골라 초청한다. 올지는 손님이 정하고, 비용은 당일 개인 현금에서 나간다.' },
       forum: { ko: '경제 포럼', slot: 0, len: 2, need: 0, person: 0, proxy: 1, d: '분기마다 열린다. 그 자리에 온 사람들과 얼굴을 튼다.' }
     },
     /* 아직 열 수 없는 일정 유형과 필요한 선행 시스템 — 화면에 그대로 보여 준다 (가짜 버튼을 만들지 않는다) */
@@ -24,6 +25,26 @@
       ['social', '사교 모임', '모임 · 동호회 생활 데이터 — SOCIAL & HOBBY'],
       ['press', '기자 인터뷰', '언론 · 평판 엔진 — THE POWER GAME']
     ],
+    /* 내가 여는 행사: uses = 저택 시설의 쓰임새(MM.FAC_USES) · out = 외부 식당에서도 가능(3명까지) · base = 손님(라이벌)이 수락을 따질 때의 문턱 종류 · per = 1인 비용 배수 */
+    hostKinds: {
+      dinner: { ko: '소규모 저녁 식사', uses: ['meal', 'banquet'], out: 1, base: 'meal', per: 1, need: '외부 식당(3명까지) 또는 갤러리 · 정원 · 연회장', d: '몇 사람만 부르는 조용한 자리.' },
+      investors: { ko: '투자자 모임', uses: ['meeting', 'banquet'], base: 'biz', per: 1.2, need: '연회장 또는 도서관', d: '투자하는 사람들을 한자리에. 같은 시장의 경쟁자가 있으면 사업 이야기가 따로 나올 수 있다.' },
+      party: { ko: '파티', uses: ['party'], base: 'meal', per: 1.5, need: '연회장 · 정원 · 극장 · 수영장', d: '많이 부를 수 있다. 화려한 자리를 싫어하는 사람은 잘 오지 않는다.' },
+      salon: { ko: '학술 모임', uses: ['meeting', 'talent', 'research'], base: 'meal', per: 0.8, need: '도서관 · 연구실 · 연회장', d: '연구하는 사람과 학문을 높이 보는 사람이 반긴다.' },
+      bizmeet: { ko: '비공개 사업 회의', uses: ['meeting'], base: 'biz', per: 0.8, need: '도서관 또는 연회장', d: '회사를 하는 사람들과의 닫힌 자리.' },
+      exhibit: { ko: '소장품 공개', uses: ['exhibit'], base: 'meal', per: 1, need: '갤러리', d: '갤러리에 전시한 실제 소장품을 보여 준다. 전시품이 많을수록 자리가 산다.' }
+    },
+    hostSoon: [['charity', '자선 행사', '기부금이 실제로 쓰일 곳(재단 · 사회 환원 엔진)이 없다 — THE LEGACY'], ['auction', '프라이빗 경매', '개인이 경매를 여는 진입점이 경매 엔진에 없다 — LIFE 경매 담당']],
+    tiers: { modest: '검소하게', std: '보통', lavish: '호화롭게' },
+    /* 행사 중 벌어진 일 (임시 서술 — 대사 아님) */
+    tmpInc: {
+      clash: '{a}와(과) {b}이(가) 언성을 높였습니다 — {why}. 둘 다 기분이 상했습니다.',
+      bond: '{a}와(과) {b}이(가) 한참 붙어 이야기했습니다 — {why}.',
+      intro: '{a}이(가) {b}에게 당신 이야기를 해 두겠다고 했습니다 — 반년 동안 {b}에게 닿기 쉬워집니다.',
+      prop: '{a}: {x}. 며칠 안에 연락이 올 것입니다.',
+      rumor: '{a}이(가) 흘린 이야기 — {b}은(는) 요즘 {x} 비중이 가장 크다고 합니다.',
+      free: '{a}은(는) 말없이 음식만 축내다 갔습니다. 얻은 것도 잃은 것도 없습니다.'
+    },
     purposes: {
       social: { ko: '친목', d: '딱히 용건 없이 만난다' },
       bet: { ko: '경쟁 · 내기', d: '분기 승부를 건다 (기존 분기 승부 엔진)' },

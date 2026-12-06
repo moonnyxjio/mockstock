@@ -26,6 +26,8 @@ P.icev = { seq: 42, list: [   // 최근 300건
 | `fo.bonus` | 연간 성과 보수 | amt, alpha |
 | `fo.raise.ask` | 연봉 인상 요청 | pct, pay |
 | `fo.offer` | 책임자 이직 제안 | who, pay |
+| `of.pay` (8.6.35) | 비서실 직원 연봉 조정 | from, to, mult(시장 대비), react: zeal · doubt · slack · ok · cut |
+| `of.pay.peer` · `of.pay.ask` · `of.pay.ask.miss` · `of.pay.warn` (8.6.35) | 다른 직원의 질투 · 형평성 인상 요구 · 요구 무시 · 비서실장 경고 | peer, gap / pay / mult, cost |
 | `fo.quit` · `fo.retire` | 책임자 사직·이직 / 은퇴 (8.6.23: 급여를 줄 현금이 없으면 why '급여 체불') | why |
 | `fo.trade.ask` (8.6.12) | 자동 승인 한도를 넘는 증권 매수·매도 결재 | pid, sym, side, amt, act |
 | `fo.alert` (8.6.12부터 실제로 씀) | 고점 대비 손실이 보고 기준을 넘음 | dd, limit |
@@ -63,3 +65,4 @@ P.icev = { seq: 42, list: [   // 최근 300건
 `js/appt.js`가 같은 기록에 `ap.req` · `ap.counter`(응답 `accept` · `decline`) · `ap.set` · `ap.refused` · `ap.declined` · `ap.due` · `ap.done` · `ap.missed` · `ap.expired` · `ap.cancel` · `ap.withdrawn`을 남긴다. `who.src = 'appt'`, `who.key`는 인물 키(`rv:` · `tl:` · `org:`). `MM.icAction`은 `ap.*` 사건이면 `MM.apAnswer`를, 그 밖에는 기존 처리기를 부른다. 메신저(`icScan`)는 아직 `ap.*`를 읽지 않는다 — [appointments-vip-1](appointments-vip-1.md) 「연결 지점」.
 
 **세금 · 위험 사건(8.6.31)** 은 같은 모양의 다른 기록 `P.prev`에 쌓인다 (`MM.prEvents(G, sinceId)`, 종류 `tax.*` · `risk.*`) — [TAX_RISK_API](TAX_RISK_API.md) 3절. 두 기록은 `d`(날짜)로 합쳐 읽으면 된다. `id`는 기록마다 따로 센다.
+8.6.30: `ap.req`의 `act`에 `later`(며칠 뒤로 미루기) · `proxy`(직원을 대신 보내기, 행사 초청만)가, `ap.due`에 `later`(사람) · `proxy`(행사)가 더해졌다. 일정이 끝나면 답하지 않은 사건에 `done = { act: 'closed', by: 'engine' }`. [appointments-vip-3](appointments-vip-3.md).

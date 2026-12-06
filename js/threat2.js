@@ -13,10 +13,10 @@
   const up = R => { if (R && !(R.v >= 2)) { R.v = 2; R.fx = R.fx || []; R.fseq = R.fseq || 0; R.trust = R.trust == null ? 60 : R.trust; R.vuln = R.vuln || {}; R.insUp = R.insUp || 0; } return R; };
   const lg = (I, e) => { (I.log = I.log || []).push(Object.assign({ d: e.d }, e)); if (I.log.length > 16) I.log.shift(); };
   /* 권한이 큰 직무일수록 내부자 사건의 가능성과 피해가 크다 */
-  K.ACCESS = { chief: 1.5, wm: 1.5, sec: 1, butler: 1, buyer: 1, estate: 1, legal: 0.7, scout: 0.5, scholar: 0.4 };
+  K.ACCESS = { chief: 1.5, wm: 1.5, gchief: 1.2, sec: 1, butler: 1, buyer: 1, estate: 1, guard: 0.8, legal: 0.7, scout: 0.5, acad: 0.4, scholar: 0.4 };
   const accOf = s => K.ACCESS[s.role] || 0.5;
   const person = (src, key, name, role) => ({ src, key, name, role, pid: null });   // pid: HUMAN FACTOR 공통 인물 ID 자리. 지금은 대사 엔진의 인물 키를 그대로 쓴다
-  const keeper = G => { const O = G.P.office, ss = O ? O.staff.filter(s => !s.leave) : []; for (const r of ['chief', 'sec', 'legal', 'butler']) { const s = ss.find(x => x.role === r); if (s) return person('office', 'of:' + s.id, s.name, s.role); } return null; };
+  const keeper = G => { const O = G.P.office, ss = O ? O.staff.filter(s => !s.leave) : []; for (const r of ['gchief', 'chief', 'sec', 'legal', 'butler', 'guard']) { const s = ss.find(x => x.role === r); if (s) return person('office', 'of:' + s.id, s.name, s.role); } return null; };
   const talk = (G, on, I, vars, imp) => { const w = MM.prTalk && ((I.who && I.who.key && (I.st !== 'sign' || I.k === 'scam' || (I.pb && I.pb.found)) ? I.who : null) || keeper(G)); if (w) MM.prTalk(G, on, on + ':' + I.id + ':' + (I.log ? I.log.length : 0), vars, w, imp); };
 
   /* ═════════ 1. 실제 상태에서 더 읽는 값 ═════════ */

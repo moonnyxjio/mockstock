@@ -39,4 +39,7 @@ const start=(k,seed,diff,cash)=>{ const G=MM.newGame({seed,camp:'free',diff:diff
 { console.log('[7] 저장 호환'); const {G,b}=start('eshop',9,'normal',3000e4); for(const s of b.ec.sup.slice(0,2)) MM.ecBuy(G,b.id,s.id,s.moq); for(let m=0;m<4;m++) mon(G);
   const js=MM.serialize(G), G2=MM.restore(js); ok(JSON.stringify(G2.P.sb.brands[0].ec)===JSON.stringify(b.ec),'재고 · 입고 · 정산 기록 그대로 복원'); ok(Math.abs(W(G2)-W(G))<2,'복원 전후 순자산 같음'); mon(G2); ok(aud(G2).length===0,'복원 뒤 감사 0건');
   const old=JSON.parse(js); delete old.player.sb.brands[0].ec; old.player.sb.brands[0].hist.forEach(h=>{h.rev=300e4;}); const G3=MM.restore(JSON.stringify(old)), w3=W(G3); mon(G3); const b3=G3.P.sb.brands[0]; ok(b3.ec&&b3.ec.auto.re===1&&MM.ecInv(b3)>=0,'옛 저장: 커머스 기록 생성 · 자동 재주문 켬'); ok(aud(G3).length===0,'옛 저장 감사 0건'); }
+// [8] 공통 공급망: 상품 ID · 원자재 가격 연동 · 재주문 단가 변동
+{ console.log('[8] 공급망 연동'); const {G,b}=start('eshop',10,'normal',3000e4); const k0=MM.supCostK(G,'food'); const a=G.M.assets.WHEAT, last=a.last; a.last=last*2; const k1=MM.supCostK(G,'food'); ok(k1>k0*1.15,`밀 가격 2배 → 가공식품 매입 원가 배수 ${k0.toFixed(2)} → ${k1.toFixed(2)}`); ok(MM.supCostK(G,'fashion')===1,'원자재와 무관한 카테고리는 그대로');
+  const s1=MM.supMake(MM.rng(3),'food',1,G); a.last=last; const s0=MM.supMake(MM.rng(3),'food',1,G); ok(s1.cost>s0.cost&&s1.pid===s0.pid&&/^food\//.test(s1.pid),`같은 상품 ID ${s1.pid} · 원자재 비쌀 때 공급 단가 ${s1.cost} > ${s0.cost}`); }
 console.log(fail?`FAIL ${fail}`:'ALL OK'); process.exit(fail?1:0);
