@@ -1,4 +1,4 @@
-# THE HUMAN FACTOR H2-A — 개인 경제 · 확장 성격 · 근황 · 공개 범위 (8.6.31)
+# THE HUMAN FACTOR H2-A — 개인 경제 · 확장 성격 · 근황 · 공개 범위 (8.6.35)
 
 지시: [specs/directive-2026-12-06-human-factor-h2.md](specs/directive-2026-12-06-human-factor-h2.md) · 상위 명세: [specs/human-network.md](specs/human-network.md) · 앞 단계: [human-factor-h1](human-factor-h1.md) · 콘텐츠 계약서: [HF_CONTENT_CONTRACT](HF_CONTENT_CONTRACT.md)
 

@@ -1,4 +1,4 @@
-# THE HUMAN FACTOR H1 — 공통 인물 등록소 (8.6.30)
+# THE HUMAN FACTOR H1 — 공통 인물 등록소 (8.6.34)
 
 지시 원문: [specs/directive-2026-12-06-human-factor.md](specs/directive-2026-12-06-human-factor.md) · 명세: [specs/human-factor.md](specs/human-factor.md) · 콘텐츠 계약서: [HF_CONTENT_CONTRACT](HF_CONTENT_CONTRACT.md)
 
