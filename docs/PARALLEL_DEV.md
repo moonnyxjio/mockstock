@@ -86,6 +86,8 @@
 세션별로 쓰는 구간: **t170~t179 INNER CIRCLE** · **`tools/qa/appt/t-appt-N.js` · `p-appt-N.js` 일정 세션(APPOINTMENTS & VIP ACCESS)**. 다른 세션 파일은 고치지 않고, 같은 이름이 있으면 새 번호를 쓴다. **`tools/qa/hf/th<N>.js` · `uih<N>.js` · `tests/people.test.js` · `tests/people-econ.test.js` HUMAN FACTOR 세션**.
 개인 세제 · 위험 세션의 시험은 **t200~t219**(`tools/qa/tax/`)를 쓴다.
 
+**작업 폴더에 심볼릭 링크를 만들지 않는다.** 다른 작업 폴더(worktree)에서 시험하려고 `node_modules`를 링크로 걸면 `git add -A`에 딸려 들어간다(`.gitignore`의 `node_modules/`는 폴더만 막았다 — 8.6.38에서 `node_modules`로 고침). 저장소에 링크가 있으면 **Pages 빌드가 실패하고 화면은 조용히 이전 빌드에 머문다**(2026-12-06, 8.6.38 배포 때 실제로 일어남). 배포 뒤에는 브랜치 해시만 보지 말고 Pages의 `build.js` id를 다시 조회한다.
+
 
 ## 9. 공통 엔진 소유 (INNER CIRCLE VIII, 2026-12-06)
 
