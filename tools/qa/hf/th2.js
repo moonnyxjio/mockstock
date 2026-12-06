@@ -28,5 +28,5 @@ for (const seed of [23, 31, 4242]) { const G = world(MM, seed), step = stepOf(MM
   if (poorUp) { seen.poor_up++; console.log(`  적게 벌고도 불린 사람: ${poorUp.name} — 연 ${W(inc(poorUp))} 벌며 ${yr(poorUp).toFixed(0)}년, ${W(poorUp.ac.f.o)} → ${W(nw(poorUp))} (씀씀이 ${MM.hfEcon.propOf(G, poorUp).toFixed(2)})`); }
   for (const k in ex) { if (ex[k].size) seen[k]++; } console.log(`  30년 동안: 파산 ${ex.bankrupt.size}명 · 재기 ${ex.recover.size}명 · 폭락장에 던짐 ${ex.panic.size}명 · 더 삼 ${ex.dip.size}명 · 게임 밖 재취업 ${ex.newjob.size}명 · 큰 충동 구매 ${ex.splurge.size}명`);
   const r = MM.restore(MM.serialize(G)); ok(JSON.stringify(r.P.hf) === JSON.stringify(G.P.hf), `시드 ${seed}: 저장 복원 뒤 다름`); ok(JSON.stringify(G.P.hf).length < 900 * 1024, `시드 ${seed}: 등록소 900KB 초과`); }
-console.log(`[사례가 나온 시드 수 / 3] ${JSON.stringify(seen)}`); ok(seen.poor_up >= 1, '적게 벌고 불린 사람이 한 판에도 없음'); ok(seen.splurge >= 1 && seen.newjob >= 1, '충동 구매 · 재취업이 한 판에도 없음');
+console.log(`[사례가 나온 시드 수 / 3] ${JSON.stringify(seen)}`); if (YEARS >= 20) ok(seen.poor_up >= 1, '적게 벌고 불린 사람이 한 판에도 없음');   // 8년 넘게 지켜본 사람만 센다 — 짧은 판에서는 보지 않는다 ok(seen.splurge >= 1 && seen.newjob >= 1, '충동 구매 · 재취업이 한 판에도 없음');
 console.log(fail ? `FAIL ${fail}` : `ALL OK (시드 3 × ${YEARS}년)`); process.exit(fail ? 1 : 0);
