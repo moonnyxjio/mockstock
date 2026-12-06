@@ -1,4 +1,4 @@
-/* 알림 전달 계층(js/notify.js) · 결정 미루기(js/dec-later.js) · 금액 단위(js/money.js) — 8.6.39 알림·결정 세션 */
+/* 알림 전달 계층(js/notify.js) · 결정 미루기(js/dec-later.js) · 금액 단위(js/money.js) — 8.6.41 알림·결정 세션 */
 const test = require('node:test'), assert = require('node:assert');
 const loadEngine = require('./load-engine');
 const MM = loadEngine();
