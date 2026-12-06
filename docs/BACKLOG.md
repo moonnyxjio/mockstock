@@ -152,9 +152,9 @@
 - [x] 온라인 커머스 전용 모델 — 중고 · 온라인 소매 · 쇼핑몰, 재고 자산 회계, 공급업체(`js/supply.js`), 자동경영 (8.6.30)
 - [x] 밸런스 1차 — 프리랜서 평판(요구 품질 · 고객 만족 · 둔화 · 팀 편차 · 재계약), 콘텐츠 종류별 수명 · 포화, 과외 과로 이탈 (8.6.30; 창업자 플레이 확인 남음)
 - [x] 30개 업종 창업자 분류 12종 채택 · 현황표 · 미니타이쿤 명세([mini-tycoon](specs/mini-tycoon.md)) · STEP 2 명세([corporate-tycoon](specs/corporate-tycoon.md)) (8.6.30, 설계)
-- [x] 과외 과로 창업자 결정 반영 — 피로 누적 구간 · 해지 · 여유 구간 실력 상승, 교재 판매 · 온라인 강의 (8.6.34)
-- [x] 공급망 인터페이스 v0 확정 문서 · 상품 ID · 원자재 가격 연동 · 공급 부족 ([supply-chain-interface](specs/supply-chain-interface.md)) — V8.7 담당 세션 없음(확인 2026-12-06), 이어받을 출발점 (8.6.34)
-- [x] 업종 모듈 개발 가이드 · 세션 분담표([business-module-guide](specs/business-module-guide.md)) · 진행도 12항목 현황표 (8.6.34)
+- [x] 과외 과로 창업자 결정 반영 — 피로 누적 구간 · 해지 · 여유 구간 실력 상승, 교재 판매 · 온라인 강의 (8.6.33)
+- [x] 공급망 인터페이스 v0 확정 문서 · 상품 ID · 원자재 가격 연동 · 공급 부족 ([supply-chain-interface](specs/supply-chain-interface.md)) — V8.7 담당 세션 없음(확인 2026-12-06), 이어받을 출발점 (8.6.33)
+- [x] 업종 모듈 개발 가이드 · 세션 분담표([business-module-guide](specs/business-module-guide.md)) · 진행도 12항목 현황표 (8.6.33)
 - [ ] **다음 시작점: V8.7 세션 개설 시 공급망 ①유통기한 재고 ②매입 · 판매 계약 ③생산 레시피** (이 세션은 그동안 기존 6개 업종 미니 이벤트 20종 · HEALTH · CAREER 피로 연결 인터페이스 확인)
 - [ ] STEP 2 산업 모듈 C-1~C-8 ([corporate-tycoon §8](specs/corporate-tycoon.md)) — 기업 엔진 담당 세션 확인 후
 - [ ] SaaS 단독 사업 · 게임 출시 · 라이선스 판매, 노점 · 자판기(V8.7), 요식 · 소매 · 서비스 · 제조 · 숙박 특화(지금은 점포 모델 + 조작 정리)
