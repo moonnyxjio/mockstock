@@ -12,7 +12,7 @@
   const MM = root.MM, KO = 'ko-KR';
   const h32 = (...xs) => { let h = 2166136261; for (const x of xs) { const s = String(x); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ 0x9e3779b9, 2246822519); } return h >>> 0; };
   const big = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e12 ? s + (a / 1e12).toFixed(1) + '조' : a >= 1e8 ? s + Math.round(a / 1e8).toLocaleString(KO) + '억' : s + Math.round(a / 1e4).toLocaleString(KO) + '만'; };
-  const DAY_CAP = 3, YEAR = 252;
+  const DAY_CAP = 3, YEAR = 252, SIM_GAP = 30, QUIET = 5, LINE_GAP = 126;   // 반복 억제(8.6.39): 같은 사람 같은 종류 30거래일 · 같은 사람 연속 5거래일 · 같은 줄 126거래일
 
   /* ═════════ 1. 콘텐츠 색인 ═════════ 팩을 몇 권 더 넣어도 이 색인이 알아서 합친다 */
   let IX = null;
@@ -65,7 +65,20 @@
     'office.salary_review': { pub: 0, dom: 'personal', ch: 'office', states: ['raise_approved'], major: 1, gap: 1, src: '회장이 연봉 인상 (staff.raise 증가) — 그 직원' },
     'office.retention_review': { pub: 0, dom: 'personal', ch: 'office', major: 1, gap: 21, src: '사직서 제출 또는 외부 이직 제안 수신 — 그 직원' },
     'office.staff_departure': { pub: 0, dom: 'personal', ch: 'office', states: ['own_external_offer', 'own_retirement_notice'], major: 1, gap: 1, src: '이직 제안 · 정년 은퇴 예고(본인) · 실제 퇴사(동료의 말)' },
-    'office.handover': { pub: 0, dom: 'personal', ch: 'office', gap: 1, src: '직원 퇴사 예정 — 남는 동료의 말 (인수인계 기능이 없어 인계 완료를 말하는 문장은 끔)' }
+    'office.handover': { pub: 0, dom: 'personal', ch: 'office', gap: 1, src: '직원 퇴사 예정 — 남는 동료의 말 (인수인계 기능이 없어 인계 완료를 말하는 문장은 끔)' },
+    /* NPC 반응 (8.6.39, PRE-LAUNCH F · H-06) — 플레이어의 실제 행동을 js/npc-react.js가 장부에서 읽어 보낸다. SEASON 1 원고 중 이 상황에서 참인 줄만 켠다(새 문장 없음) */
+    'life.luxury_purchase': { pub: 0, dom: 'personal', ch: 'life', states: ['item_delivered', 'duplicate_item'], gap: 5, src: '사치품 구매 (P.lx.hist buy) — 순자산 대비 큰 지출 · 같은 모델 재구매 · 배송되는 물건만' },
+    'luxury.collection': { pub: 0, dom: 'personal', ch: 'life', states: ['purchase'], gap: 5, src: '큰 사치품 · 작품 구매 (P.lx.hist buy, 순자산의 2% 이상 또는 등급 5)' },
+    'life.auction': { pub: 0, dom: 'personal', ch: 'life', states: ['auction_delivery'], major: 1, gap: 1, src: '경매 낙찰 (P.lx.hist 「경매 낙찰」) — 패찰(bid_outbid)은 패찰 기록 연결 전이라 끔' },
+    'life.residence_move': { pub: 0, dom: 'personal', ch: 'life', states: ['move_unpacking'], gap: 1, src: '이사 (P.lx.home 변경, 원룸으로 밀려난 이사 제외)' },
+    'estate.daily': { pub: 0, dom: 'personal', ch: 'life', states: ['move_in'], gap: 1, src: '저택급 집으로 입주 (매매가 30억 원 이상) — 다른 상태(관리 · 손님 · 식사)는 아직 끔' },
+    'property.operation': { pub: 0, dom: 'personal', ch: 'life', states: ['purchase'], gap: 1, src: '집 매입 (P.lx.hist home 매매). 라이벌은 30억 원 이상일 때만(공개 거래)' },
+    'business.milestone': { pub: 1, dom: 'corp', ch: 'biz', states: ['founding', 'first_profit'], gap: 1, src: '첫 사업 시작(회사 · 점포) · 내 회사 첫 분기 흑자 (c.st.profitQ)' },
+    'business.ipo': { pub: 1, dom: 'corp', ch: 'biz', major: 1, gap: 1, src: '내 회사 상장 (c.listed 새로 생김)' },
+    'ipo.lockup_expiry': { pub: 1, dom: 'corp', ch: 'biz', major: 1, gap: 1, src: '내 상장사 보호예수 해제 (c.listed.lock)' },
+    'business.acquisition': { pub: 1, dom: 'corp', ch: 'biz', major: 1, gap: 1, src: '내가 회사를 인수 (c.acq, 매도자가 내가 아님)' },
+    'academy.founded': { pub: 0, dom: 'personal', ch: 'life', major: 1, gap: 1, src: '대학 설립 (P.ac 새로 생김)' },
+    'academy.scholarship_offer': { pub: 0, dom: 'personal', ch: 'life', gap: 1, src: '장학 제도 시작 · 확대 (P.ac.schol 증가)' }
   };
   /* 줄 단위로 끈 대사와 이유 — 원고는 그대로 두고 지금 게임 상태로는 참이 될 수 없는 문장만 고르지 않는다 */
   const OFF = {
@@ -75,13 +88,16 @@
     'MM-KO-D0711': '종결 전 문장', 'MM-KO-D0713': '종결 전 문장', 'MM-KO-D0716': '종결 전 문장', 'MM-KO-D0717': '협상 중 문장', 'MM-KO-D0729': '미종결 문장 — 블록딜은 즉시 종결', 'MM-KO-D0736': '미종결 문장', 'MM-KO-D0242': '순위 변동 알림 — 추월 사건은 그 라이벌만 말하는 구조라 비서가 끼어들 자리가 아직 없음',
     'MM-KO-D0876': '첫 결재 요청이 실제로 없음', 'MM-KO-D0899': '세 부서 예산 상황이 확인되지 않음', 'MM-KO-D0903': '우선순위 설정 기능이 없음', 'MM-KO-D0938': '독립 의사 — 게임의 사직 사유(처우 불만·은퇴)와 다름',
     'MM-KO-D0928': '연봉 인상 요청 단계가 없음 — 인상은 회장이 직접 함', 'MM-KO-D0929': '연봉 인상 요청 단계가 없음', 'MM-KO-D0931': '연봉 인상 요청 단계가 없음', 'MM-KO-D0932': '외부 제안 상황과 연봉 인상 시점이 다름', 'MM-KO-D0933': '직급 변경 기능이 없음',
+    'MM-KO-D0215': '매물을 추리는 문장 — 매입이 끝난 사건과 다름', 'MM-KO-D0225': '입찰 한도 기능이 없음',
     'MM-KO-D2394': '계약 서명 단계가 없음', 'MM-KO-D2396': '객실 예약 명령이 없음', 'MM-KO-D2440': '인수인계 기능이 없음 — 담당 업무는 퇴사 때 취소됨', 'MM-KO-D2442': '인수인계 기능이 없음', 'MM-KO-D2443': '인수인계 기능이 없음', 'MM-KO-D2446': '인수인계 기능이 없음', 'MM-KO-D2293': '하루 두 번 보고하는 구조가 아님 — 정기 보고는 월 1회'
   };
   /* 문장 속 사실을 확인해야 쓰는 대사 → 사건에서 확인한 사실 키 */
   const NEED = {
     'MM-KO-D0006': 'oilDown', 'MM-KO-D0011': 'unrealLoss', 'MM-KO-D0017': 'growthBeat', 'MM-KO-D0021': 'copperUp', 'MM-KO-D0054': 'rateUp', 'MM-KO-D0056': 'rateUp',
     'MM-KO-D0038': 'playerTrade', 'MM-KO-D0068': 'rumorEarn', 'MM-KO-D0235': 'playerAboveSpk', 'MM-KO-D0237': 'playerAboveSpk', 'MM-KO-D0238': 'nwMilestone', 'MM-KO-D0242': 'rankEvent',
-    'MM-KO-D0138': 'directOwn', 'MM-KO-D0140': 'transfer', 'MM-KO-D0143': 'transfer', 'MM-KO-D0719': 'sold', 'MM-KO-D0571': 'singleStock', 'MM-KO-D0848': 'singleTenant', 'MM-KO-D2395': 'profWait', 'MM-KO-D2424': 'orgLarge'
+    'MM-KO-D0138': 'directOwn', 'MM-KO-D0140': 'transfer', 'MM-KO-D0143': 'transfer', 'MM-KO-D0719': 'sold', 'MM-KO-D0571': 'singleStock', 'MM-KO-D0848': 'singleTenant', 'MM-KO-D2395': 'profWait', 'MM-KO-D2424': 'orgLarge',
+    /* NPC 반응 (8.6.39) */
+    'MM-KO-D0993': 'apparel', 'MM-KO-D0224': 'artwork', 'MM-KO-D0079': 'firstBiz', 'MM-KO-D0082': 'smallCo', 'MM-KO-D0151': 'hasOtherCo'
   };
   /* 화자 자신의 거래를 말하는 1인칭 대사 — 그 화자의 실제 거래에서만 */
   const OWN = new Set(['MM-KO-D0028', 'MM-KO-D0029', 'MM-KO-D0030', 'MM-KO-D0031', 'MM-KO-D0032', 'MM-KO-D0033', 'MM-KO-D0034', 'MM-KO-D0035', 'MM-KO-D0040', 'MM-KO-D0041', 'MM-KO-D0042', 'MM-KO-D0043', 'MM-KO-D0044', 'MM-KO-D0045', 'MM-KO-D0046', 'MM-KO-D0047']);
@@ -146,18 +162,26 @@
       if (ctx.own ? !OWN.has(l.id) : OWN.has(l.id)) continue;
       const text = fill(l.text, ctx.vars); if (text == null) continue;
       const U = D.used[l.id] || [];
-      if (D.recent.includes(l.id) || U.some(u => d - u[1] < 30)) continue;
+      /* 반복 억제 (8.6.39, H-06): 같은 줄은 반년(126거래일) 안에 다시 쓰지 않는다 — 예전 30거래일 */
+      if (D.recent.includes(l.id) || U.some(u => d - u[1] < LINE_GAP)) continue;
       for (const s of speakers(P, M, l.spk, Object.assign({ trig }, ctx))) {
         if (!s.rels.includes(l.rel)) continue;
         const mine = U.filter(u => u[0] === s.key); if (mine.length >= 2 || mine.some(u => d - u[1] < 180)) continue;
-        out.push({ l, s, text });
+        out.push({ l, s, text, n: U.length });
       }
     }
     return out;
   }
-  function choose(P, M, list, salt) {
-    if (!list.length) return null; const D = st(P), d = M.day, quiet = list.filter(x => !D.inbox.some(i => i.who && i.who.key === x.s.key && d - i.d < 5));
-    const L = quiet.length ? quiet : list; return L[h32(M.seed, d, salt, L.length) % L.length];
+  /* 고르기 (8.6.39): 덜 쓴 줄 먼저 → 최근 5거래일 안에 말한 사람은 뒤로 → 같은 사람이 같은 종류의 일로 30거래일 안에 또 말하지 않게(뜻이 비슷한 반복).
+     strict(일상 대사)면 조용한 사람이 없을 때 아무도 말하지 않는다 — 중요한 사건(major · force)은 그래도 한 사람은 말한다 */
+  function choose(P, M, list, salt, strict, trig) {
+    if (!list.length) return null; const D = st(P), d = M.day;
+    const spoke = k => D.inbox.some(i => i.who && i.who.key === k && d - i.d < QUIET), same = k => D.inbox.some(i => i.kind === 'line' && i.trig === trig && i.who && i.who.key === k && d - i.d < SIM_GAP);
+    let L = list.filter(x => !same(x.s.key)); if (!L.length) { if (strict) return null; L = list; }
+    const quiet = L.filter(x => !spoke(x.s.key)); if (quiet.length) L = quiet; else if (strict) return null;
+    const sp = Math.max(...L.map(x => x.l.state.length)); L = L.filter(x => x.l.state.length === sp);   // 지금 상황(state)을 더 많이 짚는 줄 먼저
+    const lo = Math.min(...L.map(x => x.n)); L = L.filter(x => x.n === lo);
+    return L[h32(M.seed, d, salt, L.length) % L.length];
   }
   /* 사건 하나에 대사 한 줄. 돌려주는 값은 기록된 항목(없으면 null) */
   function say(P, M, trig, ctx) {
@@ -165,10 +189,10 @@
     const fq = D.cfg.freq; if (fq === 'off' || (fq === 'major' && !T.major && !ctx.force)) return null;
     if (!ctx.force && D.last[trig] != null && d - D.last[trig] < T.gap) return null;
     const chn = T.ch || 'world', today = D.cnt.d === d ? (D.cnt[chn] || 0) : 0; if (today >= DAY_CAP && !ctx.force && !T.major) return null;   // 하루 상한은 일상 대사만, 시장·라이벌과 비서실을 따로 센다 — 중요한 사건은 막지 않는다
-    const pick = choose(P, M, eligible(P, M, trig, ctx), trig + ':' + (ctx.salt || '')); if (!pick) return null;
+    const pick = choose(P, M, eligible(P, M, trig, ctx), trig + ':' + (ctx.salt || ''), !ctx.force && !T.major, trig); if (!pick) return null;
     const { l, s, text } = pick; (D.used[l.id] = D.used[l.id] || []).push([s.key, d]); if (D.used[l.id].length > 4) D.used[l.id].shift();
     D.recent.push(l.id); if (D.recent.length > 20) D.recent.shift(); D.last[trig] = d; if (D.cnt.d !== d) D.cnt = { d }; D.cnt[chn] = today + 1;
-    const item = { d, kind: 'line', id: l.id, trig, lab: ctx.lab || '', who: { key: s.key, name: s.name, arch: s.arch, src: s.src, role: s.role || null, co: s.co || null }, text };
+    const item = { d, kind: 'line', id: l.id, trig, lab: ctx.lab || '', who: { key: s.key, name: s.name, arch: s.arch, src: s.src, role: s.role || null, co: s.co || null }, text }; if (ctx.act) item.act = ctx.act;   // 플레이어 행동에 대한 반응(js/npc-react.js) — 알림 묶음 키
     box(D, item); if (s.src === 'rival' && !ctx.noFeed) pushFeed(P, { d, k: s.rk, t: 'ci', id: l.id, lab: ctx.lab || '' });
     return item;
   }
@@ -207,8 +231,9 @@
   }
   function group(P, M, id, inst) {
     const D = st(P), Gp = ix().G[id]; if (!Gp || !GROUPS[id] || D.cfg.freq === 'off') return null; const key = id + ':' + inst; if (D.done[key] != null) return null;
+    if (Object.keys(D.done).filter(k => k.startsWith(id + ':')).length >= 5) return null;   // 8.6.39: 같은 단체 대화는 한 판에 다섯 번까지
     const lines = []; for (const x of Gp.lines) { const L = speakers(P, M, x.spk, { trig: null, pub: 1 }); if (!L.length) return null; lines.push({ name: L[0].name, arch: x.spk, text: x.text }); }
-    D.done[key] = M.day; box(D, { d: M.day, kind: 'group', id, title: Gp.title, lines }); remember(D, M.day, 'group', { id }); return lines;
+    D.done[key] = M.day; box(D, { d: M.day, kind: 'group', id, title: Gp.title, lines, who: { key: 'grp:rivals', name: '라이벌 채팅방', src: 'group', role: null }, imp: false }); remember(D, M.day, 'group', { id }); return lines;   // H-08: 단체 대화 항목에도 방 이름(who)을 — 알림 · 목록이 화자를 비우지 않게
   }
 
   /* ═════════ 8. 사건 감지 ═════════ 모두 실제 상태를 읽기만 한다 */
