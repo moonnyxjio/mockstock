@@ -139,7 +139,7 @@
     try { if (!i) return null;
       if (i.kind === 'conv') { const c = MM.cxGet && MM.cxGet(G, i.iid), why = c ? c.why : ''; if (CRIT.has(why)) return 'CRITICAL'; if (IMPC.has(why) || /^ic_/.test(why || '')) return 'IMPORTANT'; if (/^act_/.test(why || '') && c && c.imp >= 1) return 'NORMAL'; return 'SOCIAL'; }
       if (i.kind === 'event') return 'IMPORTANT';
-      if (i.kind === 'line') { if (IMPL.has(i.trig)) return 'IMPORTANT'; if (i.act === 'biz.ipo' || i.act === 'biz.acquire' || i.act === 'academy.found') return 'NORMAL'; if (/^(market|macro)\./.test(i.trig || '')) return 'DIGEST'; return 'SOCIAL'; }
+      if (i.kind === 'line') { if (IMPL.has(i.trig)) return 'IMPORTANT'; if (i.act === 'biz.ipo' || i.act === 'biz.acquire' || i.act === 'academy.found') return 'NORMAL'; return 'SOCIAL'; }   // 시장 · 금리 한마디도 사람의 말이라 SOCIAL — 요약(DIGEST)은 알림 쪽이 정한다
       if (i.kind === 'group' || i.kind === 'arc') return 'SOCIAL';
       return null; } catch (e) { return null; } };
 

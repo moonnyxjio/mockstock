@@ -55,7 +55,7 @@
 
 - 이 층은 **사건과 메시지 데이터만** 만든다(`P.dlg.inbox` · `P.dlg.x`). 토스트 · 알림 목록 · 요약 · 묶음은 알림 스레드(`js/notify.js`) 소유.
 - 반응 한마디 항목에는 `act`가 붙는다 — 알림 묶음 키(`who.key + act`).
-- `MM.ntfNpcLevel(G, item)` → `'CRITICAL' | 'IMPORTANT' | 'NORMAL' | 'SOCIAL' | 'DIGEST' | null`. 세제 연체 · 위험 발생 = CRITICAL, 결재 · 세금 기한 · 위험 징후 · 순자산 급감 · 사직 · 부동산 적자 · 선택형 사건 = IMPORTANT, 상장 · 인수 · 대학 = NORMAL, 시장 · 금리 한마디 = DIGEST, 나머지 = SOCIAL.
+- `MM.ntfNpcLevel(G, item)` → `'CRITICAL' | 'IMPORTANT' | 'NORMAL' | 'SOCIAL' | 'DIGEST' | null`. 세제 연체 · 위험 발생 = CRITICAL, 결재 · 세금 기한 · 위험 징후 · 순자산 급감 · 사직 · 부동산 적자 · 선택형 사건 = IMPORTANT, 상장 · 인수 · 대학 = NORMAL, 나머지(시장 · 금리 한마디 포함) = SOCIAL. DIGEST는 알림 쪽이 정한다(사람의 말은 묶음 요약 대상이 아님).
 
 ## 5. 측정 (엔진 시뮬, `tools/qa/exp` 방식, 방치 + 월 30만 원, 30년)
 
