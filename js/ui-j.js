@@ -40,7 +40,7 @@
         ${cur && cur.dep > 0 || L.recv.length ? panel('돌려받을 보증금', `${cur && cur.dep > 0 ? `<div class="kv"><span>${MM.LX_HOMES.find(h => h.k === cur.k).ko} ${modeKo[cur.mode]}</span><span>${pr(cur.dep)}원</span></div>` : ''}${L.recv.map(r => `<div class="kv"><span>${esc(r.x)} <small class="up">반환 지연</small></span><span>${pr(r.amt)}원</span></div>`).join('')}<div class="t3" style="font-size:10.5px;margin-top:6px;line-height:1.5">전세보증금은 드물게 집주인이 석 달 늦게 돌려줍니다.</div>`, { style: 'margin-top:8px' }) : ''}${facLink()}</div></div>`; }
 
   /* 저택 시설 배치도는 PRIVATE OFFICE › PRIVATE ESTATE(js/ui-office.js, 8.6.10)에 있다 — 여기서는 시설 수만 보여 주고 그 화면으로 보낸다. 자료는 P.lx.fac 하나(docs/MANSION_FAC.md) */
-  const FAC_S = { library: '도서관', lab: '연구실', gallery: '미술관', vault: '보관실', garage: '차고', hall: '연회장', garden: '정원', guest: '게스트하우스', theater: '극장', pool: '수영장' };
+  const FAC_S = { library: '도서관', lab: '연구실', gallery: '미술관', vault: '보관실', garage: '차고', hall: '연회장', garden: '정원', guest: '게스트하우스', theater: '극장', pool: '수영장', secfac: '경호시설' };
   function facLink() { const hs = MM.facHomes ? MM.facHomes(S.G) : []; if (!hs.length) return '';
     return panel('저택 시설', `${hs.map(h => `<div class="kv"><span>${esc(h.H.ko)}${h.live ? '' : ' <small class="t3">거주하지 않음</small>'}</span><span>${h.used.length} / ${h.n}곳${h.used.some(f => f.st === 'build') ? ' <small class="warn">공사 중</small>' : ''}</span></div>`).join('')}<div style="margin-top:8px"><button class="btn sm" data-act="facGoto">배치도 · 시설 관리</button></div>`, { style: 'margin-top:8px', sub: 'PRIVATE OFFICE' }); }
 

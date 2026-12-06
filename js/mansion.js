@@ -24,9 +24,10 @@
     garden: { ko: '정원', cost: 5e8, up: 400e4, staff: 2, days: 42, sat: 3, d: '걷고 생각하는 곳. 만족도가 오른다' },
     theater: { ko: '개인 극장', cost: 20e8, up: 1200e4, staff: 2, days: 63, sat: 3, d: '혼자 또는 가족과 영화를 본다. 만족도가 오른다 (VIP 초청 상영은 VIP 시스템 이후)' },
     pool: { ko: '실내외 수영장', cost: 10e8, up: 700e4, staff: 1, days: 42, sat: 2, d: '물에 들어가 머리를 식힌다. 만족도가 오른다' },
+    secfac: { ko: '경호시설', cost: 25e8, up: 1500e4, staff: 2, days: 63, sat: 0, d: '경비실 · 출입 통제 · 감시 설비. 위협 엔진의 시설 보안(무단 침입 · 시설 사고 · 도난)과 자산 보안에 반영된다 — 위험을 줄이지만 없애지는 못한다' },
     guest: { ko: '게스트하우스', cost: 15e8, up: 900e4, staff: 1, days: 63, sat: 1, fx: { staff: 6 }, d: '수행원 숙소. 묵는 비서실 직원의 만족도가 오르고 이직 제안이 줄어든다' }
   };
-  MM.FAC_SOON = [['개인 체육시설', '건강 시스템'], ['영빈관', 'VIP·의전'], ['경호시설', '경호 시스템'], ['전용기·헬기 시설', '이동 시스템']];
+  MM.FAC_SOON = [['개인 체육시설', '건강 시스템 (HEALTH ENGINE)'], ['영빈관', 'VIP·의전 (APPOINTMENTS & VIP ACCESS)'], ['격납고 · 헬리패드', '이동 시스템 (MOBILITY ENGINE)']];
   const MAXLV = 3, BUTLER_CAP = 6, mult = lv => 1 + 0.6 * (lv - 1);
 
   const st = G => { const L = G.P.lx; if (!L) return null; if (!L.fac) L.fac = { v: 1, seq: 0, slots: [], led: [], paid: 0, mon: -1 }; return L.fac; };
@@ -45,11 +46,15 @@
 
   /* 7차: 장소 인터페이스 — 여가 활동 · NPC 초청(APPOINTMENTS & VIP ACCESS 담당 세션)이 시설을 장소로 쓸 때 읽는다. 상태를 바꾸지 않는다.
      쓰임새(uses)는 제안이다: 일정 엔진이 PLACE_FIT로 고른다. 수용 인원 = 기본 × 단계, 상태 60 미만이면 「손님을 들이기 어려움」 */
-  MM.FAC_USES = { theater: { uses: ['screening', 'party'], cap: 20 }, pool: { uses: ['leisure', 'party'], cap: 12 }, hall: { uses: ['banquet', 'party', 'meeting'], cap: 80 }, gallery: { uses: ['exhibit', 'meal', 'tour'], cap: 30 }, garden: { uses: ['party', 'walk', 'meal'], cap: 50 }, guest: { uses: ['stay'], cap: 6 }, library: { uses: ['meeting', 'talent'], cap: 8 }, lab: { uses: ['talent', 'research'], cap: 6 }, vault: { uses: [], cap: 0 }, garage: { uses: ['tour'], cap: 10 } };
+  MM.FAC_USES = { secfac: { uses: [], cap: 0 }, theater: { uses: ['screening', 'party'], cap: 20 }, pool: { uses: ['leisure', 'party'], cap: 12 }, hall: { uses: ['banquet', 'party', 'meeting'], cap: 80 }, gallery: { uses: ['exhibit', 'meal', 'tour'], cap: 30 }, garden: { uses: ['party', 'walk', 'meal'], cap: 50 }, guest: { uses: ['stay'], cap: 6 }, library: { uses: ['meeting', 'talent'], cap: 8 }, lab: { uses: ['talent', 'research'], cap: 6 }, vault: { uses: [], cap: 0 }, garage: { uses: ['tour'], cap: 10 } };
   MM.facVenues = function (G, use) { const L = G.P.lx, F = L && L.fac; if (!F) return []; const H = MM.facHomes(G), out = [];
     for (const f of F.slots) { if (f.st !== 'ok' && !(f.lv > 1 && f.to)) continue; const U = MM.FAC_USES[f.k] || { uses: [], cap: 0 }; if (use && !U.uses.includes(use)) continue; const h = H.find(x => x.p.id === f.pid);
       out.push({ id: f.id, k: f.k, ko: MM.FAC_TYPES[f.k].ko, pid: f.pid, home: h ? h.H.ko : '', live: !!(L.home && L.home.pid === f.pid), lv: lvOf(f), cond: f.cond, uses: U.uses.slice(), cap: U.cap * Math.max(1, lvOf(f)), ready: f.cond >= 60 }); }
     return out; };
+
+  /* 8차: 경호시설 → 위협 엔진(MM.riskGuard 'facility'). 가장 좋은 경호시설 하나만 센다(여러 채에 지어도 겹치지 않음): 시설 보안 = 0.3 × 단계 × 상태, 자산 보안 = 0.2 × 단계 × 상태. 경호원이 있으면 시설 보안 +0.1 */
+  MM.facSecSync = function (G) { if (!MM.riskGuard) return null; const F = G.P.lx && G.P.lx.fac; const best = F ? F.slots.filter(f => f.k === 'secfac' && f.st === 'ok').map(f => lvOf(f) * (f.cond || 100) / 100).sort((a, b) => b - a)[0] : 0;
+    if (!best) { if (G.P.risk && G.P.risk.ext && G.P.risk.ext.facility) MM.riskGuard(G, 'facility', null); return null; } const guards = G.P.office && G.P.office.staff.some(s => s.role === 'guard' && !s.leave), lv = { fac: Math.min(0.85, 0.3 * best + (guards ? 0.1 : 0)), asset: Math.min(0.6, 0.2 * best) }; MM.riskGuard(G, 'facility', lv); return lv; };
 
   /* 집별 슬롯 현황 */
   MM.facHomes = function (G) { const L = G.P.lx; if (!L) return []; const F = st(G); return L.props.map(p => { const H = HOME(p.k), n = MM.FAC_SLOTS[p.k] || 0; return { p, H, n, used: F.slots.filter(f => f.pid === p.id), live: L.home && L.home.pid === p.id }; }).filter(x => x.n > 0); };
@@ -87,11 +92,13 @@
     for (const p of L.props) { const n = MM.FAC_SLOTS[p.k] || 0, u = L.fac.slots.filter(f => f.pid === p.id).length; if (u > n) e.push(`슬롯 초과 ${p.id}: ${u}/${n}`); } const sum = L.fac.slots.reduce((s, f) => s + f.spent, 0) + (L.fac.gone || 0); if (Math.abs(sum - L.fac.paid) > L.fac.slots.length + 2) e.push(`시설 지출 합계 불일치 ${sum} ≠ ${L.fac.paid}`); return e; };
 
   /* 매일: 공사 완료 · 팔린 집의 시설 정리. 매달: 상태 변화 · 분석 포인트 · 경험치 */
-  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), { M, P } = G, L = P.lx; if (!L || !L.fac || !L.fac.slots.length) return res; const F = L.fac, out = [], pids = new Set(L.props.map(p => p.id));
+  const adv0 = MM.advance; MM.advance = function (G) { const res = adv0(G), { M, P } = G, L = P.lx; if (!L || !L.fac || !L.fac.slots.length) { if (P.risk && P.risk.ext && P.risk.ext.facility && MM.riskGuard) MM.riskGuard(G, 'facility', null); return res; } const F = L.fac, out = [], pids = new Set(L.props.map(p => p.id));
     for (const f of F.slots.slice()) { if (!pids.has(f.pid)) { F.slots = F.slots.filter(x => x !== f); F.gone = (F.gone || 0) + f.spent; log(G, `집을 팔아 ${MM.FAC_TYPES[f.k].ko}도 넘어감`); out.push({ t: 'warn', k: 'life', m: `집을 팔면서 ${MM.FAC_TYPES[f.k].ko}도 함께 넘어갔습니다 — 시설 건설비는 집값에 들어가지 않습니다` }); continue; }
-      if (f.st === 'build' && M.day >= f.done) { if (f.to) { f.lv = f.to; delete f.to; } f.st = 'ok'; out.push({ t: 'ok', k: 'life', m: `${MM.FAC_TYPES[f.k].ko} ${f.lv > 1 ? f.lv + '단계 확장' : '완공'}` }); log(G, `${MM.FAC_TYPES[f.k].ko} ${f.lv}단계 완공`); } }
+      if (f.st === 'build' && M.day >= f.done) { if (f.to) { f.lv = f.to; delete f.to; } f.st = 'ok'; if (f.k === 'secfac') F.secDirty = 1; out.push({ t: 'ok', k: 'life', m: `${MM.FAC_TYPES[f.k].ko} ${f.lv > 1 ? f.lv + '단계 확장' : '완공'}` }); log(G, `${MM.FAC_TYPES[f.k].ko} ${f.lv}단계 완공`); } }
     const m = Math.floor((M.day - L.d0) / MON); if (m !== F.mon && (M.day - L.d0) % MON === 0) { F.mon = m; const cov = coverage(G);
       for (const f of F.slots) if (f.st === 'ok') f.cond = clamp(f.cond + (cov.has(f.id) ? 5 : -3), 40, 100);
+      if (F.slots.some(f => f.k === 'secfac') || (P.risk && P.risk.ext && P.risk.ext.facility)) MM.facSecSync(G);
       const ap = MM.facFx(G, 'ap'); if (ap > 0) P.ap = Math.min(MM.apWeekly(P) * 3, P.ap + ap); const xp = rnd(MM.facFx(G, 'xp') * Math.max(0.3, 1 - P.lv / 25)); if (xp > 0 && MM.addXP) MM.addXP(G, xp, '개인 연구실', out); }   /* 8.6.2 밸런스: 15 → 6/단계, 레벨이 오를수록 감소 — 10년 방치 플레이에서 레벨 6 → 12가 되던 것을 줄였다 (t173) */
+    if (F.secDirty) { delete F.secDirty; MM.facSecSync(G); }
     if (out.length) res.out.push(...out); return res; };
 })(typeof window !== 'undefined' ? window : globalThis);
