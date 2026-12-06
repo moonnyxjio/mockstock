@@ -70,6 +70,7 @@
   /* ═════════ 3. 내 위치(기초 수치) — 실제 게임 상태에서만 읽는다 ═════════ */
   const sc = v => (v > 0 ? clamp(20 * Math.log10(v / 1e8) + 20, 0, 100) : 0);   // 1억 20 · 10억 40 · 100억 60 · 1,000억 80 · 1조 100
   const BC = { d: -1, G: null, v: null };
+  MM.apTouch = () => { BC.d = -1; };   /* 대학 거래 · 기부처럼 같은 날 지위 입력이 바뀌는 일이 부른다(js/acad4.js) */
   function basis(G) {
     if (BC.G === G && BC.d === G.M.day) return BC.v;
     const { P, M } = G, A = st(G), w = MM.wealth(P, M), mine = myCos(P); let bizV = w.hold || 0; for (const c of mine) { try { bizV += MM.bizValue(P, M, c); } catch (e) { } }
@@ -80,11 +81,13 @@
     v.ret = myRet; v.rkRet = rkRet; v.perf = (P.eq || []).length < 63 ? 35 : clamp(100 - (rkRet - 1) * 11 + (myRet > 0 ? 5 : -10), 0, 100);   // 투자 실적: 시작 뒤 수익률 순위(라이벌 8명과 비교). 석 달이 안 되면 판단 보류(35)
     v.expert = clamp((P.lv || 1) * 3 + Math.max(0, ...Object.values(P.sk || {})) * 4 + (P.ac ? Math.min(20, (P.ac.papers || 0) / 3) : 0), 0, 100);   // 전문성 대용치: 레벨 · 가장 높은 능력치 · 대학 논문
     v.rep = clamp(45 + (rank === 1 ? 20 : rank <= 3 ? 10 : 0) + Math.min(15, v.duelW * 3) + Math.min(10, v.years * 2) - 8 * A.stat.miss - 3 * A.stat.cancel, 0, 100);
+    /* 대학(js/acad4.js acPower): 학계 영향력 · 명성 · 신뢰는 대학의 실제 성과에서 온다. 대학이 없으면 예전 값 그대로 */
+    if (MM.acPower) { const pw = MM.acPower(G); if (pw) { v.acad = pw.acad; v.rep = clamp(v.rep + pw.rep, 0, 100); v.acP = pw; } }
     BC.G = G; BC.d = M.day; BC.v = v; return v;
   }
   /* 사회적 지위(초청 명단에 오르는 정도). 평판 엔진(THE POWER GAME W1)이 생기면 rep 항을 그쪽 값으로 바꾼다 */
   MM.apStanding = function (G) { const B = basis(G), v = rnd(clamp(0.22 * sc(B.nw) + 0.15 * sc(B.bizV) + 0.1 * sc(B.fin) + 0.08 * B.acad + 0.2 * B.rep + 0.15 * B.perf + 0.1 * B.expert, 0, 100)), L = [[85, '최상위 VIP'], [65, 'VIP'], [45, '초청 명단'], [25, '알려진 투자자'], [0, '무명']].find(x => v >= x[0]);
-    return { v, ko: L[1], parts: { nw: rnd(sc(B.nw)), biz: rnd(sc(B.bizV)), fin: rnd(sc(B.fin)), acad: rnd(B.acad), rep: rnd(B.rep), perf: rnd(B.perf), expert: rnd(B.expert) }, rank: B.rank, rkRet: B.rkRet }; };
+    return { v, ko: L[1], parts: { nw: rnd(sc(B.nw)), biz: rnd(sc(B.bizV)), fin: rnd(sc(B.fin)), acad: rnd(B.acad), rep: rnd(B.rep), perf: rnd(B.perf), expert: rnd(B.expert) }, rank: B.rank, rkRet: B.rkRet, ac: B.acP || null }; };
 
   /* ═════════ 4. VIP 접근 판정 ═════════ 성격마다 무엇을 보는지가 다르다 (합 1) */
   const PERS = {
@@ -125,8 +128,8 @@
   function access(G, key, type, by) {
     const p = person(G, key); if (!p) return null; const A = st(G), B = basis(G), rec = A.rec[key] || {}, rel = relGet(G, key), Ty = TY(type) || TY('meal'), s = {};
     s.nw = p.src === 'rival' ? clamp(50 + 25 * Math.log10(Math.max(B.nw, 1) / Math.max(p.nw, 1)), 0, 100) : sc(B.nw);
-    s.biz = sc(B.bizV); s.fin = sc(B.fin); s.ind = clamp(B.nco * 18 + B.nlisted * 14 + (B.stores ? 10 : 0), 0, 100); s.acad = B.acad; s.rep = B.rep;
-    s.net = clamp((rec.n || 0) * 14 + B.met * 5 + A.stat.forum * 4, 0, 100);
+    s.biz = sc(B.bizV); s.fin = sc(B.fin); s.ind = clamp(B.nco * 18 + B.nlisted * 14 + (B.stores ? 10 : 0) + (B.acP ? B.acP.ind : 0), 0, 100); s.acad = B.acad; s.rep = B.rep;
+    s.net = clamp((rec.n || 0) * 14 + B.met * 5 + A.stat.forum * 4 + (B.acP ? B.acP.net : 0), 0, 100);
     s.trust = clamp(45 + rel.aff + rel.trust + rel.resp * 0.5 - rel.grudge * 1.5 + (rec.kept || 0) * 4 - (rec.broke || 0) * 8, 0, 100);
     s.stake = stake(G, p, B); s.perf = B.perf; s.expert = B.expert;
     /* 소개: 내가 이미 만나서 사이가 괜찮은 다른 사람 수 + 누군가 이 사람에게 내 이야기를 해 뒀는가 */

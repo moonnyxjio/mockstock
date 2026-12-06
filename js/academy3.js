@@ -65,6 +65,7 @@
   const TREE_OF = { tech: ['ai', 'robot', 'semi', 'energy', 'med', 'ai'], ops: ['robot', 'food'] };
   function tag(G, A) { for (const p of A.pats) { if (p.a3) continue; p.a3 = 1; const L = TREE_OF[p.dk]; if (!L || !MM.TECH_TREES) { p.tk = null; continue; } const R = MM.rng(h32(G.M.seed, 'ac3t', p.id)), T = L[Math.floor(R.u() * L.length)], nodes = MM.TECH_TREES[T].nodes, tier = clamp(1 + (R.u() < 0.35 ? 1 : 0) + ((p.val || 0) >= 15e8 ? 1 : 0), 1, Math.min(3, nodes.length));   /* 대학 특허는 대개 기초 기술(1~3단계) */ p.tk = T + '.' + nodes[tier - 1][0]; p.q = +(0.5 + 0.3 * R.u()).toFixed(2); } }
   /* 내 회사로 기술 이전: 회사가 해마다 기술료를 대학에 내고(회사 연구개발비), 그 기술을 내 제품에 쓴다. 계약이 끝나면 특허가 풀려 공개 기술로 남는다 */
+  MM.ac3Effect = (G, A, p, sym) => effect(G, A, p, sym, []);   /* 4차(js/acad4.js): 기업이 사 간 특허의 원가 효과를 같은 식으로 건다 */
   MM.ac3LicFee = (G, p) => { const n = p.tk && MM.techNode(p.tk); return n ? rnd(Math.max(p.val || 0, n.cost * 0.06) / 1e6) * 1e6 : 0; };
   MM.ac3LicMine = function (G, pid, cid, disc) { const A = ac(G), p = A && A.pats.find(x => x.id === +pid), c = myCo(G, cid); if (!p || p.st !== 'new') return no('아직 아무에게도 넘기지 않은 특허만 이전할 수 있습니다.'); if (!p.tk) return no('기술 트리에 없는 특허입니다 — 기술 이전(기술료)으로만 팔 수 있습니다.'); if (!c) return no('내 회사(지주회사 제외)를 고르세요.');
     const n = MM.techNode(p.tk); if (MM.techHas(c, p.tk)) return no(`${c.name}은(는) 이미 「${n.ko}」 기술을 씁니다.`); const miss = n.pre.filter(k => !MM.techHas(c, k)); if (miss.length) return no('선행 기술이 필요합니다: ' + miss.map(k => MM.techNode(k).ko).join(', '));
