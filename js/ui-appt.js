@@ -37,16 +37,18 @@
     if ((it.st === 'set' || it.st === 'due') && it.who.src !== 'org') b.push(`<button class="btn sm" data-act="apMoveAsk" data-id="${it.id}">${today ? '당일 연기' : '연기'}</button>`);
     if (['req', 'set', 'due'].includes(it.st) && Ty.proxy) b.push(it.proxy ? `<button class="btn sm" data-act="apDeleg" data-id="${it.id}" data-s="">직접 참석으로</button>` : `<button class="btn sm" data-act="apDelegAsk" data-id="${it.id}">대리 참석</button>`);
     if (['sent', 'set', 'due'].includes(it.st)) b.push(`<button class="btn sm" data-act="apCancel" data-id="${it.id}">${it.st === 'sent' ? '요청 거두기' : '취소'}</button>`);
-    return `<div class="ap-it"><div class="ap-row"><b>${esc(it.who.name)} <small class="t3">${Ty.ko}${it.purpose && it.who.src !== 'org' ? ' · ' + T().purposes[it.purpose].ko : ''}</small></b>${stChip(it)}</div>
-      <div class="ap-n">${when(it)} · ${T().places[it.place] || T().places.out}${by ? ` · 조율 ${esc(by.name)}` : ''}${px ? ` · <span class="gold">대리 ${esc(px.name)}</span>` : ''}${it.st === 'req' ? ` · 답 기한 ${MM.dateOf(it.until)}` : ''}</div>
+    return `<div class="ap-it"><div class="ap-row"><b>${esc(it.who.name)} <small class="t3">${Ty.ko}${it.purpose && it.who.src !== 'org' ? ' · ' + T().purposes[it.purpose].ko : ''}${it.rc ? ' · 정기' : ''}</small></b>${stChip(it)}</div>
+      <div class="ap-n">${when(it)} · ${it.placeKo || T().places[it.place] || T().places.out}${it.guests ? ` · 초청 ${it.guests.length}명${it.st !== 'sent' ? ` (수락 ${it.guests.filter(g => g.st === 'yes').length})` : ''} · ${T().tiers[it.tier]}` : ''}${by ? ` · 조율 ${esc(by.name)}` : ''}${px ? ` · <span class="gold">대리 ${esc(px.name)}</span>` : ''}${it.st === 'req' ? ` · 답 기한 ${MM.dateOf(it.until)}` : ''}</div>
       ${last ? `<div class="ap-n">${esc(last.m)}</div>` : ''}${b.length ? `<div class="ap-btns">${b.join('')}</div>` : ''}</div>`;
   }
   function histRow(it) {
     const r = it.res || {}, t = r.tier && TIER[r.tier];
     return `<div class="ap-it"><div class="ap-row"><b>${esc(it.who.name)} <small class="t3">${TY(it.type).ko} · ${MM.dateOf(it.end)}</small></b><span>${t ? `<span class="chip ${t[1]}">${t[0]}</span> ` : ''}${stChip(it)}</span></div>
-      ${r.line ? `<div class="ap-line">${esc(r.line)}</div>` : `<div class="ap-n">${esc((it.log[it.log.length - 1] || {}).m || '')}</div>`}${(r.notes || []).map(n => `<div class="ap-n">${esc(n)}</div>`).join('')}${r.cost ? `<div class="ap-n">지출 ${pr(r.cost)}원 (개인 현금)</div>` : r.paidBy === 'them' ? '<div class="ap-n">현금이 모자라 상대가 계산했습니다</div>' : ''}</div>`;
+      ${r.line ? `<div class="ap-line">${esc(r.line)}</div>` : `<div class="ap-n">${esc((it.log[it.log.length - 1] || {}).m || '')}</div>`}${r.host ? hostBody(r, 3) : ''}${(r.notes || []).map(n => `<div class="ap-n">${esc(n)}</div>`).join('')}${r.cost ? `<div class="ap-n">지출 ${pr(r.cost)}원 (개인 현금)</div>` : r.paidBy === 'them' ? '<div class="ap-n">현금이 모자라 상대가 계산했습니다</div>' : ''}</div>`;
   }
 
+  const fillT = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? esc(String(v[k])) : m));
+  const hostBody = (r, max) => `<div class="ap-n">${r.guests.map(g => `${esc(g.name)} <span class="chip ${TIER[g.tier][1]}" style="font-size:10px;padding:0 5px">${g.free ? '음식만' : TIER[g.tier][0]}</span>`).join(' ')}</div>${r.incidents.slice(0, max || 99).map(x => `<div class="ap-n">· ${fillT(T().tmpInc[x.k], x)}</div>`).join('')}${max && r.incidents.length > max ? `<div class="ap-n">… 그 밖에 ${r.incidents.length - max}건</div>` : ''}`;
   /* ═════════ APPOINTMENTS ═════════ */
   UI.apptView = function (G) {
     const v = V(), w = MM.apView(G), d = G.M.day, n = v.mode === 'day' ? 1 : v.mode === 'week' ? 5 : 21, from = v.from == null || v.from < d ? d : v.from, cal = MM.apCalendar(G, v.mode, from), A = w.A;
@@ -58,6 +60,8 @@
     const calP = panel(`일정 <small>${cal.days[0].date} ~ ${cal.days[cal.days.length - 1].date}</small>`, `<div class="ap-cal">${cells}</div>${cal.next.length ? `<div class="ap-n" style="margin-top:8px">그 뒤: ${cal.next.map(s => `${MM.dateOf(s.day).slice(5)} ${esc(s.m)}`).join(' · ')}</div>` : ''}<div class="ap-n" style="margin-top:4px">실선 = 확정 · 흐린 줄 = 답을 기다리는 일정 · 작은 글씨 = 게임에 이미 잡혀 있는 일(승부 마감 · 주주총회 · 비서실 기한 등)</div>`, { right: seg });
     const todayP = w.today.length ? panel('오늘 일정', w.today.map(it => itemRow(G, it)).join('') + '<div class="ap-n">오늘을 넘기면 불참으로 남습니다 (대리가 되는 행사는 대리 참석 가능).</div>') : '';
     const inP = panel(`받은 요청 ${w.inbox.length}`, w.inbox.length ? w.inbox.map(it => itemRow(G, it)).join('') : '<div class="empty">지금 답할 요청이 없습니다</div>');
+    const host = A.items.find(i => i.type === 'host'), rc = Object.keys(A.recur || {});
+    const hostP = panel('행사 열기', `<div class="ap-n">손님을 골라 초청합니다. 올지는 손님이 정하고, 그 자리에서 손님끼리도 일이 벌어집니다. 저택 시설이 있으면 더 크게 열 수 있습니다.</div><div class="ap-btns" style="margin-top:6px">${host ? `<span class="ap-n">준비 중: ${esc(host.who.name)} (${when(host)})</span>` : `<button class="btn sm pri" data-act="apHostAsk" data-kind="dinner">행사 열기</button>`}</div>${rc.length ? `<div style="height:8px"></div><div class="ap-n"><b>정기 약속</b></div>${rc.map(k => { const p = MM.apPerson(G, k), r = A.recur[k]; return p ? `<div class="ap-soon">${esc(p.name)} · ${MM.AP_RECUR[r.every]} 식사 <span class="t3">· 다음 ${MM.dateOf(r.next)}쯤${r.fail ? ` · 연속 불발 ${r.fail}` : ''}</span></div>` : ''; }).join('')}` : ''}`);
     const setP = panel(`확정 · 조율 중 ${w.set.length + w.out.length}`, w.set.concat(w.out).length ? w.set.concat(w.out).map(it => itemRow(G, it)).join('') : '<div class="empty">잡힌 일정이 없습니다 — VIP ACCESS에서 면담을 청할 수 있습니다</div>');
     const histP = panel('일정 기록', w.hist.length ? w.hist.slice(0, 14).map(histRow).join('') : '<div class="empty">아직 끝난 일정이 없습니다</div>');
     const c = w.coord, sec = ((G.P.office && G.P.office.staff) || []).filter(s => s.role === 'chief' || s.role === 'sec');
@@ -71,8 +75,8 @@
         <label style="display:flex;gap:6px;align-items:center;font-size:11.5px"><input type="checkbox" data-act="apResched"${A.cfg.sec.resched ? ' checked' : ''}> 못 간 약속은 비서가 한 번 다시 잡음</label>
         <div class="ap-n" style="margin-top:6px">${sec.length ? '위임은 조율을 맡은 비서가 처리합니다. 능력이 낮거나 일이 밀리면 요청을 놓치고, 겹치는 날은 다른 날로 청합니다. 협상 · 인수 · 내기 · 영입은 언제나 직접 답합니다.' : '<span class="up">비서실장이나 개인 비서가 없으면 위임은 작동하지 않습니다.</span>'}</div>`)
       + panel('기록', `${kv('참석', A.stat.done + '회')}${kv('대리 참석', A.stat.proxy + '회')}${kv('불참', A.stat.miss + '회', A.stat.miss ? 'up' : '')}${kv('내가 취소', A.stat.cancel + '회')}${kv('식사 · 접대비 (누적)', pr(A.paid) + '원')}<div class="ap-n">불참과 취소는 평판에 남아 다음 면담을 어렵게 합니다.</div>`)
-      + panel('일정 유형', Object.keys(T().types).map(k => `<div class="ap-soon">${TY(k).ko} <span class="t3">· ${TY(k).proxy ? '대리 참석 가능' : '본인만'}</span></div>`).join('') + T().soon.map(x => `<div class="ap-soon" style="color:var(--t3)">${x[1]} · 준비 중<small>${x[2]}</small></div>`).join(''));
-    return `<div class="grid"><div class="c8">${todayP}${inP}${calP}${setP}${histP}</div><div class="c4">${side}</div></div>`;
+      + panel('일정 유형', Object.keys(T().types).filter(k => k !== 'host').map(k => `<div class="ap-soon">${TY(k).ko} <span class="t3">· ${TY(k).proxy ? '대리 참석 가능' : '본인만'}</span></div>`).join('') + Object.keys(T().hostKinds).map(k => `<div class="ap-soon">${T().hostKinds[k].ko} <span class="t3">· 내가 여는 행사</span></div>`).join('') + T().hostSoon.concat(T().soon.filter(x => !['estate', 'charity', 'auction'].includes(x[0]))).map(x => `<div class="ap-soon" style="color:var(--t3)">${x[1]} · 준비 중<small>${x[2]}</small></div>`).join(''));
+    return `<div class="grid"><div class="c8">${todayP}${inP}${calP}${setP}${histP}</div><div class="c4">${hostP}${side}</div></div>`;
   };
 
   /* ═════════ VIP ACCESS ═════════ */
@@ -88,7 +92,7 @@
       return `<div class="of-card"><h4><span>${esc(p.name)}</span><span class="chip ${bd[1]}">${TY(types[0]).ko} ${bd[0]}</span></h4><small>${esc(p.title)}${p.age ? ' · ' + p.age + '세' : ''}${p.src === 'rival' ? ' · 순자산 ' + pr(p.nw) + '원' : ''}</small>
         <div>${p.cats.map(k => `<span class="chip">${T().cats[k]}</span>`).join(' ')}</div>
         <div class="ap-n">${rec.n ? `만남 ${rec.n}회 · 마지막 ${MM.dateOf(rec.last)}` : '아직 만난 적 없음'}${rec.ref ? ` · 거절당함 ${rec.ref}회` : ''}${rec.miss ? ` · <span class="up">불참 ${rec.miss}회</span>` : ''}${rec.prom ? ` · <span class="gold">다시 보기로 함 (~${MM.dateOf(rec.prom.due)})</span>` : ''}${a.told ? ` · <span class="gold">${esc((MM.apPerson(G, a.told) || {}).name || '')}의 소개</span>` : ''}${relTxt ? '<br>' + relTxt : ''}</div>
-        <div class="btns">${busy ? `<span class="ap-n">${T().st[busy.st]} — ${when(busy)}</span>` : `<button class="btn sm pri" data-act="apReqAsk" data-key="${p.key}">면담 청하기</button>`}<button class="btn sm" data-act="apWhy" data-key="${p.key}">상대가 보는 것</button></div>${cool && !busy ? `<div class="ap-n up">거절당한 지 얼마 안 됨 — ${MM.dateOf(A.cool[p.key])} 전에 다시 청하면 실례</div>` : ''}</div>`; };
+        <div class="btns">${busy ? `<span class="ap-n">${T().st[busy.st]} — ${when(busy)}</span>` : `<button class="btn sm pri" data-act="apReqAsk" data-key="${p.key}">면담 청하기</button>`}<button class="btn sm" data-act="apWhy" data-key="${p.key}">상대가 보는 것</button>${rec.n ? (A.recur && A.recur[p.key] ? `<button class="btn sm" data-act="apRecur" data-key="${p.key}" data-v="0">정기 약속 해제 (${MM.AP_RECUR[A.recur[p.key].every]})</button>` : `<button class="btn sm" data-act="apRecur" data-key="${p.key}" data-v="21">달마다</button><button class="btn sm" data-act="apRecur" data-key="${p.key}" data-v="63">분기마다</button>`) : ''}</div>${cool && !busy ? `<div class="ap-n up">거절당한 지 얼마 안 됨 — ${MM.dateOf(A.cool[p.key])} 전에 다시 청하면 실례</div>` : ''}</div>`; };
     const rv = ppl.filter(p => p.src === 'rival'), tl = ppl.filter(p => p.src === 'talent');
     const how = `<div class="ap-n">VIP는 돈으로 여는 상점이 아닙니다. 길이 여러 갈래입니다 — 투자 실적, 전문성, 회사, 학술, 평판, 소개, 신뢰, 이해관계. 상대마다 무겁게 보는 것이 달라서, 돈이 적어도 성적이 좋으면 열리는 사람이 있고 돈이 많아도 거절하는 사람이 있습니다.</div>
       <div class="ap-n" style="margin-top:6px">${c ? `${esc(c.name)}이(가) 조율합니다 — 요소별 수치가 보이고, 의전 점수 +${MM.apAccess(G, rv[0].key, 'meal', c).proto}가 붙습니다.` : '비서가 없어 가능성은 대략으로만 보입니다.'}</div>`;
@@ -133,12 +137,24 @@
       <div class="f"><button class="btn" data-act="close">나중에</button><button class="btn pri" data-act="apAttendGo" data-id="${id}">참석</button></div>`);
   }
   function resultShow(it, r) {
-    const res = r.res || {}, t = res.tier && TIER[res.tier], P = res.parts, L = { prep: '사전 조사', place: '장소', tone: '화법', rel: '지금까지의 관계', fit: '상대의 관심', luck: '그날의 운', rush: '서두름 · 잦은 연기' };
+    const res = r.res || {}, t = !res.host && res.tier && TIER[res.tier], P = res.parts, L = res.host ? { prep: '비서의 준비', venue: '시설', butler: '집사', table: '상차림', show: '전시품', crowd: '붐빔', luck: '그날의 운' } : { prep: '사전 조사', place: '장소', tone: '화법', rel: '지금까지의 관계', fit: '상대의 관심', luck: '그날의 운', rush: '서두름 · 잦은 연기' };
     const rows = P ? Object.keys(L).filter(k => P[k]).map(k => kv(L[k], (P[k] > 0 ? '+' : '') + P[k], P[k] > 0 ? 'em' : 'up')).join('') : '';
     UI.modal(`<h3>${esc(it.who.name)} · ${TY(it.type).ko}${t ? ` <span class="chip ${t[1]}">${t[0]}</span>` : ''}</h3><div class="b" style="line-height:1.6"><div class="ap-line">${esc(r.msg)}</div>${(res.notes || []).map(n => `<div class="ap-n" style="margin-top:4px">${esc(n)}</div>`).join('')}
-      ${res.corp ? `<div class="ap-n up">같은 날 ${esc(res.corp)} 주주총회가 있어 서둘러 자리를 떴습니다.</div>` : ''}${rows ? `<div style="height:8px"></div>${rows}` : ''}${res.cost ? kv('지출', pr(res.cost) + '원 (개인 현금)') : res.paidBy === 'them' ? '<div class="ap-n">현금이 모자라 상대가 계산했습니다 — 체면이 조금 깎였습니다.</div>' : ''}
+      ${res.host ? `<div style="height:6px"></div>${hostBody(res)}` : ''}${res.corp ? `<div class="ap-n up">같은 날 ${esc(res.corp)} 주주총회가 있어 서둘러 자리를 떴습니다.</div>` : ''}${rows ? `<div style="height:8px"></div>${rows}` : ''}${res.cost ? kv('지출', pr(res.cost) + '원 (개인 현금)') : res.paidBy === 'them' ? '<div class="ap-n">현금이 모자라 상대가 계산했습니다 — 체면이 조금 깎였습니다.</div>' : ''}
       ${res.deal ? `<div style="margin-top:8px"><button class="btn sm" data-act="nav" data-v="wealth">WEALTH › 비상장에서 보기</button></div>` : ''}${res.duel ? `<div style="margin-top:8px"><button class="btn sm" data-act="nav" data-v="league">LEAGUE에서 승부 보기</button></div>` : ''}</div>
       <div class="f"><button class="btn pri" data-act="close">확인</button></div>`);
+  }
+  function hostAsk(kind, keep) {
+    const G = S.G, KS = T().hostKinds; kind = KS[kind] ? kind : 'dinner'; const K = KS[kind], V = MM.apVenues(G, kind), ppl = MM.apPeople(G), c = MM.apCoordinator(G), sel = new Set(keep || []);
+    const seg = `<div class="seg" style="flex-wrap:wrap">${Object.keys(KS).map(k => `<button data-act="apHostAsk" data-kind="${k}" class="${k === kind ? 'on' : ''}">${KS[k].ko}</button>`).join('')}</div>`;
+    const guests = ppl.map(p => { const a = MM.apAccess(G, p.key, p.src === 'rival' ? K.base : 'meal', c), bd = band(a.prob); return `<label style="display:flex;gap:6px;align-items:center;font-size:12px;padding:3px 0"><input type="checkbox" class="ap-guest" value="${p.key}"${sel.has(p.key) ? ' checked' : ''}> ${esc(p.name)} <small class="t3">${esc(p.title)}</small> <span class="chip ${bd[1]}" style="font-size:10px;padding:0 5px">${bd[0]}</span></label>`; }).join('');
+    UI.modal(`<h3>행사 열기</h3><div class="b" style="line-height:1.6">${seg}<div class="ap-n" style="margin-top:6px">${K.d}</div>
+      ${V.length ? `<div class="ap-in"><label>장소</label><select id="ap-hplace">${V.map(v => `<option value="${v.k}">${v.ko}${v.k === 'out' ? ' — 3명까지' : ` ${v.lv}단계 — ${v.cap}명까지`}</option>`).join('')}</select></div>
+      <div class="ap-in"><label>상차림 (사람마다 반기는 정도가 다릅니다 — 화려한 자리를 싫어하는 사람도 있습니다)</label><div class="ap-radio">${Object.keys(T().tiers).map(k => `<label><input type="radio" name="ap-htier" value="${k}"${k === 'std' ? ' checked' : ''}> ${T().tiers[k]}</label>`).join('')}</div></div>
+      <div class="ap-in"><label>날짜 (초청장을 돌리고 답을 받는 시간이 필요합니다)</label><select id="ap-day">${dayOpts(S.M.day + 8, 25)}</select></div>
+      <div class="ap-in"><label>손님 ${c ? '' : '— 다섯 명 이상은 비서가 있어야 합니다'}</label><div style="max-height:190px;overflow:auto;border:1px solid var(--line2);border-radius:2px;padding:4px 8px">${guests}</div></div>
+      <div class="ap-n">1인당 약 ${pr(MM.apHostCost(G, kind, 'std', 1, V[0].k === 'out') - (V[0].k === 'out' ? 0 : MM.apHostCost(G, kind, 'std', 0, false)))}원(보통 기준) · 온 사람 수만큼 당일 개인 현금에서 나갑니다.</div><div class="ap-n">행사로 돈이나 지분이 생기지는 않습니다.</div>` : `<div class="ap-n up" style="margin-top:8px">이 행사를 열 장소가 없습니다 — ${K.need}</div>`}</div>
+      <div class="f"><button class="btn" data-act="close">취소</button>${V.length ? `<button class="btn pri" data-act="apHostGo" data-kind="${kind}">초청장 보내기</button>` : ''}</div>`);
   }
   function moveAsk(id) {
     const G = S.G, it = MM.apState(G).items.find(x => x.id === id); if (!it) return;
@@ -158,6 +174,9 @@
 
   Object.assign(UI.act, {
     apNav: e => { V().from = +e.dataset.v; UI.render(); },
+    apHostAsk: e => hostAsk(e.dataset.kind, [...document.querySelectorAll('.ap-guest:checked')].map(x => x.value)),
+    apHostGo: e => { const r = MM.apHost(S.G, { kind: e.dataset.kind, place: ($id('ap-hplace') || {}).value, tier: (document.querySelector('input[name="ap-htier"]:checked') || {}).value, day: +($id('ap-day') || {}).value, guests: [...document.querySelectorAll('.ap-guest:checked')].map(x => x.value) }); if (done(r)) UI.closeModal(); },
+    apRecur: e => done(MM.apRecur(S.G, e.dataset.key, +e.dataset.v)),
     apOpen: e => openItem(e.dataset.id),
     apReqAsk: e => reqAsk(e.dataset.key, e.dataset.type),
     apReqGo: e => { const r = MM.apRequest(S.G, { key: e.dataset.key, type: e.dataset.type, purpose: $id('ap-pu').value, day: +$id('ap-day').value, slot: +$id('ap-slot').value, place: $id('ap-place').value }); if (done(r)) UI.closeModal(); },

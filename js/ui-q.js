@@ -44,11 +44,11 @@
 
   /* INNER CIRCLE 결재(P.icev의 act 사건) — 화면 도움말 문장. 실행은 MM.icAction이 다시 검증한 뒤에만 */
   const IC_T = { 'fo.priv.propose': '비상장 투자 결재', 'fo.re.propose': '부동산 결재', 'fo.trade.ask': '증권 매매 결재', 'fo.raise.ask': '연봉 인상 요청', 'fo.offer': '책임자 이직 제안', 'fo.strat.suggest': '전략 변경 제안' };
-  const IC_A = { approve: '승인', reject: '거절', accept: '받아들이기', decline: '거절', match: '조건 맞춰 붙잡기', letgo: '보내 주기' };
+  const IC_A = { approve: '승인', reject: '거절', accept: '받아들이기', decline: '거절', match: '조건 맞춰 붙잡기', letgo: '보내 주기', later: '며칠 뒤로 미루기', proxy: '직원을 대신 보내기' };   /* later · proxy = 일정(ap.*) 응답 — 일정 세션 8.6.30 */
   const icBig = v => { const a = Math.abs(v); return a >= 1e12 ? (v / 1e12).toFixed(1) + '조' : a >= 1e8 ? Math.round(v / 1e8).toLocaleString('ko-KR') + '억' : Math.round(v / 1e4).toLocaleString('ko-KR') + '만'; };
   /* 일정 요청(APPOINTMENTS ap.req · ap.counter) — 종류 · 날짜 · 시간대 · 사유는 일정 엔진의 글(MM.AP_TXT)과 일정 항목에서 읽는다(사유 키를 그대로 보이지 않는다) */
   const apItem = e => { try { const A = S.P.appt; return A && A.items.find(i => i.id === e.data.appt) || null; } catch (er) { return null; } };
-  const apTitle = e => { const T = MM.AP_TXT, ty = T && T.types && T.types[e.data.type], org = e.who && e.who.role === 'org'; return e.kind === 'ap.counter' ? `${ty ? ty.ko : '약속'} 날짜 변경 요청` : `${ty ? ty.ko : '면담'} ${org ? '초청' : '요청'}`; };
+  const apTitle = e => { const T = MM.AP_TXT, ty = T && T.types && T.types[e.data.type], org = e.who && e.who.role === 'org'; return e.kind === 'ap.due' ? `오늘 ${ty ? ty.ko : '약속'}` : e.kind === 'ap.counter' ? `${ty ? ty.ko : '약속'} 날짜 변경 요청` : `${ty ? ty.ko : '면담'} ${org ? '초청' : '요청'}`; };
   const apDesc = e => { const T = MM.AP_TXT, d = e.data, it = apItem(e), slot = T && T.slots && it && T.slots[it.slot]; const day = e.kind === 'ap.counter' && d.day2 != null ? d.day2 : d.day;
     return [day != null ? MM.dateOf(day) + (slot ? ' ' + slot : '') : null, it && it.why ? it.why : null].filter(Boolean).join(' · '); };
   const icDesc = e => { if (/^ap\./.test(e.kind)) return apDesc(e); const d = e.data || {}; return [d.name, d.sym, d.side === 'buy' ? '매수' : d.side === 'sell' ? '매도' : null, d.amt != null ? icBig(d.amt) + '원' : null, d.pay != null ? '연봉 ' + icBig(d.pay) + '원' : null, d.pct != null ? '+' + Math.round(d.pct * (d.pct < 1 ? 100 : 1)) + '%' : null, d.score != null ? '점수 ' + d.score : null, d.from && d.to ? `${d.from} → ${d.to}` : null, d.why].filter(Boolean).join(' · '); };

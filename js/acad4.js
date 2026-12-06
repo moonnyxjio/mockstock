@@ -1,4 +1,4 @@
-/* MARKET MASTERS — ACADEMY IV-1 KNOWLEDGE, CAPITAL & POWER (8.6.32): 대학을 본편과 잇는다.
+/* MARKET MASTERS — ACADEMY IV-1 KNOWLEDGE, CAPITAL & POWER (8.6.34): 대학을 본편과 잇는다.
    ① 특허 기술 정보(기술명 · 희소성 · 상용화 확률 · 장부 가치 대 실제 현금)  ② 상장사의 인수 · 라이선스 제안, 협상, 수락  ③ 경쟁 대학의 선행 연구
    ④ 이사장 영향력 MM.acPower — 새 스탯이 아니라 기존 사회적 지위(js/appt.js apStanding · VIP 접근)의 입력으로 들어간다  ⑤ 대학 뉴스 — 기존 기업 뉴스 저장소(W.cn, NEWS 화면)
    지키는 것: 특허는 대학 것이다. 판 돈 · 기술료는 대학 기금(A.fund)으로만 들어온다 — 이사장이라고 내 계좌나 내 회사로 그냥 오지 않는다(내 회사는 3차의 ac3LicMine으로 값을 치르고 쓴다).
