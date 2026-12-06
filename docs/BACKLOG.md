@@ -26,6 +26,15 @@
 | — | NPC 대사집 VOL.06 — THE MAD BILLIONAIRES | 원고 수령 대기. 받으면 `docs/content/`의 기존 5권 옆에 저장하고 통합 인덱스를 갱신한다 | `docs/content/` |
 | 7 | 기록 동기화 | 진행 | 빌드마다 CHANGELOG · ROADMAP · BUILDS · Airtable |
 
+## CONNECTED INVESTMENT — 거래 · 리서치 동선 (2026-12-06 창립자 지시 P0, 베타테스터 피드백)
+
+- [x] 매수 · 매도창 리서치 카드 · 상세 리서치 직행 · 돌아가기 · 리서치에서 매수/매도/조건 주문/보유 현황 · 포트폴리오 「분석 · 매도」 · 종목별 주문 초안 · 가격 변동 알림 — 8.6.39 ([trade-research-link](trade-research-link.md))
+- [ ] 관심 종목 전용 화면(WATCHLIST)과 줄 단추 — 지금은 시장 목록의 「★ 관심 종목」 분류
+- [ ] 가격 알림(체결 없이 알림만) — 엔진에 없음. 지금은 기존 조건 주문으로 연결
+- [ ] 용어 설명 · 초보자 질문 문구 영어판
+- [ ] 실제 휴대폰에서 시나리오 D 확인 (화면 폭 에뮬레이션만 함)
+- [ ] 튜토리얼(INVESTMENT ONBOARDING, 다른 세션)에서 `#lk-*` 고정 id로 리서치 단계 강조 연결
+
 ## 창립자 지시 2026-12-05e — V8.6 REMAINING WORK & ACADEMY III
 
 원문: [specs/directive-2026-12-05e-v86-remaining-academy3.md](specs/directive-2026-12-05e-v86-remaining-academy3.md). 기존 지시(05b · 05c)와 충돌 없음 — 05c의 「가치평가 검토 필요」 · 「경매 호가 경쟁」 · 「가맹 장기 수익성」 · 「저장 크기」 관찰에 대한 결정이다.

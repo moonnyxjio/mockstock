@@ -136,7 +136,8 @@
             <div class="row4">${[10, 25, 50, 100].map(p => `<button class="btn sm" data-act="qpct" data-p="${p}">${p}%</button>`).join('')}</div>
             ${t.side === 'buy' ? `<label class="f">매수 근거 <span class="t3">(복기에 쓰입니다)</span><select class="in" id="tk-th" data-in="mk.th"><option value="">기록 안 함</option>${Object.keys(MM.THESIS).map(k => `<option value="${k}" ${t.th === k ? 'selected' : ''}>${MM.THESIS[k]}</option>`).join('')}</select></label>` : ''}
             <div id="tk-info">${info()}</div>
-            <button class="btn ${t.side}" id="tk-go" data-act="order" style="height:34px;font-size:13px" ${calc().ok ? '' : 'disabled'}>${a.ko} ${types.find(x => x[0] === t.type)[1]} ${t.side === 'buy' ? '매수' : '매도'}</button></div>`)}
+            <button class="btn ${t.side}" id="tk-go" data-act="order" style="height:34px;font-size:13px" ${calc().ok ? '' : 'disabled'}>${a.ko} ${types.find(x => x[0] === t.type)[1]} ${t.side === 'buy' ? '매수' : '매도'}</button></div>`, UI.lk ? { right: UI.lk.tkBtn() } : {})}
+          ${UI.lk ? UI.lk.card() : ''}
           ${panel('최근 체결', `<table class="tb"><tbody>${pr.map(x => `<tr><td class="n t3" style="text-align:left">${hh(x.t)}</td><td class="n ${x.up > 0 ? 'up' : x.up < 0 ? 'dn' : ''}">${F.px(a, x.p)}</td><td class="n t2">${F.qty(x.q)}</td></tr>`).join('')}</tbody></table>`, { np: 1, sub: `체결 강도 ${stg}` })}
         </div></div>`;
     },
