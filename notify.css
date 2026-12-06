@@ -34,3 +34,6 @@
   .ntf-i .btn { margin-left: auto; }
   .dec-more .btn { flex: 1 1 100%; }
 }
+/* 8.7.6: 바로 가기가 있는 토스트는 누를 수 있다(나머지 토스트는 화면을 가리지 않게 그대로 통과) */
+#toasts > .toast.go { pointer-events: auto; cursor: pointer; }
+#toasts > .toast.go::after { content: ' ›'; color: var(--gold); font-weight: 600; }

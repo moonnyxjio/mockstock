@@ -17,9 +17,12 @@
     for (const o of show.sort((a, b) => rk(a) - rk(b))) { if (seen.has(o.it.id)) continue; seen.add(o.it.id);
       const n = pick.filter(x => x.it.lv === o.it.lv).length, hi = pick.filter(x => rk(x) <= 1).length;
       if (o.it.lv === 'CRITICAL' || (o.it.lv === 'IMPORTANT' && n < 3) || (o.it.lv === 'NORMAL' && n < 1 && hi < 2) || (o.it.lv === 'DIGEST' && n < 1 && !hi)) pick.push(o); }
-    pick.forEach(o => UI.toast((o.it.n > 1 ? `[${o.it.n}회] ` : '') + o.it.m, TT[o.it.lv] || ''));
+    pick.forEach(o => { const el = UI.toast((o.it.n > 1 ? `[${o.it.n}회] ` : '') + o.it.m, TT[o.it.lv] || ''); if (el && o.it.go) { el.classList.add('go'); el.title = '눌러서 바로 가기'; el.dataset.ntf = o.it.id; } });   // 8.7.6: 바로 가기가 있는 토스트는 누르면 그 화면 · 결정 창을 연다
     const rest = new Set(got.map(o => o.it.id)).size - pick.length; if (rest > 0 && pick.length) UI.toast(`그 밖의 알림 ${rest}건 — 상단 종 단추`, '');
   };
+
+  /* 토스트 누르기 — #toasts는 pointer-events:none이라 .toast.go만 받는다(notify.css) */
+  const tb = $('#toasts'); if (tb) tb.addEventListener('click', ev => { const t = ev.target.closest('.toast.go'); if (!t || !S.G) return; t.remove(); UI.act.ntfGo({ dataset: { id: t.dataset.ntf } }); });
 
   /* ── 상단 종 단추 */
   const h0 = UI.header;
@@ -60,7 +63,7 @@
       ${Object.keys(MM.NTF_CAT).map(k => row(MM.NTF_CAT[k], '', tg('ntfCat', k, c.cat[k] !== 0))).join('')}
       <h5>정리</h5>${row('반복 알림 억제', '같은 원인의 알림이 30일 안에 3번 넘게 오면 묶어서 한 줄로 두고 띄우지 않습니다', tg('ntfFlag', 'quiet', c.quiet))}
       ${row('비서실 분류', '비서 · 비서실장이 있으면 일상 · 요약 알림을 읽음으로 정리하고 한 달마다 브리핑을 올립니다', tg('ntfFlag', 'sec', c.sec))}
-      <h5>결정의 순간</h5>${row('시간을 멈추는 결정', '긴급만: 급락 · 악재 징후 · 실적 전날 · 회사 긴급 결정만 멈추고 나머지는 미룬 결정으로 · 모두: 예전처럼 모든 결정에서 멈춤', UI.seg('ntf.dec', [['urgent', '긴급만'], ['all', '모두']], c.dec))}</div>`;
+      <h5>결정의 순간</h5>${row('시간을 멈추는 결정', '긴급만: 투자 결정은 급락 · 악재 징후 · 실적 전날만 멈추고 나머지는 미룬 결정으로 · 모두: 모든 투자 결정에서 멈춤. 회사 경영 결정은 늘 창을 열며, 어떤 카드를 물을지는 사업 화면의 회사별 「대응 방침」이 정합니다', UI.seg('ntf.dec', [['urgent', '긴급만'], ['all', '모두']], c.dec))}</div>`;
   }
   UI.ntfOpen = function () {
     if (!S.G) return; const v = S.v.ntf, u = MM.ntfUnread(S.G), sec = MM.ntfSecretary(S.G);
@@ -77,7 +80,7 @@
     ntfSet: e => { const v = S.v.ntf; v[e.dataset.k] = e.dataset.v; UI.ntfOpen(); },
     ntfRead: e => { const r = MM.ntfRead(S.G, e.dataset.id); UI.toast(r.msg, 'ok'); UI.ntfOpen(); UI.header(); },
     ntfOne: (e, ev) => { if (ev && ev.target.closest('[data-act="ntfGo"]')) return; MM.ntfRead(S.G, e.dataset.id); e.classList.remove('new'); UI.header(); },
-    ntfGo: e => { const it = MM.ntfState(S.P).items.find(x => x.id === +e.dataset.id); if (!it || !it.go) return; it.read = 1; const g = it.go; UI.closeModal();
+    ntfGo: e => { const it = MM.ntfState(S.P).items.find(x => x.id === +e.dataset.id); if (!it || !it.go) return; it.read = 1; const g = it.go; UI.closeModal(); if (g.act === 'decOpen' || g.act === 'openDec') UI.setAuto(false, true);
       if (g.act === 'nav') { if (g.v === 'ntf') { S.v.ntf.tab = 'brief'; UI.ntfOpen(); return; } if (g.tab && S.v[g.v === 'tax' ? 'tax' : g.v]) { /* 각 화면의 탭 상태가 있으면 맞춘다 */ } UI.nav(g.v); return; }
       const f = UI.act[g.act]; if (f) f({ dataset: { id: g.id, sym: g.sym } }); UI.header(); },
     ntfToast: e => { MM.ntfCfg(S.G, { toast: { [e.dataset.k]: !MM.ntfState(S.P).cfg.toast[e.dataset.k] } }); UI.ntfOpen(); UI.save(); },
@@ -105,5 +108,9 @@
   /* ── HOME: 미룬 결정 줄 */
   if (UI.views.home) { const r0 = UI.views.home.render; UI.views.home.render = function () { const h = r0.apply(this, arguments); const L = S.G ? MM.decQueue(S.G) : []; if (!L.length || typeof h !== 'string') return h;
     const bar = `<section class="pn c12 dq-pn"><div class="pn-h"><h3>미룬 결정 <small>${L.length}건 — 기한이 지나면 기본 대응이 적용됩니다</small></h3></div><div class="pn-b">${L.map(qRow).join('')}</div></section>`;
+    return h.replace('<div class="grid">', '<div class="grid">' + bar); }; }
+  /* ── 사업 화면: 미룬 회사 결정 줄(8.7.6 — 8.7.1 때 미뤄진 회사 카드를 사업 화면에서도 바로 열 수 있게) */
+  if (UI.views.business) { const r1 = UI.views.business.render; UI.views.business.render = function () { const h = r1.apply(this, arguments); const L = S.G ? MM.decQueue(S.G).filter(D => D.biz) : []; if (!L.length || typeof h !== 'string' || h.indexOf('<div class="grid">') < 0) return h;
+    const bar = `<section class="pn c12 dq-pn"><div class="pn-h"><h3>기다리는 경영 결정 <small>${L.length}건 — 기한이 지나면 기본 대응이 적용됩니다</small></h3></div><div class="pn-b">${L.map(qRow).join('')}</div></section>`;
     return h.replace('<div class="grid">', '<div class="grid">' + bar); }; }
 })();

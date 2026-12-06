@@ -98,7 +98,7 @@
   UI.killCharts = () => { UI.charts.forEach(c => { try { c.remove(); } catch (e) {} }); UI.charts = []; UI.chartEls = []; };
 
   /* ── 토스트·모달·툴팁 */
-  UI.toast = (m, t) => { const b = $('#toasts'), e = document.createElement('div'); e.className = 'toast ' + (t || ''); e.textContent = m; b.appendChild(e); while (b.children.length > 4) b.firstChild.remove(); setTimeout(() => e.remove(), t === 'gold' ? 6500 : 4200); };
+  UI.toast = (m, t) => { const b = $('#toasts'), e = document.createElement('div'); e.className = 'toast ' + (t || ''); e.textContent = m; b.appendChild(e); while (b.children.length > 4) b.firstChild.remove(); setTimeout(() => e.remove(), t === 'gold' ? 6500 : 4200); return e; };
   UI.modal = html => { const m = $('#modal'); m.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}</div>`; m.classList.add('on'); const f = m.querySelector('input,textarea,button'); if (f) f.focus(); };
   UI.closeModal = () => { const m = $('#modal'); m.classList.remove('on'); m.innerHTML = ''; };
   UI.confirm = (title, body, okLabel, fn) => { UI._ok = fn; UI.modal(`<h3>${title}</h3><div class="b">${body}</div><div class="f"><button class="btn" data-act="close">취소</button><button class="btn pri" data-act="ok">${okLabel}</button></div>`); };

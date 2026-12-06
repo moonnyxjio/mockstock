@@ -2,6 +2,8 @@
    예전: 결정 카드가 뜨면 고를 때까지 시간이 흐르지 않았다(60번 눌러도 0일).
    지금: 카드마다 등급 · 기한 · 미결정 시 기본 선택을 정한다.
      - 긴급(CRITICAL) 카드만 시간을 멈춘다 — 시장 급락 · 보유 종목 급락 · 악재 징후 · 실적 발표 전날 · 회사의 「긴급」 결정.
+     - 8.7.6: 회사(경영) 결정 카드는 등급과 상관없이 시간을 멈추고 선택 창을 연다. 어떤 카드를 플레이어에게 물을지는 회사별 「대응 방침」(board.js bpol:
+       모두 묻기 · 긴급·전략만 · 전부 기본 대응)이 이미 정한다 — 그 방침을 넘어 미룬 결정으로 보내면 플레이어가 고를 창을 못 본다(Jane 플레이 버그 2026-12-06).
      - 나머지는 시간을 멈추지 않고 「미룬 결정」(P.dq)에 들어가 알림으로 알린다(설정 「모든 결정에서 멈춤」을 고르면 예전처럼 멈춘다).
      - 멈춘 카드도 「나중에 결정」으로 미룰 수 있다. 기한이 지나면 기본 선택이 적용되고 알림이 남는다.
      - 「무시」 = 지금 기본 선택을 적용한다. 「위임」 = 담당자(회사 CEO · 비서실 자산관리 · 비서실장)가 고른다.
@@ -20,7 +22,7 @@
     const d = G.M.day, R = D.biz ? BZ[D.urg] || BZ['전략'] : MK[D.k] || { lv: 'IMPORTANT', days: 10 };
     let exp = D.exp; if (exp == null) { exp = D.d + R.days; if (R.due != null && D.due && D.due < 1e8) exp = Math.max(D.d + 1, Math.min(exp, D.due + R.due)); }
     const def = D.opts[D.def] || D.opts[0];
-    return { lv: R.lv, stop: R.lv === 'CRITICAL', exp, left: exp - d, defKo: def ? def.ko : '', defD: def ? def.d || '' : '', who: MM.decWho(G, D) };
+    return { lv: R.lv, stop: R.lv === 'CRITICAL' || !!D.biz, exp, left: exp - d, defKo: def ? def.ko : '', defD: def ? def.d || '' : '', who: MM.decWho(G, D) };
   };
   /* 위임할 수 있는 사람: 회사 결정 → 그 회사 CEO, 투자 결정 → 비서실 자산관리 담당 · 비서실장 */
   const PRUDENT = { crash: 0, plunge: 0, sign: 1, earn: 1, deal: 0, offering: 1, surge: 1, fomo: 2 };
@@ -63,7 +65,7 @@
       const D = P.pend, m = MM.decMeta(G, D); D.exp = m.exp; const mode = P.ntf && P.ntf.cfg ? P.ntf.cfg.dec : 'urgent';
       if (!m.stop && mode !== 'all' && m.exp > G.M.day) { if (dq(P).length >= DQ_MAX) { const L = dq(P), o = L.slice().sort((a, b) => a.exp - b.exp)[0]; o.exp = G.M.day; o.over = 1; }   // 넘침: 가장 급한 것의 기한을 오늘로 당긴다 → 아래 expire가 처리
         dq(P).push(D); P.pend = null; delete res.dec;
-        out.push({ t: 'gold', k: 'dec', lv: m.lv === 'NORMAL' ? 'NORMAL' : 'IMPORTANT', dq: D.id, bid: D.biz || null, m: `결정 대기 — ${D.title} · 기한 ${MM.dateOf(m.exp)} (미결정 시 「${m.defKo}」)` }); }
+        out.push({ t: 'gold', k: 'dec', lv: m.lv === 'NORMAL' ? 'NORMAL' : 'IMPORTANT', dq: D.id, bid: D.biz || null, m: `결정 대기 — ${D.title} · 눌러서 결정 · ${MM.dateOf(m.exp)}까지 고르지 않으면 「${m.defKo}」` }); }
     }
     expire(G, out);
     if (out.length) { res.out.push(...out); P.alerts = P.alerts.concat(out.map(e => ({ d: G.M.day, t: e.t, m: e.m, did: e.did || null, bid: e.bid || null }))).slice(-40); }

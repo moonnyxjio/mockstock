@@ -100,3 +100,17 @@ test('저장 · 복원: 알림함과 미룬 결정이 그대로 돌아오고, �
   const old = JSON.parse(raw); delete old.player.ntf; delete old.player.dq; const G3 = MM.restore(JSON.stringify(old)); for (let i = 0; i < 30; i++) MM.advance(G3);
   assert.deepStrictEqual(MM.ntfIngest(G3, []).length >= 0, true); assert.ok(Array.isArray(G3.P.dq)); assert.strictEqual(MM.decAudit(G3).length, 0);
 });
+
+test('회사 결정 카드는 등급과 상관없이 선택 창을 연다 — 미룬 결정으로 숨기지 않는다 (8.7.6, Jane 플레이 버그)', () => {
+  const G = MM.newGame({ seed: 21, camp: 'free', diff: 'normal', monthly: 0 }); MM.flow(G.P, G.M, 8000e8 - G.P.cash);
+  for (let i = 0; i < 21; i++) { MM.advance(G); if (G.P.pend) MM.decide(G, G.P.pend.def); }
+  assert.ok(MM.bizFound(G, { mk: 'soft', name: '결정시험', tick: 'DECT', cap: 300e8 }).ok);
+  const seen = {};
+  for (let i = 0; i < 1500 && Object.keys(seen).length < 2; i++) {
+    const r = MM.advance(G), P = G.P;
+    for (const D of P.dq || []) assert.ok(!D.biz, '회사 결정이 미룬 결정으로 빠짐: ' + D.title);
+    if (r.dec && r.dec.biz) { assert.strictEqual(P.pend, r.dec, '회사 결정은 열린 카드로 남는다'); assert.ok(MM.decMeta(G, r.dec).stop); seen[r.dec.urg] = 1; }
+    if (P.pend) MM.decide(G, P.pend.def);
+  }
+  assert.ok(Object.keys(seen).some(u => u !== '긴급'), '긴급이 아닌 회사 결정도 창으로 열린 경우를 확인 — 본 등급: ' + Object.keys(seen).join(','));
+});
