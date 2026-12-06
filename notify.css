@@ -1,4 +1,4 @@
-/* MARKET MASTERS — 알림 센터 · 결정 카드 (8.6.41, js/ui-notify.js) */
+/* MARKET MASTERS — 알림 센터 · 결정 카드 (8.7.1, js/ui-notify.js) */
 .ntf-bell { position: relative; }
 .ntf-bell.crit { color: var(--up); }
 .ntf-badge { position: absolute; top: -4px; right: -6px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--up); color: #fff; font: 600 9.5px/15px var(--fm); text-align: center; }
