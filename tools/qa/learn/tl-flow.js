@@ -37,8 +37,8 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FAIL  ') + m
     ok(await page.$('#ln-brief'), 'A 판단 도우미 표시'); const qs = await page.$$eval('#ln-brief .ln-q', x => x.length); ok(qs === 6, 'A 판단 도우미 질문 6개 (' + qs + ')');
     const brief = await page.textContent('#ln-brief'); ok(!/undefined|NaN|\{\w+\}/.test(brief), 'A 판단 도우미에 빈 값 · 미치환 없음');
     await click(page, '#ln-brief [data-act="lnQ"][data-k="q3"]'); s = await tut(page); ok(s.k === 'qty', 'A 질문 펼치기 → 6단계 수량');
-    ok(await page.$('#ln-card [data-act="pick"]'), 'A 리서치에서 주문창으로 가는 버튼(이동만)');
-    await click(page, '#ln-card [data-act="pick"]'); ok(await page.evaluate(() => MM.UI.S.view) === 'market', 'A 주문창으로 이동');
+    
+    ok(await page.$('#lk-buy.ln-hi'), 'A 리서치의 매수 단추(8.6.39 연결) 강조'); await click(page, '#lk-buy'); ok(await page.evaluate(() => MM.UI.S.view) === 'market', 'A 주문창으로 이동');
     const tr0 = await page.evaluate(() => MM.UI.S.P.trades.length); ok(tr0 === 0, 'A 튜토리얼이 대신 매수하지 않음');
     await click(page, '[data-act="qpct"][data-p="10"]'); s = await tut(page); ok(s.k === 'buy', 'A 10% 버튼 → 7단계 매수');
     ok(await page.$('#tk-go.ln-hi'), 'A 매수 버튼 강조');
@@ -107,7 +107,7 @@ let failed = 0; const ok = (c, m) => { console.log((c ? 'ok    ' : 'FAIL  ') + m
     const box = await page.$eval('#ln-card', e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, b: r.bottom }; }); ok(box.w <= 390 && box.h < 844 * 0.55, `D 카드 크기 ${Math.round(box.w)}×${Math.round(box.h)}`);
     ok(!(await page.$('#ln-card p')), 'D 좁은 화면은 설명 접힌 상태로 시작');
     await click(page, '[data-act="lnOk"]'); await click(page, '#side .nav[data-v="market"]'); await click(page, '#alist .li:nth-child(2)'); await click(page, '[data-k="mk.range"][data-v="1M"]');
-    await click(page, '.qhead [data-act="research"]'); await click(page, '#ln-brief [data-act="lnQ"][data-k="q1"]'); await click(page, '#ln-card [data-act="pick"]');
+    await click(page, '.qhead [data-act="research"]'); await click(page, '#ln-brief [data-act="lnQ"][data-k="q1"]'); await click(page, '#lk-buy');
     await click(page, '[data-act="qpct"][data-p="25"]'); await click(page, '#tk-go'); const s = await tut(page); ok(s.k === 'hold', 'D 모바일 폭에서 첫 매수까지 (' + s.k + ')');
     const ow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(ow <= 1, 'D 가로 넘침 없음 ' + ow);
     await page.screenshot({ path: OUT + '/learn_D_mobile.png' });
