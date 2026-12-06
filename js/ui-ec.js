@@ -1,0 +1,72 @@
+/* MARKET MASTERS — 화면: 온라인 커머스 (js/solo-ec.js) — 중고 판매 · 온라인 소매 · 자체 쇼핑몰.
+   재고 · 매입 · 가격 · 채널 · 광고 · 리뷰 · 재구매 · 자동경영. 회계 · 평가 · 법인 · 매각은 점포 장부 단추를 그대로 쓴다. */
+(function () {
+  const MM = window.MM, UI = MM.UI, S = UI.S, F = UI.F, esc = UI.esc, stat = UI.stat, KO = 'ko-KR', $ = s => document.querySelector(s);
+  const pr = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return a >= 1e8 ? s + (+(a / 1e8).toFixed(1)).toLocaleString(KO) + '억' : a >= 1e4 ? s + Math.round(a / 1e4).toLocaleString(KO) + '만' : s + Math.round(a).toLocaleString(KO); };
+  const sg = v => `<span class="${F.cls(v)}">${v > 0 ? '+' : ''}${pr(v)}원</span>`, pc = v => Math.round(v * 100);
+  const done = r => { if (r && r.ok === false) { UI.toast(r.msg, 'bad'); return false; } if (r && r.msg) UI.toast(r.msg, r.lost ? 'bad' : 'ok'); UI.save(); UI.render(); return true; };
+  const segK = (id, k, list, cur) => `<span class="seg">${list.map(([v, l]) => `<button data-act="ecSet" data-id="${id}" data-k="${k}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</span>`;
+  const tab = (id, k, l, cur) => `<button class="btn sm ${cur === k ? 'pri' : ''}" data-act="ecTab" data-id="${id}" data-k="${k}">${l}</button>`;
+  const cond = c => (c >= 0.75 ? '상' : c >= 0.45 ? '중' : '하'), star = v => (v ? v.toFixed(1) + '★' : '–');
+
+  function stock(b) { const ec = b.ec, used = ec.kind === 'used'; if (!ec.items.length && !ec.inb.length) return `<div class="t3" style="padding:8px 0">진열대가 비어 있습니다 — 「${used ? '물건 찾기' : '매입'}」 탭에서 ${used ? '매물을 사 오세요' : '첫 상품을 들여오세요'}.</div>`;
+    const row = it => `<tr><td><b>${esc(it.nm)}</b> <small class="t3">${used ? `${cond(it.cond)}${it.rare ? ' · 희귀' : ''} · 시세 ${pr(it.mv)}` : `${MM.SUP_CAT[it.cat].ko}${it.sup ? ' · ' + esc(it.sup.nm) : ''}`}${it.age >= 6 && !(it.last > 0) ? ' · <span class="up">장기 미판매</span>' : ''}${it.q === 0 && !used ? ' · <span class="up">품절</span>' : ''}</small></td>
+      <td class="n">${it.q}</td><td class="n">${pr(it.cost)}</td><td><input class="in" style="width:86px;padding:2px 4px;font-size:11px" value="${it.px}" data-chg="ecPx" data-id="${b.id}" data-s="${esc(it.sku)}"></td><td class="n">${used ? '' : star(it.rv) + ` <small class="t3">${it.rn || 0}</small>`}</td><td class="n">${it.last || 0}</td>
+      <td style="white-space:nowrap">${used && it.cond < 0.9 ? `<button class="btn sm" data-act="ecFix" data-id="${b.id}" data-s="${esc(it.sku)}" title="부품비 · 4시간 → 상태↑ 시세↑">수리</button>` : ''}${!used && it.sup ? `<button class="btn sm" data-act="ecRe" data-id="${b.id}" data-s="${esc(it.sku)}" title="최소 주문 ${it.sup.moq}개">재주문</button>` : ''}<button class="btn sm" data-act="ecIt" data-id="${b.id}" data-s="${esc(it.sku)}" data-a="clear" title="원가 근처로 내려 빨리 판다">정리 할인</button><button class="btn sm" data-act="ecDump" data-id="${b.id}" data-s="${esc(it.sku)}" title="재고를 버리고 손실로 처리">폐기</button></td></tr>`;
+    return `<div style="overflow-x:auto"><table class="tb" style="min-width:660px"><thead><tr><th>상품</th><th class="n">재고</th><th class="n">원가</th><th>판매가</th><th class="n">${used ? '' : '리뷰'}</th><th class="n">지난달</th><th></th></tr></thead><tbody>${ec.items.map(row).join('')}</tbody></table></div>
+      ${ec.inb.length ? `<div class="t3" style="font-size:11px;margin-top:4px">입고 대기: ${ec.inb.map(o => `${esc(o.nm)} ${o.q}개`).join(' · ')}</div>` : ''}<div class="kv" style="margin-top:6px"><span>재고 자산 (원가)</span><b>${pr(MM.ecInv(b))}원</b></div>`; }
+  function source(b) { const ec = b.ec, c = MM.sbState(S.G).cpi;
+    if (ec.kind === 'used') return `<div class="t3" style="font-size:11px;line-height:1.55;margin-bottom:6px">매물은 시세보다 싸게 살수록 남습니다. 흥정하면 18% 싸지지만 판매자가 등을 돌릴 수 있습니다. 상태가 나쁜 물건은 수리하면 시세가 오릅니다.</div>
+      <button class="btn sm pri" data-act="ecHunt" data-id="${b.id}" ${ec.hunt >= 4 ? 'disabled' : ''}>물건 찾으러 가기 (8시간 · 이번 달 ${ec.hunt}/4)</button>
+      <div class="sb-types" style="margin-top:6px">${ec.finds.map(f => `<div class="sb-type" style="padding:8px 10px"><div class="kv"><span><b>${esc(f.nm)}</b></span><span class="chip ${f.ask < f.mv * 0.6 ? 'em' : ''}">시세의 ${pc(f.ask / f.mv)}%</span></div><div class="t3" style="font-size:11px">상태 ${cond(f.cond)} · 시세 ${pr(f.mv)}원 · 부르는 값 <b>${pr(f.ask)}원</b></div><div class="sb-act" style="margin-top:4px"><button class="btn sm pri" data-act="ecDeal" data-id="${b.id}" data-f="${f.id}" data-m="buy">사기</button><button class="btn sm" data-act="ecDeal" data-id="${b.id}" data-f="${f.id}" data-m="nego">흥정 (−18% · 실패 위험)</button></div></div>`).join('') || '<div class="t3">매물이 없습니다 — 물건을 찾으러 가세요</div>'}</div>`;
+    return `<div class="t3" style="font-size:11px;line-height:1.55;margin-bottom:6px">공급업체마다 단가 · 품질 · 최소 주문 · 입고 시기가 다릅니다. 싼 곳은 반품과 나쁜 리뷰가 많습니다. 산 재고는 자산으로 남고, 팔릴 때 원가가 비용이 됩니다. 두 달마다 새 제안이 옵니다.</div>
+      <div class="sb-types">${ec.sup.map(s => { const ref = MM.supRef(s.cat, c); return `<div class="sb-type" style="padding:8px 10px"><div class="kv"><span><b>${esc(s.item)}</b> <small class="t3">${MM.SUP_CAT[s.cat].ko}</small></span><span class="t3">${esc(s.nm)}</span></div>
+        <div class="t3" style="font-size:11px;line-height:1.55">매입가 <b>${pr(s.cost)}원</b> · 시장 판매가 ${pr(ref)}원 (마진 ${pc(1 - s.cost / ref)}%) · 품질 ${pc(s.qual)} · 최소 ${s.moq}개 · ${s.lead ? '다음 결산 입고' : '즉시 입고'}<br>반품률 약 ${pc(MM.SUP_CAT[s.cat].ret * (1.5 - s.qual))}% · 유행 수명 ${MM.SUP_CAT[s.cat].shelf}개월</div>
+        <div class="sb-act" style="margin-top:4px">${[1, 2, 4].map(m => `<button class="btn sm ${m === 1 ? 'pri' : ''}" data-act="ecBuy" data-id="${b.id}" data-s="${s.id}" data-q="${s.moq * m}">${s.moq * m}개 · ${pr(s.cost * s.moq * m)}원</button>`).join('')}</div></div>`; }).join('')}</div>
+      <div style="margin-top:8px">${ec.pl ? `<span class="chip gold">자체 브랜드 생산 중</span> <span class="t3" style="font-size:11px">${esc(ec.pl.sup.item)} — 공급 목록 맨 앞</span>` : `<button class="btn sm" data-act="ecBrand" data-id="${b.id}" ${ec.sold >= 300 ? '' : 'disabled'} title="판매 실적 300개부터">자체 브랜드 만들기 (${pr(500e4 * c)}원 · 단가 −40% · 300개 단위)</button>`}</div>`; }
+  function sales(b) { const ec = b.ec, id = b.id, c = MM.sbState(S.G).cpi, used = ec.kind === 'used', chs = used ? ['local', 'plat'] : ec.kind === 'retail' ? ['mkt', 'own', 'both'] : ['own', 'both'];
+    return `<div class="sb-ctl"><div><label>판매 채널</label>${segK(id, 'ch', chs.map(k => [k, `${MM.EC_CH[k].ko} (수수료 ${pc(MM.EC_CH[k].fee)}%)`]), ec.ch)}</div>
+      ${!used && !ec.site ? `<div><label>자사몰</label><button class="btn sm" data-act="ecSet" data-id="${id}" data-k="site" data-v="1">자사몰 만들기 (${pr(300e4 * c)}원)</button> <span class="t3" style="font-size:11px">수수료 3% · 손님은 광고 · 브랜드로 직접 모아야 함</span></div>` : ''}
+      ${used ? '' : `<div><label>월 광고 예산</label>${segK(id, 'ad', MM.EC_AD.map((v, i) => [i, v ? pr(v * c) : '없음']), ec.ad)}<div class="t3" style="font-size:10px">${ec.kind === 'mall' || ec.site ? '자사몰: 광고비 ÷ 클릭당 단가 = 방문자' : '오픈마켓: 광고가 순위를 올린다'} · 광고를 끊으면 방문이 줄어든다</div></div>`}
+      <div><label>배송 · 물류</label>${segK(id, 'lg', [[0, '직접 포장'], [1, '물류 위탁 (월 30만 + 건당 2,500 · 내 시간 0)']], ec.lg)}</div>
+      <div><label>마케팅 (평판 · 커뮤니티)</label>${MM.SB_MKT.map((l, i) => `<button class="btn sm ${b.mkt === i ? 'pri' : ''}" data-act="sbSet" data-id="${id}" data-k="mkt" data-v="${i}">${l}</button>`).join('')}</div></div>`; }
+  function crm(b) { const ec = b.ec, rp = ec.rp, rated = ec.items.filter(i => i.rn), avg = rated.length ? rated.reduce((a, i) => a + i.rv, 0) / rated.length : 0;
+    return `<div class="stats">${stat('평판 · 순위', pc(ec.rep), ec.kind === 'used' ? '거래 후기' : '오픈마켓 노출')}${ec.kind !== 'used' ? stat('평균 리뷰', star(avg), `${rated.reduce((a, i) => a + i.rn, 0)}개`) : ''}${ec.kind === 'mall' || ec.site ? stat('브랜드', pc(ec.brand), `재구매 고객 ${ec.crm.toLocaleString(KO)}명`) : ''}${rp && rp.vis ? stat('자사몰 방문', rp.vis.toLocaleString(KO), `재방문 구매 약 ${rp.repeat || 0}`) : ''}</div>
+      <div class="t3" style="font-size:11px;line-height:1.55">리뷰는 공급업체 품질 · 배송 지연(업무량 초과)에 따라 달라지고, 별점이 낮으면 순위와 전환율이 떨어집니다. 자사몰은 산 손님이 재구매 고객으로 남아 광고 없이도 돌아옵니다.</div>`; }
+  function auto(b) { const ec = b.ec, id = b.id, c = MM.sbState(S.G).cpi;
+    return `<div class="sb-ctl">${ec.kind !== 'used' ? `<div><label>자동 재주문 (같은 공급업체 · 최소 주문 이상)</label>${segK(id, 're', [[0, '끔'], [1, '켬']], ec.auto.re)}</div><div><label>목표 재고 (지난달 판매량 기준)</label>${segK(id, 'wk', [[0, '0.5개월'], [1, '1.5개월'], [2, '2.5개월'], [3, '3.5개월']], ec.auto.wk)}</div>` : ''}
+      <div><label>재고 위험 한도 (넘으면 매입 · 재주문을 막는다)</label>${segK(id, 'cap', [[0, '없음'], [1, pr(500e4 * c)], [2, pr(2000e4 * c)], [3, pr(1e8 * c)]], ec.auto.cap)}</div>
+      <div><label>가격 정책 — 6개월 넘게 안 팔리면 자동 25% 할인</label>${segK(id, 'md', [[0, '끔'], [1, '켬']], ec.auto.md)}</div>
+      <div><label>운영 직원 (포장 · 응대 · 상품 등록 위임, 월 ${pr(250e4 * c)}원)</label>${segK(id, 'staff', [0, 1, 2, 3, 5].map(n => [n, n + '명']), ec.staff)}</div></div>`; }
+  function report(b) { const ec = b.ec, rp = ec.rp, m = MM.ecMoney(S.G, b), H = MM.ecHours(b), h = b.hist[b.hist.length - 1];
+    return `${rp ? `<div class="stats">${stat('지난 결산 판매', rp.orders + '개', `매출 ${pr(rp.sales)}원`)}${stat('매출원가', pr(rp.cogs) + '원', '팔린 재고의 원가')}${stat('수수료 · 배송', pr(rp.fee + rp.ship) + '원', `반품 ${pr(rp.ret)}원`)}${stat('품절로 놓침', rp.out + '개', rp.wo ? `손상 폐기 ${pr(rp.wo)}원` : '')}</div>` : ''}
+      ${h && h.cogs != null ? `<div class="kv"><span>지난 결산 순이익 (매출 − 비용 − 매출원가${h.wo ? ' − 폐기' : ''})</span>${sg(h.net)}</div>` : ''}
+      <div class="kv"><span>다음 결산 고정비</span><span>광고 ${pr(m.ad)} · 인건비 ${pr(m.staff)} · 사이트 ${pr(m.site)} · 물류 ${pr(m.lg)} · 수수료 · 배송 ${pr(m.var)}</span></div><div class="kv"><span>내 시간</span><span>${Math.round(H.tot)}h (포장 ${Math.round(H.pack)} · 응대 ${Math.round(H.cs)} · 발굴 · 수리 ${Math.round(H.hunt)} · 직원이 맡음 ${Math.round(H.cover)})</span></div>
+      <div style="margin-top:8px;max-height:200px;overflow:auto">${ec.log.slice().reverse().slice(0, 14).map(e => `<div class="t3" style="font-size:11px;line-height:1.5;padding:2px 0;border-bottom:1px solid var(--line)"><span class="${e.t === 'bad' ? 'up' : e.t === 'ok' ? 'em' : ''}">${MM.dateOf(e.d).slice(0, 7)}</span> ${esc(e.m)}</div>`).join('') || '<div class="t3">기록 없음</div>'}</div>`; }
+  UI.ecCard = function (x) { const b = x.b, ec = b.ec, id = b.id; if (!x.run) return null; const used = ec.kind === 'used', cur = (S.v.ec || {})[id] || (ec.items.length ? 'st' : 'src'), St = MM.ecStage(b), h = x.last, L = MM.sbLabor(S.G);
+    const body = cur === 'src' ? source(b) : cur === 'sl' ? sales(b) : cur === 'cr' ? crm(b) : cur === 'au' ? auto(b) : cur === 'rp' ? report(b) : stock(b);
+    return `<section class="pn sb-card"><div class="sb-hd">${UI.mark(b.name, 34)}<div><b>${esc(b.name)}</b><small>${MM.EC_KIND[ec.kind].ko} · ${MM.EC_CH[ec.ch].ko} · ${MM.dateOf(b.d).slice(0, 7)} 시작</small></div><div class="sb-n"><span><b class="num">${ec.items.reduce((a, i) => a + i.q, 0)}</b> 재고</span><span><b class="num">${ec.sold.toLocaleString(KO)}</b> 판매</span></div></div>
+      <div class="sb-rgl">${MM.EC_STAGES.map((s, j) => `<span class="chip ${j === St.i ? 'gold' : ''}" style="${j > St.i ? 'opacity:.45' : ''}">${s}</span>`).join(' ')}</div>${L.r > 1.35 ? `<div class="sb-warn">업무량 ${pc(L.r)}% — 배송이 늦어 리뷰 · 반품이 나빠집니다. 직원 · 물류 위탁을 쓰세요</div>` : ''}
+      <div class="stats">${stat('지난달 손익', h ? sg(h.net) : '–', h ? `매출 ${pr(h.rev)}원` : '첫 정산 전')}${stat('최근 12개월', sg(x.net12), `매출 ${pr(x.rev12)}원`)}${stat('재고 자산', pr(MM.ecInv(b)) + '원', '원가 기준')}${stat('평판', pc(ec.rep), used ? '거래 후기' : '리뷰 · 순위')}${stat('평가액', pr(x.value) + '원', '재고 + 집기 + 이익 × 배수')}</div>
+      <div class="sb-act" style="margin:8px 0">${tab(id, 'st', `상품 · 재고 ${ec.items.length}`, cur)}${tab(id, 'src', used ? `물건 찾기 ${ec.finds.length}` : `매입 ${ec.sup.length}`, cur)}${tab(id, 'sl', used ? '판매 채널' : '채널 · 광고', cur)}${tab(id, 'cr', '고객 · 리뷰', cur)}${tab(id, 'au', '자동경영', cur)}${tab(id, 'rp', '보고서', cur)}</div>
+      <div>${body}</div>
+      <div class="sb-act">${b.corp ? `<button class="btn sm" data-act="sbStakeAsk" data-id="${id}">투자 유치</button><button class="btn sm ${MM.sbIpoCheck(S.G, b).ok ? 'pri' : ''}" data-act="sbIpoAsk" data-id="${id}">상장 준비</button>` : `<button class="btn sm ${x.inc.ok ? 'pri' : ''}" data-act="sbIncAsk" data-id="${id}" ${x.inc.ok ? '' : 'disabled'} title="${x.inc.ok ? '' : '조건: ' + esc(x.inc.why)}">유통 법인 전환</button>`}<button class="btn sm" data-act="sbValAsk" data-id="${id}">평가 내역</button><button class="btn sm" data-act="sbSellAsk" data-id="${id}" style="margin-left:auto">사업 넘기기</button></div>
+      <div class="t3" style="font-size:10.5px;line-height:1.5;margin-top:6px"><b class="up">위험</b> ${used ? '비싸게 사면 안 팔리고, 사기 거래에 휘말린다.' : '많이 사 두면 재고가 묶이고 유행이 지나면 헐값이 된다. 광고비가 이익을 먹고, 품절이 길면 순위가 떨어진다.'}</div></section>`; };
+
+  const found0 = UI.act.sbFoundAsk;
+  UI.act.sbFoundAsk = e => { const k = e.dataset.k; if (!['used', 'eshop', 'online'].includes(k)) return found0(e); const t = MM.SB_TYPES.find(x => x.k === k), c = MM.sbState(S.G).cpi;
+    UI.modal(`<h3>${t.ko} 시작</h3><div class="b" style="line-height:1.65"><p style="margin:0 0 8px">${k === 'online' ? '사이트 구축 · 촬영 · 초기 세팅' : '촬영 장비 · 포장재 · 계정'} <b>${pr(t.capex * c)}원</b>. 점포도 사무실도 필요 없습니다. 상품은 시작한 뒤 직접 사 옵니다(재고는 자산으로 남음).</p><p style="margin:0 0 8px"><b>돈 버는 구조</b> ${t.core}<br><b class="up">위험</b> ${t.risk}</p><input class="in" id="sb-name" maxlength="14" placeholder="상점 이름 (14자까지)"></div><div class="f"><button class="btn" data-act="close">취소</button><button class="btn pri" data-act="sbFoundSolo" data-k="${k}">시작</button></div>`); };
+  Object.assign(UI.act, {
+    ecTab: e => { (S.v.ec = S.v.ec || {})[+e.dataset.id] = e.dataset.k; UI.render(); },
+    ecSet: e => { const o = {}, v = e.dataset.v; o[e.dataset.k] = /^-?\d+$/.test(v) ? +v : v; done(MM.ecSet(S.G, +e.dataset.id, o)); },
+    ecBuy: e => done(MM.ecBuy(S.G, +e.dataset.id, +e.dataset.s, +e.dataset.q)),
+    ecRe: e => done(MM.ecReorder(S.G, +e.dataset.id, e.dataset.s)),
+    ecHunt: e => done(MM.ecHunt(S.G, +e.dataset.id)),
+    ecDeal: e => done(MM.ecDeal(S.G, +e.dataset.id, +e.dataset.f, e.dataset.m)),
+    ecFix: e => done(MM.ecFix(S.G, +e.dataset.id, e.dataset.s)),
+    ecIt: e => done(MM.ecItem(S.G, +e.dataset.id, e.dataset.s, e.dataset.a)),
+    ecDump: e => UI.confirm('재고 폐기', '이 상품의 재고를 버리고 원가만큼 손실로 처리합니다.', '폐기', () => done(MM.ecItem(S.G, +e.dataset.id, e.dataset.s, 'dump'))),
+    ecBrand: e => done(MM.ecBrand(S.G, +e.dataset.id))
+  });
+  document.addEventListener('change', ev => { const el = ev.target.closest('[data-chg="ecPx"]'); if (el) done(MM.ecItem(S.G, +el.dataset.id, el.dataset.s, 'px', +el.value)); });
+})();
