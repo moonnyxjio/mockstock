@@ -1,4 +1,4 @@
-/* MARKET MASTERS — ACADEMY IV-1 KNOWLEDGE, CAPITAL & POWER (8.6.31): 대학을 본편과 잇는다.
+/* MARKET MASTERS — ACADEMY IV-1 KNOWLEDGE, CAPITAL & POWER (8.6.32): 대학을 본편과 잇는다.
    ① 특허 기술 정보(기술명 · 희소성 · 상용화 확률 · 장부 가치 대 실제 현금)  ② 상장사의 인수 · 라이선스 제안, 협상, 수락  ③ 경쟁 대학의 선행 연구
    ④ 이사장 영향력 MM.acPower — 새 스탯이 아니라 기존 사회적 지위(js/appt.js apStanding · VIP 접근)의 입력으로 들어간다  ⑤ 대학 뉴스 — 기존 기업 뉴스 저장소(W.cn, NEWS 화면)
    지키는 것: 특허는 대학 것이다. 판 돈 · 기술료는 대학 기금(A.fund)으로만 들어온다 — 이사장이라고 내 계좌나 내 회사로 그냥 오지 않는다(내 회사는 3차의 ac3LicMine으로 값을 치르고 쓴다).
@@ -34,6 +34,9 @@
     p.ofr = (p.ofr || 0) + 1; p.ofd = M.day; if (made) out.push({ t: 'gold', k: 'life', m: `${A.name}의 「${p.nm}」(${p.rar}급)에 기업 ${made}곳이 제안을 냈습니다 — 대학 화면의 기술 사업화에서 조건을 비교하세요` }); return made; }
   const touch = () => { if (MM.apTouch) MM.apTouch(); };
   const offOf = (G, id) => { const A = ac(G), o = A && k4(A).offers.find(x => x.id === +id), p = o && A.pats.find(x => x.id === o.pid); return { A, o, p }; };
+  /* 자동 운영(2차 MM.acAuto)과의 약속: 제안을 기다리는 특허는 총장이 먼저 넘기지 않는다. A급 이하는 기한 직전에 가장 나은 조건을 총장이 받고, S급 이상은 이사장에게 남긴다 */
+  MM.ac4Hold = (G, A, p) => p.val > 0 && ((p.ofr || 0) < 2 || k4(A).offers.some(o => o.pid === p.id));
+  MM.ac4Ev = (p, o) => (o.kind === 'excl' ? o.amt : o.up + o.yr * (1 + p.cp * (o.yrs - 1)));   /* 기대값: 라이선스는 상용화에 실패하면 첫해로 끝난다 */
   MM.ac4Haggle = function (G, id) { const { A, o, p } = offOf(G, id); if (!o || !p || p.st !== 'new') return no('제안이 없어졌습니다.'); if (o.hag) return no('이 제안은 이미 한 번 협상했습니다.'); const K = k4(A), R = MM.rng(h32(G.M.seed, 'ac4h', o.id)), rivals = K.offers.filter(x => x.pid === o.pid).length - 1; o.hag = 1;
     if (R.chance(clamp({ SS: 0.7, S: 0.6, A: 0.5, B: 0.35 }[p.rar] + 0.15 * Math.min(1, rivals), 0.1, 0.9))) { if (o.kind === 'excl') o.amt = m6(o.amt * 1.15); else { o.up = m6(o.up * 1.15); o.yr = m6(o.yr * 1.15); } return ok(`${o.ko}이(가) 조건을 15% 올렸습니다${rivals > 0 ? ' — 다른 제안이 있다는 것을 압니다' : ''}`, { fx: 1 }); }
     if (R.chance(0.3)) { K.offers = K.offers.filter(x => x !== o); return ok(`${o.ko}이(가) 제안을 거두었습니다 — 더 올릴 생각이 없었습니다`, { gone: 1 }); } return ok(`${o.ko}은(는) 조건을 바꾸지 않았습니다. 원래 제안은 그대로입니다`); };
@@ -46,18 +49,19 @@
   function month(G, A, out) { const K = k4(A), M = G.M, mo = Math.floor((M.day - A.d) / 21);
     for (const p of A.pats) { dossier(G, A, p); if (p.st === 'lic' && M.day < p.until) p.cash = (p.cash || 0) + p.val / 12;   /* 2차 장부의 기술 이전료(tt)와 같은 값 — 여기서는 특허별로 센다 */
       if (p.st === 'new' && p.val > 0 && (p.ofr || 0) < 2 && M.day - (p.ofd || p.d) >= 42 && !K.offers.some(o => o.pid === p.id)) offers(G, A, p, out); }
+    if (A.auto && A.auto.on) for (const p of A.pats) { if (p.st !== 'new' || p.rar === 'S' || p.rar === 'SS') continue; const of = K.offers.filter(o => o.pid === p.id); if (!of.length || Math.min(...of.map(o => o.until)) - M.day > 21) continue; const b = of.slice().sort((x, y) => MM.ac4Ev(p, y) - MM.ac4Ev(p, x))[0], r = MM.ac4Accept(G, b.id); if (r.ok) { A.auto.log.push({ d: M.day, m: `「${p.nm}」(${p.rar}급) ${b.ko}에 ${b.kind === 'excl' ? '매각' : '이전'} — 총장 결정` }); if (A.auto.log.length > 12) A.auto.log.shift(); } }
     K.offers = K.offers.filter(o => M.day <= o.until && A.pats.some(p => p.id === o.pid && p.st === 'new'));
     /* 상용화 판정: 라이선스 1년 뒤, 그 특허의 상용화 확률로 한 번. 성공하면 그 회사 원가가 실제로 낮아지고, 실패하면 남은 기술료가 사라진다 */
     for (const p of A.pats) { const z = p.cz; if (!z || z.done || p.st !== 'lic' || M.day < z.d) continue; z.done = 1; z.ok = MM.rng(h32(M.seed, 'ac4z', p.id)).chance(p.cp) ? 1 : 0; const ko = M.assets[p.to] ? M.assets[p.to].ko : '이전받은 기업';
       if (z.ok) { if (MM.ac3Effect && M.cos[p.to]) MM.ac3Effect(G, A, p, p.to); K.czOk = (K.czOk || 0) + 1; news(G, 'cz', `${ko}, ${A.name}의 「${p.nm}」 상용화 성공`, `${ko}이(가) 이 기술을 제품과 공정에 넣었습니다. 대학은 ${MM.dateOf(p.until).slice(0, 4)}년까지 해마다 ${big(p.val)}원의 기술료를 받습니다.`, 2, [p.to]); out.push({ t: 'gold', k: 'life', m: `「${p.nm}」 상용화 성공 — ${ko}의 기술료(연 ${big(p.val)}원)가 계약 기간 끝까지 이어집니다` }); }
       else { const lost = p.val * Math.max(0, p.until - M.day) / 252; p.until = M.day; K.czNo = (K.czNo || 0) + 1; news(G, 'czf', `${ko}, 「${p.nm}」 상용화 포기 — ${A.name}과의 계약 해지`, `1년 동안 제품화를 시도했지만 성과가 없었습니다. 대학이 받을 예정이던 기술료 ${big(lost)}원이 사라졌습니다.`, 2, [p.to]); out.push({ t: 'bad', k: 'life', m: `「${p.nm}」 상용화 실패 — ${ko}이(가) 계약을 해지했습니다. 남은 기술료 ${big(lost)}원은 들어오지 않습니다` }); } touch(); }
     /* 경쟁 대학의 선행 연구: 묵혀 둔 특허일수록, 상용화가 어려운 기술일수록 먼저 발표될 위험이 크다. 분기마다 */
-    if (mo % 3 === 1 && A.riv && A.riv.length) for (const p of A.pats) { if (p.st !== 'new' || p.pre || M.day - p.d < 252) continue; const R = MM.rng(h32(M.seed, 'ac4p', p.id, mo)); if (!R.chance(clamp(0.015 + 0.05 * (1 - p.cp), 0.015, 0.06))) continue;   /* 분기 1.5~6% — 8년 묵히면 열에 예닐곱은 밀린다 */
+    if (mo % 3 === 1 && A.riv && A.riv.length) for (const p of A.pats) { if (p.st !== 'new' || p.pre || !(p.val > 0) || M.day - p.d < 252) continue;   /* 찾는 기업이 없는 기술은 밀려도 잃을 것이 없다 */ const R = MM.rng(h32(M.seed, 'ac4p', p.id, mo)); if (!R.chance(clamp(0.015 + 0.05 * (1 - p.cp), 0.015, 0.06))) continue;   /* 분기 1.5~6% — 8년 묵히면 열에 예닐곱은 밀린다 */
       const top = A.riv.slice().sort((a, b) => (b.pp || 0) - (a.pp || 0)).slice(0, 8), r = top[Math.floor(R.u() * top.length)]; p.pre = { n: r.n, d: M.day }; p.val = m6((p.val || 0) * 0.4); p.est = m6(p.est * 0.4); p.rar = rarOf(p.est); r.pat = (r.pat || 0) + 1; K.pre++; K.offers = K.offers.filter(o => o.pid !== p.id);
       news(G, 'pre', `${r.n}, ${A.name}보다 먼저 「${p.nm}」 계열 기술 발표`, `${A.name}이(가) 출원만 해 두고 넘기지 않은 기술입니다. 예상 가치가 ${big(p.est)}원으로 줄었고, 와 있던 제안은 모두 거두어졌습니다.`, 2); out.push({ t: 'bad', k: 'life', m: `${r.n}이(가) 「${p.nm}」과 같은 계열의 기술을 먼저 발표했습니다 — 예상 가치가 60% 줄고 제안이 사라졌습니다` }); }
-    /* 뉴스: 새 특허(S급 이상) · 큰 과제의 실패 · 교수 이직 · 학술상 · 순위 변동 */
+    /* 뉴스: 새 특허(S급 이상) · 큰 과제의 실패(한 해 한 번까지) · 교수 이직 · 학술상 · 순위 변동 */
     for (const p of A.pats) if (!p.nw4) { p.nw4 = 1; if (M.day - p.d <= 42 && (p.rar === 'S' || p.rar === 'SS')) news(G, 'pat', `${A.name}, ${p.rar}급 「${p.nm}」 특허 출원`, `${p.who} 교수 연구실의 성과입니다. 예상 가치 ${big(p.est)}원, 상용화 성공 확률 ${Math.round(p.cp * 100)}%로 평가됩니다.`, 2); }
-    for (const j of A.proj) if (j.st === 'done' && !j.n4) { j.n4 = 1; if (!j.pat && j.bud >= 30e8 && M.day - (j.end || M.day) <= 42) news(G, 'fail', `${A.name}의 연 ${big(j.bud)}원 연구 과제, 특허 없이 종료`, `${j.who} 교수가 이끈 과제입니다. 논문은 남았지만 사업화할 기술은 나오지 않았습니다.`, 1); }
+    for (const j of A.proj) if (j.st === 'done' && !j.n4) { j.n4 = 1; if (!j.pat && j.bud >= 30e8 && M.day - (j.end || M.day) <= 42 && M.day - (K.failD || -999) >= 252 && (K.failD = M.day)) news(G, 'fail', `${A.name}의 연 ${big(j.bud)}원 연구 과제, 특허 없이 종료`, `${j.who} 교수가 이끈 과제입니다. 논문은 남았지만 사업화할 기술은 나오지 않았습니다.`, 1); }
     for (const a of (A.away || [])) if (a.d > K.awayD) { news(G, 'left', `${a.t.name} 교수, ${A.name} 떠나 ${a.uni || '다른 대학'}(으)로`, `${a.uni || '다른 대학'}의 이직 제안을 받아들였습니다. 맡고 있던 연구 과제는 멈춥니다.`, MM.acAb(a.t) >= 75 ? 2 : 1); } K.awayD = Math.max(K.awayD, ...(A.away || []).map(a => a.d), 0);
     const C = A.camp; if (C && C.prizes.length > K.pz) { const z = C.prizes[C.prizes.length - 1]; if (z.me) news(G, 'prize', `${A.name} ${z.prof} 교수, 「${MM.AC_PRIZE.ko}」 수상`, `${A.riv.length + 1}개 대학 가운데 1위입니다. 상금 ${big(MM.AC_PRIZE.money)}원이 대학 기금에 들어갑니다.${z.offer ? ` 수상 직후 ${z.offer}이(가) 이직을 제안한 것으로 알려졌습니다.` : ''}`, 3); K.pz = C.prizes.length; } else if (C) K.pz = Math.min(K.pz, C.prizes.length);
     if (mo > 0 && mo % 12 === 0 && MM.acRank) { const rk = MM.acRank(G).rank; if (K.rank && Math.abs(rk - K.rank) >= 3) news(G, 'rank', `${A.name}, 대학 순위 ${K.rank}위 → ${rk}위`, rk < K.rank ? '한 해 사이 순위가 크게 올랐습니다.' : '한 해 사이 순위가 크게 떨어졌습니다. 교수 유출과 연구 성과가 원인으로 꼽힙니다.', 2); K.rank = rk; } }

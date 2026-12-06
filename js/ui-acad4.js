@@ -1,4 +1,4 @@
-/* MARKET MASTERS — 화면: ACADEMY IV-1 이사장 영향력 · 기술 사업화 (8.6.31). 엔진은 js/acad4.js */
+/* MARKET MASTERS — 화면: ACADEMY IV-1 이사장 영향력 · 기술 사업화 (8.6.32). 엔진은 js/acad4.js */
 (function () {
   const MM = window.MM, UI = MM.UI, S = UI.S, esc = UI.esc, stat = UI.stat, panel = UI.panel, KO = 'ko-KR';
   const pr = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; if (a < 5e3) return '0'; return a >= 1e12 ? s + +(a / 1e12).toFixed(2) + '조' : a >= 1e8 ? s + (+(a / 1e8).toFixed(a >= 1e10 ? 0 : 1)).toLocaleString(KO) + '억' : s + Math.round(a / 1e4).toLocaleString(KO) + '만'; };
