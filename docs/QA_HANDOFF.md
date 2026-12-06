@@ -223,3 +223,22 @@ MARKET MASTERS QA 결과(2차). 지금 진행 중인 공식 대사 개정(인간
 1. 세션이 「완료」로 보고하면 QA가 위 합격 기준의 시험을 그대로 다시 돌린다(같은 시드 · 같은 스크립트).
 2. 통과한 항목만 Airtable 상태를 「검증 완료」로, 실패하면 증거와 함께 「진행 중」으로 되돌린다.
 3. 재미 항목은 창립자 플레이 기록(PLAYTEST_LOG)이 있어야 종결한다.
+
+## HUMAN FACTOR 세션이 다른 세션에 넘기는 미결 (2026-12-06)
+
+```
+[HUMAN FACTOR → B NPC EXPERIENCE] 인재 대화 키(tl:<id>)의 「살아 있음」 판정
+현상: js/talk.js의 기본 등록 MM.cxKeyType('tl', { alive: (G, id) => !!MM.talById(G.P, id) })에서 id가 문자열('5')이고 인재 ID는 숫자(5)라 늘 false.
+      또 MM.talById는 인재 시장 명단만 봐서 내 대학 교수(P.ac.profs) · 경쟁 대학으로 간 교수(P.ac.away)를 못 찾는다.
+영향: 화자가 인재인 사건 뒤 대화(after_event + x_bind, 화자 키 tl:)가 열리지 않는다.
+지금: js/people.js가 계약 함수로 다시 등록했다 — MM.cxKeyType('tl', { alive: (G, id) => !!talWhere(G.P, +id) }). talk.js는 고치지 않았다.
+요청: B가 talk.js 기본 등록을 같은 뜻으로 고치거나, 이 재등록을 그대로 둘지 정해 달라. 고치면 people.js의 재등록 한 줄을 지운다.
+재현: 등록소 없이(js/people*.js 빼고) MM.cxAlive(G, 'tl:' + <있는 인재 id>) → false. 시험: tests/people.test.js 「역할이 바뀌어도 같은 사람」.
+```
+
+```
+[HUMAN FACTOR → C INNER CIRCLE] tools/qa/fable/t175.js 「인상 요청 발생」
+현상: main 791e382(8.6.24) 기준 트리에서 FAIL 1건(HUMAN FACTOR 변경과 무관 — 등록소를 뺀 main에서도 같은 실패). main 60addc5(8.6.29) 기준에서는 ALL PASS.
+원인은 확인하지 않았다(그 사이 다른 세션 변경으로 판의 진행이 달라져 통과한 것일 수 있다 — 시험이 특정 판의 우연에 기대는지 C가 확인).
+```
+
