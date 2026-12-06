@@ -128,10 +128,22 @@
   };
   MM.rumorText = (M, r) => RUM[r.kind][1](M.assets[r.sym].ko);
   const H = 24, fired = e => e.st === 'run' || e.st === 'wait' || e.st === 'done';
+  /* 성능(PERF 1): 미리 본 시장이 뒤처지면(24일 넘게 안 썼을 때) 처음부터 다시 만들지 않고 앞으로 진행한다 — 30년 판에서 하루 2.9초 멈추던 곳.
+     같은 결과다: createMarket(시드, 설정, 날짜)는 처음부터 날짜까지 step을 되풀이할 뿐이고, 역방향 연결(world.ov)은 언제나 25일 뒤에 걸려(LINK_LAG 25 > H 24)
+     미리 본 시장이 이미 지난 날짜에 새 항목이 끼는 일이 없다. 같은 ov 배열을 보고 있을 때만 이어 쓰고, 아니면 예전처럼 다시 만든다 */
+  const lookOpt = G => MM.buildOpt(Object.assign({}, G.P.cfg, { seed: G.M.seed }), G.P.world && G.P.world.ov);
+  const lookOk = G => G.L && G.L.seed === G.M.seed && G.L.day <= G.M.day + H && G.L.opt.ov === ((G.P.world && G.P.world.ov) || null);
   function look(G) {                                     // 같은 시드로 H일 앞까지 미리 돌린 시장(플레이어와 무관하므로 실제 미래와 같다)
-    const { M, P } = G; if (!G.L || G.L.seed !== M.seed || G.L.day < M.day || G.L.day > M.day + H) G.L = MM.createMarket(M.seed, MM.buildOpt(Object.assign({}, P.cfg, { seed: M.seed }), P.world && P.world.ov), M.day + H);
+    const { M } = G; if (!lookOk(G)) G.L = MM.createMarket(M.seed, lookOpt(G), M.day + H);
     while (G.L.day < M.day + H) MM.stepMarket(G.L); return G.L;
   }
+  /* 불러온 뒤 미리 본 시장을 쉬는 틈에 조금씩 만든다(ms 안에서만). 다 만들기 전에 look이 필요하면 남은 날만 이어서 진행한다 — 결과는 한 번에 만든 것과 같다 */
+  MM.lookWarm = function (G, ms) {
+    if (!G || !G.M || !G.P || !G.P.rum) return true; const t0 = Date.now();
+    if (!lookOk(G)) { G.L = MM.createMarket(G.M.seed, lookOpt(G)); }
+    while (G.L.day < G.M.day + H) { MM.stepMarket(G.L); if (Date.now() - t0 >= (ms || 8)) break; }
+    return G.L.day >= G.M.day + H;
+  };
   function rumorDay(G, out) {
     const { M, P } = G, A = M.assets, d = M.day, k = d - P.startDay, U = P.rum, src = k => MM.SOURCES.find(s => s.k === k);
     for (const r of U.list) {                              // 판정

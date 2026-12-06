@@ -1,0 +1,28 @@
+# GPT 콘텐츠 공장(gpt/ci-content-factory) READY 원고 정기 점검 — 읽기 전용(커밋 · 푸시 · 배포 없음).
+# 최신 main 위에 READY 원고만 얹어 conv-build · 전체 단위 시험 · 규모 예산을 돌리고 결과를 요약에 남긴다.
+# 실제 인수(영수증 main 기록 · 배포)는 Claude 정기 인수 작업이 tools/content/factory-intake.cjs --deploy 로 한다.
+# 원고 브랜치는 오래된 main에서 갈라져 있어 그쪽 push로는 이 워크플로가 돌지 않는다 — 그래서 main에서 시간마다 돈다.
+name: conv-factory
+on:
+  schedule: [{ cron: '40 * * * *' }]
+  workflow_dispatch: {}
+permissions: { contents: read }
+jobs:
+  ready-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: READY ↔ 영수증 대조
+        run: node tools/content/factory-intake.cjs --list | tee list.log
+      - name: 인수 모의(되돌림)
+        run: |
+          git config user.email ci@example.invalid; git config user.name ci
+          node tools/content/factory-intake.cjs --dry > dry.log 2>&1; echo "exit=$?" >> dry.log
+      - name: 요약
+        if: always()
+        run: |
+          { echo '## GPT 콘텐츠 공장 READY 점검 (읽기 전용)'; echo; echo '```'; cat list.log; grep -E 'INTEGRATED —|BLOCKED —|NO PENDING|주의|exit=' dry.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -q 'exit=2' dry.log && exit 1 || true

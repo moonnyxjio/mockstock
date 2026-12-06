@@ -1,4 +1,4 @@
-// PERSONAL TAX ENGINE 단위 시험 (8.6.22). 사용: node tools/qa/tax/t200.js
+// PERSONAL TAX ENGINE 단위 시험 (8.6.31). 사용: node tools/qa/tax/t200.js
 // 기본 적용 범위 · 소득 분류(금융투자 · 배당 · 임대 · 부동산 · 점포 · 회사 · 근로 · 소장품 · 주택 · 기부) · 이중 과세 방지 · 이월결손금 · 정산 · 납부 · 가산금 · 기존 저장 정책 · 저장 복원 · 자문 인터페이스
 const MM = require('./load.js')(), X = MM.PTAX;
 let fail = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fail++; console.log('  FAIL', m); } return c; }, near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 2 : tol);
