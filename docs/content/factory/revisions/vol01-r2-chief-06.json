@@ -3,8 +3,8 @@
   "status": "PARTIAL_NOT_READY",
   "basePath": "docs/content/conv-vol01.md",
   "baseBlob": "4ca1dd14c466ea7c998c8c507e54221de27a3d0c",
-  "revised": 9,
-  "validatedPaths": 72,
+  "revised": 8,
+  "validatedPaths": 64,
   "revisions": [
     {
       "id": "MM-KO-C0052",
@@ -350,116 +350,6 @@
           "c2": {
             "s": [
               "…아. 또 시작인가요."
-            ],
-            "end": 1
-          }
-        }
-      }
-    },
-    {
-      "id": "MM-KO-C0055",
-      "paths": 8,
-      "minReplies": 3,
-      "graph": {
-        "id": "MM-KO-C0055",
-        "who": "chief",
-        "title": "직함 없는 하루",
-        "on": "idle",
-        "imp": 0,
-        "cool": 252,
-        "start": "a",
-        "src": "official",
-        "n": {
-          "a": {
-            "s": [
-              "회장님, 하루만 아무 직함 없이 살 수 있다면 뭐 하실래요?"
-            ],
-            "q": [
-              {
-                "t": "그냥 늦잠.",
-                "to": "a1",
-                "fx": {
-                  "aff": 1
-                }
-              },
-              {
-                "t": "다른 회사 회장.",
-                "to": "a2",
-                "fx": {
-                  "aff": 1
-                }
-              }
-            ]
-          },
-          "a1": {
-            "s": [
-              "저도 알람 끄고 푹 자고 싶네요."
-            ],
-            "go": "b"
-          },
-          "a2": {
-            "s": [
-              "아니, 회장님. 직함을 내려놓으시라니까요."
-            ],
-            "go": "b"
-          },
-          "b": {
-            "s": [
-              "저는 가끔 그냥 이름으로 불리고 싶습니다. 별것 아닌데요."
-            ],
-            "q": [
-              {
-                "t": "그럼 앞으로 이름 불러 줄게.",
-                "to": "b1",
-                "fx": {
-                  "aff": 2
-                }
-              },
-              {
-                "t": "명함 뒤에 이름을 두 번 써.",
-                "to": "b2"
-              }
-            ]
-          },
-          "b1": {
-            "s": [
-              "둘만 이야기할 때는 좋겠습니다."
-            ],
-            "go": "c"
-          },
-          "b2": {
-            "s": [
-              "하하. 이름을 잊으실까 봐요?"
-            ],
-            "go": "c"
-          },
-          "c": {
-            "s": [
-              "가끔은 저도 그냥 평범한 사람으로 봐 주시면 좋겠습니다."
-            ],
-            "q": [
-              {
-                "t": "당연하지.",
-                "to": "c1",
-                "fx": {
-                  "trust": 2
-                }
-              },
-              {
-                "t": "그럼 나도 그냥 불러.",
-                "to": "c2"
-              }
-            ]
-          },
-          "c1": {
-            "s": [
-              "감사합니다. 그 말 듣고 싶었나 봐요."
-            ],
-            "end": 1
-          },
-          "c2": {
-            "s": [
-              "제가 먼저 민망해서 못 부를 것 같은데요."
             ],
             "end": 1
           }
@@ -1059,5 +949,6 @@
         }
       }
     }
-  ]
+  ],
+  "dedupNote": "C0055 retained in vol01-r2-pilot.json; alternate draft preserved in previous blob fbe8b52a390f963b86e2c634d07a563458d1d557. Never include the same C ID in multiple applied patches."
 }
