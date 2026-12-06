@@ -61,3 +61,5 @@ P.icev = { seq: 42, list: [   // 최근 300건
 ## 일정 사건 `ap.*` (8.6.24, 일정 세션)
 
 `js/appt.js`가 같은 기록에 `ap.req` · `ap.counter`(응답 `accept` · `decline`) · `ap.set` · `ap.refused` · `ap.declined` · `ap.due` · `ap.done` · `ap.missed` · `ap.expired` · `ap.cancel` · `ap.withdrawn`을 남긴다. `who.src = 'appt'`, `who.key`는 인물 키(`rv:` · `tl:` · `org:`). `MM.icAction`은 `ap.*` 사건이면 `MM.apAnswer`를, 그 밖에는 기존 처리기를 부른다. 메신저(`icScan`)는 아직 `ap.*`를 읽지 않는다 — [appointments-vip-1](appointments-vip-1.md) 「연결 지점」.
+
+**세금 · 위험 사건(8.6.31)** 은 같은 모양의 다른 기록 `P.prev`에 쌓인다 (`MM.prEvents(G, sinceId)`, 종류 `tax.*` · `risk.*`) — [TAX_RISK_API](TAX_RISK_API.md) 3절. 두 기록은 `d`(날짜)로 합쳐 읽으면 된다. `id`는 기록마다 따로 센다.
