@@ -39,7 +39,7 @@
       eng: cfg.eng || 1, bal: (cfg.eng || 1) >= 4 ? Object.assign({}, MM.BAL[cfg.diff] || MM.BAL.normal, MM.BAL4[cfg.diff] || MM.BAL4.normal) : MM.BAL[cfg.diff] || MM.BAL.normal, ov: ov || null, fee: df.fee, crisis: free ? (cfg.diff === 'sandbox' && cfg.crisis ? cfg.crisis : df.crisis) : (camp.scen && camp.scen.crisis) || df.crisis, bankr: df.bankr || (cfg.diff === 'hard' ? 1.6 : 1), scen: free ? (cfg.diff === 'sandbox' && PRESET[cfg.cond]) || null : camp.scen || null };
   };
   MM.newGame = function (cfg) {
-    cfg = Object.assign({ eng: 4 }, cfg);                       // 새 게임은 엔진 4(엔진 3 + 업종 사건 축소·종목 잡음 축소·정보 경쟁, MM.BAL4). 저장된 게임은 만든 엔진 그대로 복원
+    cfg = Object.assign({ eng: 5 }, cfg);                       // 새 게임은 엔진 5(엔진 4 + 채권 경과 이자·암호화폐 추세 제거·천연가스 계절 축소·금리 선반영·집값 회복, docs/econ-qa-engine5.md). 엔진 4는 엔진 3 + 업종 사건 축소·종목 잡음 축소·정보 경쟁(MM.BAL4). 저장된 게임은 만든 엔진 그대로 복원
     const opt = MM.buildOpt(cfg), M = MM.createMarket(cfg.seed, opt), camp = MM.CAMPAIGNS.find(c => c.k === cfg.camp) || MM.CAMPAIGNS[0], df = MM.DIFF[cfg.diff] || MM.DIFF.normal;
     const P = Object.assign(MM.newLedger(M, opt.cap), { tid: 0, cfg: Object.assign({ hint: df.hint > 0, pause: { brk: true, hold: true, report: true }, speed: 2 }, cfg), monthly: opt.monthly, feeMul: opt.fee, ban: camp.ban || null,
       xp: 0, lv: 1, sp: 0, sk: {}, ap: df.ap, reports: [], rid: 0, calls: {}, st: { rep: 0, hit: 0, miss: 0, rev: {}, autoM: 0 }, ach: {}, alerts: [], journal: [], result: null,
@@ -89,7 +89,9 @@
   MM.repCost = (P, k) => MM.REPORTS.find(r => r.k === k).ap + (MM.DIFF[P.cfg.diff] || MM.DIFF.normal).apAdd;
   const yrs = (M, d) => (M.day - d) / 252;
   MM.lifeValue = function (M, l) { const def = MM.LIFE.find(x => x.k === l.k), y = yrs(M, l.d); return def.kind === 'dep' ? l.price * 0.85 * Math.pow(0.88, y) : def.kind === 'home' ? l.price * (M.macro.hpi / l.hpi0) * (l.k === 'villa' ? 0.9 : 0.95) : def.kind === 'flat' ? l.price * 0.6 : def.kind === 'art' ? l.price * 0.9 * Math.pow(1.035, y) * (1 + 0.12 * Math.sin(h32(M.seed, l.d) % 7 + Math.floor(y) * 2.1)) : 0; };
-  MM.subValue = s => s.profit * (8 + 40 * (s.dir === 'growth' ? 0.07 : s.dir === 'div' ? 0 : 0.03));
+  /* 자회사 값: 산 값에서 출발해 이익이 늘어난 만큼만 오른다(경제 QA C2). 경영 방침은 이익 성장과 배당 비율만 바꾸고, 바꾸는 순간 값이 뛰지 않는다.
+     예전 저장의 자회사는 처음 볼 때의 값(옛 공식)을 기준으로 삼는다 — 값이 갑자기 바뀌지 않는다 */
+  MM.subValue = s => { if (s.p0 == null) { s.v0 = s.profit * (8 + 40 * (s.dir === 'growth' ? 0.07 : s.dir === 'div' ? 0 : 0.03)); s.p0 = s.profit; } return s.p0 > 0 ? (s.v0 * s.profit) / s.p0 : 0; };
   MM.wealth = function (P, M) {
     const priv = P.priv.inv.reduce((s, i) => s + i.stake * i.val, 0), hold = P.hold.subs.reduce((s, x) => s + MM.subValue(x), 0), life = P.life.reduce((s, l) => s + MM.lifeValue(M, l), 0), fin = MM.netWorth(P, M);
     return { fin, priv, hold, life, total: fin + priv + hold + life };
@@ -180,13 +182,18 @@
   MM.makeCall = function (G, nid, sym, dir) {
     const { M, P } = G, n = M.news.find(x => x.id === nid), a = M.assets[sym];
     if (!n || !a || !a.active || P.calls[nid] || !MM.callable(M, n)) return { ok: false, msg: '지금은 예측을 기록할 수 없습니다.' };
-    P.calls[nid] = { sym, dir, d: M.day, px: a.last, due: Math.max(n.rev || 0, M.day + (n.type === 'sign' ? 20 : 8)), head: n.head }; return { ok: true };
+    if (Object.values(P.calls).filter(c => !c.res).length >= 3) return { ok: false, msg: '채점을 기다리는 예측이 3개 있습니다. 하나가 채점된 뒤에 새로 기록할 수 있습니다.' };   // 경제 QA C3: 겹치는 예측을 무더기로 걸어 한 방향 장세에 올라타는 것을 막는다
+    const due = Math.max(n.rev || 0, M.day + (n.type === 'sign' ? 20 : 8)), c = a.c, k = Math.min(60, c.length - 1); let ss = 0; for (let i = c.length - k; i < c.length; i++) ss += Math.pow(Math.log(c[i] / c[i - 1]), 2);
+    /* 경제 QA C3: 채점 기준은 그 자산의 평소 변동폭(기간 표준편차)이고, 주식은 같은 기간 종합지수 움직임을 뺀다. 아무 자산이나 찍어서는 적중이 쌓이지 않는다 */
+    const rel = n.syms.includes(sym) || (n.hid || []).includes(sym) || sym === 'MKT'; P.calls[nid] = { sym, dir, d: M.day, px: a.last, ix: M.idx.ALL.last, rel: rel ? 1 : 0, sg: Math.max(0.015, Math.sqrt((k > 0 ? ss / k : 0) * (due - M.day))), due, head: n.head }; return { ok: true };
   };
   function settleCalls(G, out) {
     const { M, P } = G;
-    for (const id in P.calls) { const c = P.calls[id]; if (c.res || M.day < c.due) continue; const r = M.assets[c.sym].last / c.px - 1, s = c.dir * r; c.ret = r; c.res = s > 0.015 ? 'hit' : s < -0.015 ? 'miss' : 'flat';
-      if (c.res === 'hit') P.st.hit++; else if (c.res === 'miss') P.st.miss++; addXP(G, c.res === 'hit' ? 15 : 3, '뉴스 예측', out);
-      out.push({ t: c.res === 'hit' ? 'ok' : '', k: 'call', nid: +id, m: `뉴스 예측 ${c.res === 'hit' ? '적중' : c.res === 'miss' ? '빗나감' : '변화 미미'}: ${M.assets[c.sym].ko} ${pct(r)} (${c.dir > 0 ? '상승' : '하락'} 예상)` }); }
+    for (const id in P.calls) { const c = P.calls[id]; if (c.res || M.day < c.due) continue; const a = M.assets[c.sym], r = a.last / c.px - 1, rel = a.cls === 'stock' && c.ix ? r - (M.idx.ALL.last / c.ix - 1) : r, s = c.dir * rel, sg = c.sg || 0.015; c.ret = r; c.res = s > sg ? 'hit' : s < -sg ? 'miss' : 'flat';
+      if (c.res === 'hit') P.st.hit++; else if (c.res === 'miss') P.st.miss++;
+      /* 경험치는 (적중 − 빗나감)이 최고치를 넘길 때만: 무작위로 찍으면 적중과 빗나감이 비슷해 거의 쌓이지 않는다 */
+      P.st.cnet = (P.st.cnet || 0) + (c.res === 'hit' ? 1 : c.res === 'miss' ? -1 : 0); const up = Math.max(0, P.st.cnet - (P.st.chw || 0)); P.st.chw = Math.max(P.st.chw || 0, P.st.cnet); const xpc = c.rel === 0 ? 5 : 15; if (up > 0) addXP(G, xpc * up, '뉴스 예측', out);   // 뉴스에 나온 자산(또는 종합지수)이면 15, 아니면 5
+      out.push({ t: c.res === 'hit' ? 'ok' : '', k: 'call', nid: +id, m: `뉴스 예측 ${c.res === 'hit' ? '적중' : c.res === 'miss' ? '빗나감' : '변화 미미'}: ${a.ko} ${pct(r)}${rel !== r ? ` · 지수 대비 ${pct(rel)}` : ''} (${c.dir > 0 ? '상승' : '하락'} 예상, 평소 변동폭 ±${(sg * 100).toFixed(1)}%)${up > 0 ? ` +${xpc * up} XP` : c.res === 'hit' ? ' — 앞서 빗나간 만큼을 메웠습니다' : ''}` }); }
     if (P.st.hit >= 5) grant(G, 'call5', out);
     const ks = Object.keys(P.calls); if (ks.length > 80) ks.slice(0, ks.length - 80).forEach(k => delete P.calls[k]);
   }
@@ -271,14 +278,15 @@
     for (const s of H.subs) {
       const pq = (s.profit / 4) * (1 + s.cyc * 0.05 * M.macro.y), pay = s.dir === 'growth' ? 0.2 : s.dir === 'div' ? 0.9 : 0.5, div = Math.round(pq * pay);
       if (div > 0) { MM.flow(P, M, div); H.inc += div; }
-      s.profit *= 1 + (s.dir === 'growth' ? 0.07 : s.dir === 'div' ? 0 : 0.03) / 4; if (s.eff > 0 && --s.eff === 0) { s.profit *= 1.12; out.push({ t: 'ok', k: 'hold', m: `${s.name} 효율화 완료 — 이익 체력 12% 개선` }); }
+      s.profit *= 1 + (s.dir === 'growth' ? 0.07 : s.dir === 'div' ? 0 : 0.03) / 4; if (s.eff > 0 && --s.eff === 0) { const g = 0.12 / Math.pow(2, s.effN || 0); s.effN = (s.effN || 0) + 1; s.profit *= 1 + g; out.push({ t: 'ok', k: 'hold', m: `${s.name} 효율화 완료 — 이익 체력 ${Math.round(g * 100)}% 개선${s.effN > 1 ? ' (거듭할수록 줄어든다)' : ''}` }); }
     }
     if (H.subs.length) out.push({ t: 'ok', k: 'hold', m: `자회사 분기 배당 입금 (${H.subs.length}곳)` });
   }
-  MM.holdBuy = function (G, id) { const { M, P } = G, H = P.hold, m = H.market.find(x => x.id === id); if (!m) return { ok: false, msg: '인수할 수 없습니다.' }; if (MM.availCash(P, M) < m.price) return { ok: false, msg: '현금이 부족합니다.' }; MM.flow(P, M, -m.price); H.market.splice(H.market.indexOf(m), 1); H.subs.push({ id: m.id, name: m.name, field: m.field, paid: m.price, profit: m.price * m.yld, cyc: m.cyc, dir: 'bal', eff: 0, d: M.day }); return { ok: true, msg: `${m.name} 지분 100% 인수 — ${won(m.price / 1e8)}억 원` }; };
+  MM.holdBuy = function (G, id) { const { M, P } = G, H = P.hold, m = H.market.find(x => x.id === id); if (!m) return { ok: false, msg: '인수할 수 없습니다.' }; if (MM.availCash(P, M) < m.price) return { ok: false, msg: '현금이 부족합니다.' }; MM.flow(P, M, -m.price); H.market.splice(H.market.indexOf(m), 1); H.subs.push({ id: m.id, name: m.name, field: m.field, paid: m.price, profit: m.price * m.yld, p0: m.price * m.yld, v0: m.price, cyc: m.cyc, dir: 'bal', eff: 0, d: M.day }); return { ok: true, msg: `${m.name} 지분 100% 인수 — ${won(m.price / 1e8)}억 원` }; };
   MM.holdDir = function (G, id, dir) { const { M, P } = G, s = P.hold.subs.find(x => x.id === id); if (!s) return { ok: false }; if (dir === 'eff') { if (s.eff > 0) return { ok: false, msg: '이미 효율화가 진행 중입니다.' }; const c = Math.round(MM.subValue(s) * 0.05); if (MM.availCash(P, M) < c) return { ok: false, msg: `효율화 비용 ${won(c)}원이 필요합니다.` }; MM.flow(P, M, -c); s.eff = 4; return { ok: true, msg: `${s.name} 구조 효율화 착수 — 비용 ${won(c)}원, 4분기 뒤 반영` }; } s.dir = dir; return { ok: true, msg: `${s.name} 경영 방침 변경` }; };
   MM.holdSell = function (G, id) { const { M, P } = G, H = P.hold, s = H.subs.find(x => x.id === id); if (!s) return { ok: false }; const v = Math.round(MM.subValue(s) * 0.95); MM.flow(P, M, v); H.subs.splice(H.subs.indexOf(s), 1); return { ok: true, msg: `${s.name} 매각 — ${won(v / 1e8)}억 원 (인수가 ${won(s.paid / 1e8)}억 원)` }; };
-  MM.holdMerge = function (G, a, b) { const { M, P } = G, H = P.hold, x = H.subs.find(s => s.id === a), y = H.subs.find(s => s.id === b); if (!x || !y || x === y) return { ok: false, msg: '합병할 두 회사를 고르세요.' }; const c = Math.round((MM.subValue(x) + MM.subValue(y)) * 0.03); if (MM.availCash(P, M) < c) return { ok: false, msg: `합병 비용 ${won(c)}원이 필요합니다.` }; MM.flow(P, M, -c); x.profit = (x.profit + y.profit) * 1.08; x.paid += y.paid + c; x.name = x.name + '·' + y.name; x.cyc = (x.cyc + y.cyc) / 2; H.subs.splice(H.subs.indexOf(y), 1); return { ok: true, msg: `합병 완료 — ${x.name}, 통합 시너지로 이익 8% 증가` }; };
+  MM.holdMerge = function (G, a, b) { const { M, P } = G, H = P.hold, x = H.subs.find(s => s.id === a), y = H.subs.find(s => s.id === b); if (!x || !y || x === y) return { ok: false, msg: '합병할 두 회사를 고르세요.' }; const c = Math.round((MM.subValue(x) + MM.subValue(y)) * 0.03); if (MM.availCash(P, M) < c) return { ok: false, msg: `합병 비용 ${won(c)}원이 필요합니다.` }; MM.flow(P, M, -c); const vx = MM.subValue(x), vy = MM.subValue(y), k = 0.94 + 0.18 * grng(G, 'merge', a, b).u(); x.v0 = vx + vy; x.p0 = x.profit + y.profit; x.profit = x.p0 * k; x.paid += y.paid + c; x.name = x.name + '·' + y.name; x.cyc = (x.cyc + y.cyc) / 2; H.subs.splice(H.subs.indexOf(y), 1);   // 시너지는 확실하지 않다: 이익 −6%~+12%(평균 +3%, 비용 3%와 비슷)
+    return { ok: true, msg: `합병 완료 — ${x.name}, 통합 뒤 이익 ${k >= 1 ? '+' : ''}${((k - 1) * 100).toFixed(1)}% (${k >= 1.03 ? '시너지가 났습니다' : k >= 1 ? '시너지는 비용 수준' : '통합 비용이 시너지보다 컸습니다'})` }; };
 
   /* ── 캠페인 목표 */
   MM.goal = function (G) {

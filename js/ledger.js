@@ -86,7 +86,8 @@
     if (q.side === 'buy' && P.arrears > 0) return { ok: false, msg: `미납 유지비 ${Math.round(P.arrears).toLocaleString('ko-KR')}원을 먼저 정리해야 매수할 수 있습니다.` };
     const qty = rq(a.cls, +q.qty); if (!(qty > 0)) return { ok: false, msg: `수량은 ${MM.STEP[a.cls]} 단위로 입력하세요.` };
     const type = q.type === 'target' ? 'limit' : q.type, b = MM.book(M, q.sym), ask = b.asks[0].p, bid = b.bids[0].p, fr = MM.FEES[a.cls][0] * P.feeMul;
-    if (q.type !== 'market' && q.type !== 'sched') { const n = a.v.length; let av = 0, k = 0; for (let j = Math.max(0, n - 20); j < n; j++) { av += a.v[j]; k++; } av = k ? av / k : 0; if (av > 0 && qty > av * 0.25) return { ok: false, msg: `지정가·조건 주문은 하루 평균 거래량의 25%(${Math.floor(av * 0.25).toLocaleString('ko-KR')})까지 낼 수 있습니다 — 더 큰 물량은 나눠 내거나, 가격 충격을 감수하고 시장가로 내야 합니다.` }; }
+    if (q.type !== 'market' && q.type !== 'sched') { const n = a.v.length; let av = 0, k = 0; for (let j = Math.max(0, n - 20); j < n; j++) { av += a.v[j]; k++; } av = k ? av / k : 0; const same = M.v5 ? P.orders.filter(x => x.st === 'open' && x.sym === q.sym && x.side === q.side && x.type !== 'market').reduce((t, x) => t + x.qty, 0) : 0;   // 엔진 5: 같은 종목·같은 방향 대기 주문을 합쳐서 센다(쪼개 내기로 한도를 피할 수 없다)
+      if (av > 0 && qty + same > av * 0.25) return { ok: false, msg: `지정가·조건 주문은 하루 평균 거래량의 25%(${Math.floor(av * 0.25).toLocaleString('ko-KR')})까지 낼 수 있습니다 — 더 큰 물량은 나눠 내거나, 가격 충격을 감수하고 시장가로 내야 합니다.` }; }
     const o = { id: ++P.oid, d: M.day, sym: q.sym, side: q.side, type, qty, st: 'open', auto: q.auto ? 1 : 0, th: q.th || null, tg: q.type === 'target' ? 1 : 0 };
     if (type === 'limit') { o.limit = +q.limit; if (!(o.limit > 0)) return { ok: false, msg: '가격을 입력하세요.' }; }
     if (type === 'stop') { o.stop = +q.stop; if (!(o.stop > 0)) return { ok: false, msg: '조건 가격을 입력하세요.' };
@@ -128,14 +129,15 @@
       P.cash += net; P.income += net; P.incomeA += netA; P.incomeLog.push({ d, sym: dv.sym, kind: dv.cpn ? '이자' : '배당', gross, tax, net });
       ev.push({ t: 'ok', k: 'div', sym: dv.sym, net, m: `${M.assets[dv.sym].ko} ${dv.cpn ? '이자' : '배당금'} ${net.toLocaleString('ko-KR')}원 입금` });
     }
-    if (d % 21 === 0 && !P.paid['int:' + d]) { P.paid['int:' + d] = 1; const gross = Math.round((Math.max(P.cash, 0) * Math.max(M.macro.r - 1, 0.1)) / 100 / 12), net = Math.round(gross * 0.846); if (net > 0) { P.cash += net; P.income += net; P.incomeC = (P.incomeC || 0) + net; P.incomeLog.push({ d, sym: 'CASH', kind: '예탁금 이자', gross, tax: gross - net, net }); } }
+    if (M.v5) { P.cashSum = (P.cashSum || 0) + Math.max(P.cash, 0); P.cashN = (P.cashN || 0) + 1; }   // 엔진 5: 예탁금 이자는 한 달 평균 잔고로 준다(지급일 하루만 현금으로 바꿔 두는 요령 차단)
+    if (d % 21 === 0 && !P.paid['int:' + d]) { P.paid['int:' + d] = 1; const base = M.v5 && P.cashN ? P.cashSum / P.cashN : Math.max(P.cash, 0); if (M.v5) { P.cashSum = 0; P.cashN = 0; } const gross = Math.round((base * Math.max(M.macro.r - 1, 0.1)) / 100 / 12), net = Math.round(gross * 0.846); if (net > 0) { P.cash += net; P.income += net; P.incomeC = (P.incomeC || 0) + net; P.incomeLog.push({ d, sym: 'CASH', kind: '예탁금 이자', gross, tax: gross - net, net }); } }
     for (const o of P.orders) {
       if (o.st !== 'open') continue;
       const a = M.assets[o.sym], i = MM.barAt(a, d); if (i < 0) continue;
       const op = a.o[i], hi = a.h[i], lo = a.l[i], t = MM.spreadOf(a, op); let px = null;
       if (o.type === 'limit') { if (o.side === 'buy' && lo <= o.limit) px = Math.min(o.limit, op); else if (o.side === 'sell' && hi >= o.limit) px = Math.max(o.limit, op); }
       else if (o.type === 'stop') { if (o.side === 'sell' && lo <= o.stop) px = Math.max(t, Math.min(o.stop, op) - t); else if (o.side === 'buy' && hi >= o.stop) px = Math.max(o.stop, op) + t; }
-      else if (o.type === 'sched') { if (d >= o.day) px = o.side === 'buy' ? op + t : op; }
+      else if (o.type === 'sched') { if (d >= o.day) { px = o.side === 'buy' ? op + t : op; if (M.v5) { const w = MM.walk(M, o.sym, o.side, o.qty); px = (op * w.avg) / a.last; } } }   // 엔진 5: 예약 주문도 시가 기준으로 호가창·대량 주문 충격을 똑같이 맞는다
       if (px == null) continue;
       const ok = exec(P, M, o, px);
       ev.push({ t: ok ? 'ok' : 'bad', k: 'fill', sym: o.sym, side: o.side, m: ok ? `${a.ko} ${o.qty.toLocaleString('ko-KR')} ${o.side === 'buy' ? '매수' : '매도'} 체결 · ${fmtPx(a, px)}원` : `${a.ko} 주문 거부 — ${o.why}` });

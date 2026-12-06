@@ -26,7 +26,8 @@
   MM.reState = st;
   const capNow = (G, t) => Math.max(0.025, t.cap + (0.6 * (G.M.macro.r - st(G).r0)) / 100), margin = t => 1 - t.vac - t.opx;
   const rentOf = (G, p) => p.rent0 * (st(G).ri[p.rg] / p.ri0);                                    // 지금의 잠재 임대료(만실 기준, 연)
-  const valOf = (G, p) => { const t = T_(p.k); return Math.max(0, (rentOf(G, p) * margin(t)) / capNow(G, t) * (1 - 0.5 * Math.max(0, p.vac - t.vac))); };
+  const valOf = (G, p) => { const t = T_(p.k); const mc = G.M.macro, cyc = G.M.v5 && mc.hpiT ? clamp(Math.sqrt(mc.hpi / mc.hpiT), 0.6, 1.2) : 1;   // 엔진 5: 집값이 추세에서 벗어난 만큼(제곱근) 건물 값도 따라 출렁이고, 회복도 같이 한다
+    return Math.max(0, (rentOf(G, p) * margin(t)) / capNow(G, t) * (1 - 0.5 * Math.max(0, p.vac - t.vac)) * cyc); };
   const noiM = (G, p) => { const t = T_(p.k), r = rentOf(G, p) / 12; return r * (1 - p.vac) - r * t.opx; }, rateOf = G => G.M.macro.r + 2.2, intM = (G, p) => (p.debt * rateOf(G)) / 1200;
   MM.reValue = valOf; MM.reRate = rateOf;
   MM.reNet = G => (G.P.re ? rnd(G.P.re.props.reduce((s, p) => s + noiM(G, p) - intM(G, p), 0)) : 0);
