@@ -3,8 +3,8 @@ const test = require('node:test'), assert = require('node:assert');
 const MM = require('./load-engine')();
 const play = (cfg, days) => { const G = MM.newGame(Object.assign({ camp: 'free', diff: 'normal' }, cfg)); for (let i = 0; i < days; i++) { MM.advance(G); if (G.P.pend) MM.decide(G, 0); } return G; };
 
-test('새 게임은 엔진 4, 엔진 3으로 만든 게임도 그대로 저장·복원된다', () => {
-  const N = MM.newGame({ seed: 7, camp: 'free', diff: 'normal' }); assert.strictEqual(N.M.v4, true); assert.strictEqual(N.M.opt.eng, 4);
+test('새 게임은 엔진 5, 엔진 3으로 만든 게임도 그대로 저장·복원된다', () => {
+  const N = MM.newGame({ seed: 7, camp: 'free', diff: 'normal' }); assert.strictEqual(N.M.v4, true); assert.strictEqual(N.M.v5, true); assert.strictEqual(N.M.opt.eng, 5);
   const G = play({ seed: 7, eng: 3 }, 60), R = MM.restore(MM.serialize(G));
   assert.strictEqual(R.M.v3, true); assert.strictEqual(R.M.v4, false); assert.strictEqual(R.rsOK, true);
   for (let i = 0; i < 21; i++) { MM.advance(R); MM.advance(G); if (R.P.pend) MM.decide(R, 0); if (G.P.pend) MM.decide(G, 0); }

@@ -269,6 +269,8 @@
       { hint: '물가가 예상보다 높으면 금리 인상 기대가 커집니다. PMI 50 위는 제조업 확장, 아래는 수축입니다.', hid: ['KTB10', 'MKT', 'USD'] });
     publishMacro(M); return { eY, cpiS };
   }
+  /* 테일러 준칙이 정하는 다음 금리 결정 폭 — 엔진 5는 장기 금리가 이 예상치를 미리 반영한다 */
+  function ruleMove(mc) { const gap = 0.75 + mc.pi + 0.5 * (mc.pi - 2) + 0.5 * mc.y - mc.r; return gap > 0.9 ? 0.5 : gap > 0.3 ? 0.25 : gap < -0.9 ? -0.5 : gap < -0.3 ? -0.25 : 0; }
   function rateDecision(M) {
     const mc = M.macro, R = M.RS.mac, target = 0.75 + mc.pi + 0.5 * (mc.pi - 2) + 0.5 * mc.y, gap = target - mc.r;
     const rule = gap > 0.9 ? 0.5 : gap > 0.3 ? 0.25 : gap < -0.9 ? -0.5 : gap < -0.3 ? -0.25 : 0; let move = rule;
@@ -321,13 +323,14 @@
     /* 엔진 3(엔진 3 밸런스): 평소 잡음은 줄이고, 원인이 있는 날(경기 지표·물가·금리 결정·사건)의 반응은 키운다 */
     const K4 = M.v4 ? M.opt.bal : null, parts = V3 ? { noise: (K4 ? K4.fm : 0.7) * 0.0062 * Rk.n(), mood: (K4 ? K4.mood : 0.05) * (mc.s - sPrev), macro: (0.014 * eY) / 0.3 - 0.035 * cpiS, rate: -0.05 * rateS, event: (K4 ? K4.ev : 1.5) * F.m } : null;
     let Fm = V3 ? parts.noise + parts.mood + parts.macro + parts.rate + parts.event : 0.0062 * Rk.n() + 0.08 * (mc.s - sPrev) + (0.01 * eY) / 0.3 - 0.02 * cpiS - 0.03 * rateS + F.m;
-    const y10T = 0.45 * mc.r + 0.55 * (2.75 + 0.6 * (mc.pi - 2)) + 0.45 + 0.2 * mc.y, y10Prev = mc.y10;
+    const y10T = 0.45 * (M.v5 ? mc.r + ruleMove(mc) : mc.r) + 0.55 * (2.75 + 0.6 * (mc.pi - 2)) + 0.45 + 0.2 * mc.y, y10Prev = mc.y10;
     mc.y10 = Math.max(0.3, mc.y10 + 0.04 * (y10T - mc.y10) + (V3 ? 0.7 : 1) * 0.035 * Rm.n() + 0.25 * cpiS + 0.35 * rateS);
     const dY10 = mc.y10 - y10Prev;
     mc.y3 = mc.r + 0.5 * (mc.y10 - mc.r) + 0.05; mc.y5 = mc.r + 0.7 * (mc.y10 - mc.r) + 0.05;
     mc.ig = Math.max(0.3, mc.ig + 0.06 * (0.75 + 0.35 * Math.max(-mc.y, 0) - 0.25 * mc.s - mc.ig) + 0.01 * Rm.n() - 5 * Fm);
     mc.hy = Math.max(1.5, mc.hy + 0.06 * (3.4 + 1.6 * Math.max(-mc.y, 0) - 1.6 * mc.s - mc.hy) + 0.04 * Rm.n() - 25 * Fm);
-    mc.hpi *= 1 + (mc.pi / 100 + 0.01 + 0.01 * mc.y) / 252;
+    if (M.v5) { const g = (mc.pi / 100 + 0.01 + 0.01 * mc.y) / 252; mc.hpiT = (mc.hpiT || mc.hpi) * (1 + g); mc.hpi *= Math.exp(g + 0.003 * Math.log(mc.hpiT / mc.hpi)); }   // 엔진 5: 사건으로 빠진 집값은 추세로 천천히 돌아온다(반감기 약 1년)
+    else mc.hpi *= 1 + (mc.pi / 100 + 0.01 + 0.01 * mc.y) / 252;
     // 외환
     mc.rf += 0.01 * (3.25 - mc.rf) + 0.012 * Rm.n(); mc.fxShift *= 0.995;
     const fxEq = FX0 * Math.exp(-0.035 * (mc.r - mc.rf + 0.5) + mc.fxShift), fxPrev = mc.fx;
@@ -338,14 +341,14 @@
     const month = Math.floor((d % 252) / 21), ezn = eY / 0.3, C = {}; MM.CMDS.forEach(c => (C[c.sym] = c));
     const cmdStep = (sym, drv, eqMul) => { const def = C[sym], a = A[sym], up = a.uLast, eq = def.p0 * mc.infl * (eqMul || 1) * (1 + a.shift); a.shift *= 0.995; let r = def.k * Math.log(eq / up) + drv + def.sig * Rk.n() + a.jolt; a.jolt = 0; r = clamp(r, -0.25, 0.25); a.uLast = up * Math.exp(r); a.u.push(a.uLast); return r; };
     const rOil = cmdStep('OIL', 0.004 * ezn + 0.05 * dGeo); M.prevOil = rOil;
-    cmdStep('NGAS', 0.25 * rOil, 1 + 0.22 * Math.cos((6.283 * month) / 12));
+    cmdStep('NGAS', 0.25 * rOil, 1 + (M.v5 ? 0.05 : 0.22) * Math.cos((6.283 * month) / 12));
     const rGold = cmdStep('GOLD', -0.04 * dY10 - 0.03 * (mc.s - sPrev) + 0.03 * dGeo + 0.0001); cmdStep('SILV', 0.9 * rGold + 0.002 * ezn);
     const rCu = cmdStep('COPR', 0.006 * ezn + 0.06 * (mc.s - sPrev)); cmdStep('WHEAT', 0); cmdStep('COFFEE', 0); cmdStep('LITH', 0.004 * ezn + 0.05 * (mc.s - sPrev));
     mc.infl *= 1 + mc.pi / 100 / 252;
     MM.CMDS.forEach(c => pushBar(M, A[c.sym], A[c.sym].uLast * mc.fx, c.sig, 0));
     pushBar(M, A.USD, mc.fx, 0.004, 0); pushBar(M, A.EUR, mc.fx * mc.eur, 0.005, 0); pushBar(M, A.JPY, (mc.fx / mc.jpy) * 100, 0.006, 0); pushBar(M, A.CNY, mc.fx / mc.cny, 0.004, 0);
     // 암호화폐
-    let rB = 0.0003 + 1.2 * Fm + 0.0008 * mc.liq + 0.008 * mc.heat + 0.03 * Rk.n() + F.cry;
+    let rB = 0.0003 + 1.2 * Fm + 0.0008 * mc.liq + (M.v5 ? (mc.heat > 0.45 ? 0.00925 : 0) : 0.008 * mc.heat) + 0.03 * Rk.n() + F.cry;   // 엔진 5: 오른 만큼 더 오르는 힘은 없앴다. 과열 구간의 붕괴 위험(하루 5% × 평균 −18.5%)은 같은 크기의 웃돈으로 기대값 0
     if (mc.heat > 0.45 && Rk.chance(0.05)) rB -= Rk.range(0.12, 0.25);
     rB = clamp(rB, -0.35, 0.3); mc.heat = 0.985 * mc.heat + rB;
     MM.CRYPTO.forEach((c, i) => { const a = A[c.sym], r = i === 0 ? rB : clamp(c.beta * rB + c.sig * 0.7 * Rk.n(), -0.45, 0.4); pushBar(M, a, a.last * Math.exp(r), c.sig, Math.round(((2e11 / a.last) * Math.exp(0.4 * Rk.n()) * (1 + 20 * Math.abs(r))))); });
@@ -383,12 +386,12 @@
     const ix = M.idx, rIdx = capPrev.ALL ? capNow.ALL / capPrev.ALL - 1 : 0;
     ix.ALL.last *= 1 + rIdx; if (V3) M.today.why = Math.abs(rIdx) >= 0.02 ? whyOf(parts, rateS, cpiS, eY, M) : null; ix.ALL.c.push(ix.ALL.last); ix.TEC.last *= capPrev.T ? capNow.T / capPrev.T : 1; ix.TEC.c.push(ix.TEC.last); ix.VAL.last *= capPrev.V ? capNow.V / capPrev.V : 1; ix.VAL.c.push(ix.VAL.last);
     // 채권
-    MM.BONDS.forEach(b => { const a = A[b.sym], y = mc[b.curve] + (b.spread ? mc[b.spread] : 0); a.y = y; pushBar(M, a, MM.bondPx(a.cpn, y, b.T), 0.0012, 0); if (d > 0 && d % Q === 0) M.today.divs.push({ id: 'cpn:' + b.sym + ':' + d, sym: b.sym, per: a.cpn * 25, cpn: true }); });
+    MM.BONDS.forEach(b => { const a = A[b.sym], y = mc[b.curve] + (b.spread ? mc[b.spread] : 0), cl = MM.bondPx(a.cpn, y, b.T); a.y = y; if (M.v5) { a.clp = a.cl == null ? cl : a.cl; a.cl = cl; } pushBar(M, a, M.v5 ? cl + a.cpn * 25 * ((d % Q) / Q) : cl, 0.0012, 0);   /* 엔진 5: 가격에 경과 이자를 넣는다 — 이자 지급일에 그만큼 빠지므로 하루만 들고 분기 이자를 받을 수 없다 */ if (d > 0 && d % Q === 0) M.today.divs.push({ id: 'cpn:' + b.sym + ':' + d, sym: b.sym, per: a.cpn * 25, cpn: true }); });
     // ETF (기초자산 수익률로 NAV 계산)
     MM.ETFS.forEach(e => {
       const a = A[e.sym]; let r = 0;
       if (e.kind === 'eq') { let w = 0, s = 0; for (const sym of M.stocks) { if (tr[sym] == null) continue; const co = M.cos[sym]; if (e.syms ? !e.syms.includes(sym) : e.secs && !e.secs.includes(co.sec)) continue; const wt = e.syms ? 1 : (A[sym].last / (1 + tr[sym])) * co.shares; w += wt; s += wt * tr[sym]; } r = w ? s / w : 0; }
-      else if (e.kind === 'bond') { const b = A[e.under], n = b.c.length; r = (n > 1 ? b.c[n - 1] / b.c[n - 2] - 1 : 0) + b.y / 100 / 252; }
+      else if (e.kind === 'bond') { const b = A[e.under], n = b.c.length; r = (M.v5 ? b.cl / b.clp - 1 : n > 1 ? b.c[n - 1] / b.c[n - 2] - 1 : 0) + b.y / 100 / 252; }
       else if (e.kind === 'cmd') { const b = A[e.under], n = b.c.length; r = n > 1 ? b.c[n - 1] / b.c[n - 2] - 1 : 0; }
       else r = e.mult * rIdx;
       a.nav *= 1 + r - e.fee / 252; pushBar(M, a, a.nav, 0.006 + Math.abs(r) * 0.3, Math.round((3e10 / a.nav) * Math.exp(0.4 * Rk.n()) * (1 + 15 * Math.abs(r))));
@@ -511,7 +514,7 @@
   MM.createMarket = function (seed, opt, toDay) {
     const R = MM.rng(seed), o = Object.assign({ start: H, cap: 1e7, monthly: 3e5, fee: 1, crisis: 1, neg: 1, evRate: 1, hype: 0.33, bankr: 1, scen: null, eng: 1, ov: null }, opt || {}), v2 = o.eng >= 2, RS = {}; STREAMS.forEach(k => (RS[k] = v2 ? MM.rng(hs(seed, 's', k)) : R));
     if (o.scen && o.scen.neg) o.neg = o.scen.neg;
-    const M = { seed, opt: o, start: o.start, day: -1, R, v2, v3: o.eng >= 3, v4: o.eng >= 4, RS, RC: {}, ovi: 0, assets: {}, order: [], stocks: [], cos: {}, news: [], nid: 0, eid: 0, evs: [], script: [], lastEv: {}, today: { divs: [], actions: [] }, divQ: [], ipo: [], qa: newQa(), avgM: 0, secM: {}, dealOpen: false, dealCount: 0, prevOil: 0,
+    const M = { seed, opt: o, start: o.start, day: -1, R, v2, v3: o.eng >= 3, v4: o.eng >= 4, v5: o.eng >= 5, RS, RC: {}, ovi: 0, assets: {}, order: [], stocks: [], cos: {}, news: [], nid: 0, eid: 0, evs: [], script: [], lastEv: {}, today: { divs: [], actions: [] }, divQ: [], ipo: [], qa: newQa(), avgM: 0, secM: {}, dealOpen: false, dealCount: 0, prevOil: 0,
       macro: { y: 0.3, pi: 2.6, r: R0, u: 3.9, gdp: 2.5, pmi: 51, cci: 101, m2: 6.7, liq: 0.1, s: 0.1, geo: 0, y10: Y10_0, y3: 3.1, y5: 3.25, ig: 0.75, hy: 3.4, rf: 3.25, fx: FX0, fxShift: 0, eur: 1.08, jpy: 150, cny: 7.2, infl: 1, heat: 0, hpi: 1, phase: 'expansion', phaseAge: 0, lastMove: 0 },
       mh: { d: [], gdp: [], cpi: [], rate: [], unemp: [], cci: [], pmi: [], y10: [], fx: [], gap: [], phase: [] },
       idx: { ALL: { ko: 'MM 종합', c: [], last: 1000 }, TEC: { ko: 'MM 테크', c: [], last: 1000 }, VAL: { ko: 'MM 밸류', c: [], last: 1000 } },

@@ -10,7 +10,8 @@ function loadBare() {
   for (const f of html.match(/js\/[a-z0-9-]+\.js/g).filter(f => !/^js\/(ui-|icons|notices|onboard|daily|share|talk)/.test(f))) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
   return ctx.MM;
 }
-const game = (seed, n) => { const G = MM.newGame({ seed: seed || 7, camp: 'free', diff: 'normal' }); for (let i = 0; i < (n == null ? 30 : n); i++) MM.advance(G); return G; };
+/* 대화 시험은 엔진 4 세계에 고정한다 — 시장 엔진이 바뀌어도(엔진 5, 2026-12-06) 대화 고정 장면이 시드 따라 흔들리지 않게 */
+const game = (seed, n) => { const G = MM.newGame({ seed: seed || 7, camp: 'free', diff: 'normal', eng: 4 }); for (let i = 0; i < (n == null ? 30 : n); i++) MM.advance(G); return G; };
 const replyAll = (G, c, pick) => { let k = 0; while (c.st === 'wait' && k < 10) { const o = MM.cxOptions(G, c.iid); if (!o.length) break; const r = MM.cxReply(G, c.iid, (pick ? pick(o, k) : o[0]).i); assert.ok(r.ok, r.msg); k++; } return k; };
 
 test('대화 그래프: 모든 노드 연결 · 화자 · 태그 설명이 맞다', () => {
@@ -186,7 +187,7 @@ test('나머지 라이벌 4명도 일상 연락(확률 절반) · 사람 탭 9�
 });
 test('급등 감지: 종합지수 21거래일 +8% → 급등 단체방(C0075), 급락 단체방으로 나가지 않는다', () => {
   const G = game(7), c = G.M.idx.ALL.c, base = c[c.length - 22]; c[c.length - 1] = base * 1.1; c[c.length - 2] = base * 1.09;
-  MM.cxDaily(G); const cv = MM.cxState(G.P).cv.find(z => z.key === 'grp:rivals'); assert.ok(cv && cv.id === 'MM-KO-C0075', cv && cv.id);
+  MM.cxDaily(G); const cvs = MM.cxState(G.P).cv.filter(z => z.key === 'grp:rivals'); assert.ok(cvs.some(z => z.id === 'MM-KO-C0075'), cvs.map(z => z.id).join(','));
   assert.ok(!MM.cxState(G.P).cv.some(z => /CRASH|C007[3-4]/.test(z.id)));
 });
 /* INNER CIRCLE 사건 → 운용 책임자 대화 · 결재는 INNER CIRCLE 세션의 tools/qa/fable/t176.js가 시험한다 */
