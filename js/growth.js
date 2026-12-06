@@ -125,7 +125,7 @@
     { k: 'pat.give', dom: 'pat', ko: '교육에 내놓은 돈', t: [3e10, 1e11, 5e11, 2e12], x: [50, 70, 100, 140], fmt: v => big(v) + '원', m: C => (C.P.ac ? C.P.ac.given || 0 : 0) },
     /* 사교 */
     { k: 'soc.close', dom: 'soc', ko: '가까운 사람(친밀 30 이상)', t: [1, 3, 6, 10, 20], x: [20, 35, 55, 80, 120], fmt: v => v + '명', m: C => { const x = C.P.dlg && C.P.dlg.x && C.P.dlg.x.rel; return x ? Object.values(x).filter(r => r && (r.aff || 0) >= 30).length : 0; }, ach: { k: 'g_ties3', ko: '내 사람들', d: '친밀도 30 이상인 사람을 3명 만든다', tier: 1 } },
-    { k: 'soc.long', dom: 'soc', ko: '스무 번 넘게 이야기를 나눈 사람', t: [1, 3, 8], x: [30, 50, 80], fmt: v => v + '명', m: C => { const x = C.P.dlg && C.P.dlg.x && C.P.dlg.x.rel; return x ? Object.values(x).filter(r => r && (r.n || 0) >= 20).length : 0; } },
+    { k: 'soc.long', dom: 'soc', ko: '스무 번 넘게 이야기를 나눈 사람', t: [1, 3, 8], x: [30, 50, 80], fmt: v => v + '명', m: C => { const x = C.P.dlg && C.P.dlg.x && C.P.dlg.x.rel; return x ? Object.values(x).filter(r => r && (r.n || 0) >= 20 && (r.aff || 0) >= 10).length : 0; } },   /* NPC가 먼저 건 대화만 쌓인 관계(원한 · 무관심)는 세지 않는다 */
     { k: 'soc.met', dom: 'soc', ko: '면담 · 만남 횟수', t: [3, 10, 30, 100], x: [20, 40, 70, 110], fmt: v => v + '번', m: C => { const R = C.P.appt && C.P.appt.rec; return R ? Object.values(R).reduce((s, r) => s + ((r && r.n) || 0), 0) : 0; } },
     /* 수집 */
     { k: 'col.uniq', dom: 'col', ko: '석 달 넘게 지닌 서로 다른 수집품', t: [3, 10, 25, 50, 100], x: [20, 35, 55, 80, 110], fmt: v => v + '점', m: C => new Set(colItems(C).filter(i => C.d - (i.d || C.d) >= 63).map(i => i.sku)).size },
@@ -160,19 +160,33 @@
   /* ── 해마다 이어진 성과: 분야마다 연 상한 60 */
   function yearly(G, out) {
     const X = ensure(G), C = ctx(G), P = G.P, ly = X.ly, A = P.ac, add = (dom, n, why) => { if (n > 0) give(G, dom, Math.min(60, n), why, out); };
-    add('ent', 15 * Math.min(3, C.brands.filter(b => bAlive(b) && (b.hist || []).length >= 12 && sumLast(b.hist, 'net', 12) > 0).length), '한 해 흑자 사업 유지');
-    add('exe', 20 * Math.min(3, C.ops.filter(c => (c.fin || []).length >= 12 && sumLast(c.fin, 'ni', 12) > 0).length), '한 해 흑자 회사 유지');
+    /* 사업 · 회사 연 이익이 지난 최고치를 넘으면 +25 — 투자의 「지수 대비 신고점」 경험치와 같은 성격(R-03 REL-05) */
+    const bNet = C.brands.filter(b => bAlive(b) && (b.hist || []).length >= 12).reduce((s, b) => s + sumLast(b.hist, 'net', 12), 0), cNi = C.ops.filter(c => (c.fin || []).length >= 12).reduce((s, c) => s + sumLast(c.fin, 'ni', 12), 0);
+    const bHi = bNet > 0 && bNet > (ly.bHi || 0) * 1.1, cHi = cNi > 0 && cNi > (ly.cHi || 0) * 1.1;
+    add('ent', 15 * Math.min(3, C.brands.filter(b => bAlive(b) && (b.hist || []).length >= 12 && sumLast(b.hist, 'net', 12) > 0).length) + (bHi ? 25 : 0), '한 해 흑자 사업 유지');
+    add('exe', 20 * Math.min(3, C.ops.filter(c => (c.fin || []).length >= 12 && sumLast(c.fin, 'ni', 12) > 0).length) + (cHi ? 25 : 0), '한 해 흑자 회사 유지');
     add('str', C.live.some(h => h.hold && C.live.filter(c => c.par === h.id).length >= 2) ? 20 : 0, '그룹 유지');
     add('sch', (A && ly.rep != null && (A.rep || 0) > ly.rep ? 20 : 0) + (C.all.some(c => (c.pats || []).some(p => (p.cum || 0) > 0)) ? 20 : 0), '연구 · 대학 성과');
     add('pat', (C.tal.filter(t => t.emp && C.ids.has(t.emp.cid) && !t.gone).length >= 3 ? 15 : 0) + (A && ly.alumni != null && (A.alumni || 0) > ly.alumni ? 15 : 0), '인재 · 교육 성과');
     const rel = P.dlg && P.dlg.x && P.dlg.x.rel; add('soc', rel && Object.values(rel).filter(r => r && (r.aff || 0) >= 30).length >= 3 ? 15 : 0, '관계 유지');
     add('col', colItems(C).length >= 10 ? 10 : 0, '소장품 관리');
-    X.ly = { rep: A ? A.rep || 0 : null, alumni: A ? A.alumni || 0 : null };
+    X.ly = { rep: A ? A.rep || 0 : null, alumni: A ? A.alumni || 0 : null, bHi: Math.max(ly.bHi || 0, bNet), cHi: Math.max(ly.cHi || 0, cNi) };
   }
 
   /* ── 감싸기 */
   MM.addXP = function (G, n, why, out) { if (!G || !has(G.P)) return addXP0.apply(this, arguments); return track(G, WHY[why] || 'inv', () => addXP0.call(this, G, n, why, out)); };
   MM.grant = function (G, k, out) { if (!G || !has(G.P)) return grant0.apply(this, arguments); return track(G, ACH_DOM[k] || 'inv', () => grant0.call(this, G, k, out)); };
+  /* R-03(REL-05): 월 결산의 「참여」 경험치(투자 비중 20% 이상 4~6, 아니면 2, 난이도 가산)는 시간만 흘러도 쌓여
+     10년 적립식이 LV 7~8, 방치가 LV 3~4가 됐다. 첫 1년(배우는 기간)만 그대로 주고, 그 뒤에는 분산 투자 2 · 투자 1 · 미투자 0.
+     지수 대비 신고점 초과 성과(gain)와 연말 지수 초과 보너스는 손대지 않는다 — 성과로 오르는 경험치는 그대로. */
+  const skill0 = MM.skillXP;
+  if (skill0) MM.skillXP = function (G, nw, inv, d) {
+    const r = skill0.apply(this, arguments); if (!r || !G || !G.P) return r;
+    const P = G.P, M = G.M; if (((d - (P.startDay || 0)) / 21) <= 12) return r;
+    const B = (M.v3 && M.opt && M.opt.bal) || (MM.BAL && MM.BAL.normal) || { xpSk: 1 }, cap = Math.round(80 * B.xpSk);
+    const gp = Math.max(0, Math.min(cap, Math.round(500 * B.xpSk * (r.gain || 0))));
+    return Object.assign({}, r, { xp: gp + (inv >= 0.2 ? (r.div ? 2 : 1) : 0) });
+  };
   const new0 = MM.newGame; MM.newGame = function (cfg) { const G = new0.apply(this, arguments); G.P.gx = fresh(G.P); return G; };
   const adv0 = MM.advance; MM.advance = function (G) {
     ensure(G); reconcile(G); const P = G.P, lv0 = P.lv, res = adv0.apply(this, arguments), k = G.M.day - P.startDay, out = [];
