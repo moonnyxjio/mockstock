@@ -7,7 +7,7 @@
 | 분야 | 업종 | 착수 | 선행 |
 |---|---|---|---|
 | 디지털 · 개인사업 (지금 세션) | 과외 · 프리랜서 · 콘텐츠 · 커머스 + 이동식 판매 · 무인 판매기 | 계속 | 노점 · 자판기는 공급망 v0 |
-| INDUSTRIAL REVOLUTION | 공통 생산 · 재고 · 공급망 | 지금 | [supply-chain-interface](supply-chain-interface.md) |
+| INDUSTRIAL REVOLUTION | 공통 생산 · 재고 · 공급망 | V8.7-1 완료(8.7.0: 유통기한 · 매입 · 납품 계약). 다음 생산 레시피 | [supply-chain-interface](supply-chain-interface.md) — 전담 세션 없음, 지금은 커머스 이어받은 스레드가 맡음 |
 | FOOD & RETAIL | 외식 6 · 소매(무인 매장 · 편의점 · 약국 · 패션 · 백화점) | 공급망 인터페이스 뒤 | 유통기한 재고 · 매입 계약 |
 | SERVICE TYCOON | 미용실 · 학원 · 동물병원 | 지금 설계 가능 | 공통 서비스 모듈(미용실에서 처음 뽑는다) |
 | CREATIVE INDUSTRIES | 출판사 · 게임 개발사 | 지금 설계 가능 | 콘텐츠 · 프리랜서 모델 재사용 |
@@ -31,7 +31,7 @@ const adv0 = MM.advance; MM.advance = G => { const res = adv0(G), S = G.P.sb; if
 - **감싸기**: `MM.sbOpen/sbShut`(「+1/−1」을 업종 행동으로), `MM.sbFranchise`(가맹이 말이 안 되면 막기), `MM.sbFound`(창업 직후 업종 칸 만들기 · 시작 조건 `o` 받기), `MM.sbAudit`(업종 상태 감사 추가).
 - **옛 저장**: 업종 칸이 없는 브랜드는 `ensure()`에서 만든다. 지난 매출로 고객 · 계약을 이어받되, **실물 자산을 지어내지 않는다**(순자산이 갑자기 늘면 안 된다).
 - **사장 시간 · 피로**: `MM.sbLabor(G)` = { r(업무량), eff, strain } · `MM.sbFatigue(G)`(0~1, 사람 한 명) · `MM.sbFatigueBand(r)`. 구간: ≤70% 여유(실력↑) · ~100% 안정 · ~135% 피로 누적 · ~170% 품질 저하 · 그 위 해지 · 탈진. 업종은 이 값을 읽어 품질 · 이탈에 반영한다(새 시간 엔진 금지).
-- **재고 · 공급**: `js/supply.js`의 기록 형식과 함수만 쓴다. 회계 규칙은 [supply-chain-interface](supply-chain-interface.md).
+- **재고 · 공급**: `js/supply.js`의 기록 형식과 함수만 쓴다. 유통기한은 로트 함수(`MM.lotInit/lotAdd/lotTake/lotAge`), 매입 · 납품 계약은 `MM.pcMake` · `MM.scOffer` 형식(8.7.0). 회계 규칙 · 쓰는 법은 [supply-chain-interface](supply-chain-interface.md).
 - **난수**: 판(seed) · 브랜드 · 날짜로 고정(`MM.rng(h32(G.M.seed, '<x>', b.id, M.day))`) — 같은 판이면 같은 결과, 다시 시도해 결과를 바꿀 수 없게.
 - **사람**: 공통 인물 ID(HUMAN FACTOR) 전에는 업종 안 가벼운 기록(`pid: null` 자리만). 대사는 talk.js 표준 — 대사 엔진을 새로 만들지 않는다.
 

@@ -1,6 +1,6 @@
 # MARKET MASTERS
 
-가상의 금융시장에서 정보를 모으고 판단하는 투자 시뮬레이션 게임입니다.
+**THE ULTIMATE CAPITALISM SIMULATOR** — 가상의 금융시장과 실물경제에서 투자하고, 가게를 열고, 회사를 키우고, 그 결과를 감당하는 경제 · 경영 · 투자 · 인생 시뮬레이션 게임입니다.
 
 - 플레이: https://moonnyxjio.github.io/mockstock/
 - 서버 없이 브라우저에서만 동작하며, 진행 상황은 브라우저에 자동 저장됩니다.
