@@ -2,6 +2,14 @@
 
 실제 배포 이력은 git 기록을 따른다. 이 파일은 2026-12-05부터 쓴다. 이전 버전은 [ROADMAP](docs/ROADMAP.md) 1장.
 
+## 2026-12-06 — 8.6.36 SAVE STORE (빌드 `8.6.36+20261206v`) — PERFORMANCE II · 저장 실패 P0 BLOCKER
+
+- **대용량 저장소(SAVE SYSTEM 5단계)** `js/savestore.js`: 같은 저장 문자열을 IndexedDB에 압축 없이. 칸 main · prev · bak(10분) · undo · rescue, 한 트랜잭션 커밋(main→prev, 새 기록→main — 실패해도 직전 정상본 그대로), 순번(seq)으로 오래된 요청이 최신을 덮지 않음, 길이 · 검사값으로 손상 감지. 저장 형식 · 내보내기 · 불러오기는 그대로.
+- **저장 흐름** `js/ui-core.js`: 작은 판은 localStorage(동기) + IndexedDB, 큰 판은 IndexedDB(1.2초 압축 멈춤 제거). 쓰기 한 번에 하나 · 최신 요청만 이어 쓰기. 확인 전에는 「저장 중」, 실패하면 원인(공간 부족이면 사용/한도) · 마지막 정상 저장 시각 · 게임 날짜 · 다시 시도 · 파일로 내보내기. Web Locks로 한 탭만 저장(다른 탭은 읽기 전용 · 「이 탭에서 이어하기」).
+- **시작 · 복구** `js/ui-c.js`: 가장 최신의 읽을 수 있는 저장을 고름(IndexedDB main · localStorage → prev → bak → 예비), 읽지 못한 원본은 rescue 보관, 불러오기 화면에 저장소 칸 · 사용량/한도 · 복원(복원 직전 상태는 undo). 오늘의 시드에서 본 게임으로 돌아갈 때도 같은 경로(`js/daily.js`).
+- 결과: 공격적 100년 판(15.6MB) 저장 실패 → 성공 · 새로고침 뒤 같은 판. 일반 200년 판(10.4MB) 성공. 합성 10~100MB 저장소 쓰기 · 읽기 성공. 장애 시험 21건(옛 저장 · 손상 · 공간 부족 · 트랜잭션 실패 · 저장 중 탭 닫기 · 연속 요청 · 여러 탭 · 백그라운드) 통과.
+- 2,500편 대화 시험 보강(`conv-scale`): 조회 비용 · 중복 · 쿨다운 · 원고/저장 분리 · 기존 id. 기존 실패 `p-npc-x2` 결재 카드: 기능 결함이 아니라 시험 가정(첫 카드가 APPOINTMENTS 일정 요청)이었음 — 패밀리오피스 결재가 생길 때까지 진행하도록 고침(검사는 그대로).
+
 ## 2026-12-06 — 8.6.35 WORLD FOUNDATION (빌드 `8.6.35+20261206u`)
 
 창립자 지시 「INNER CIRCLE VIII」 ([inner-circle-8](docs/inner-circle-8.md) · [WORLD_FOUNDATION](docs/WORLD_FOUNDATION.md)).

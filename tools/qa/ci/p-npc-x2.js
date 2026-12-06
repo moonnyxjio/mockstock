@@ -79,7 +79,9 @@ const replyThrough = async (page, max) => { let n = 0; for (; n < (max || 8); n+
     MM.ofRules(G, 1e9); for (let i = 0; i < 20; i++) P.office.cmds.push({ id: 'T' + i, k: 'FIN_REPORT', st: 'done', by: 'x', d0: 0, log: [] });
     const o = MM.foOpen(G); if (!o.ok) return 'open ' + o.msg; const c = MM.foCands(G).filter(c => !c.small).sort((a, b) => b.sk - a.sk)[0]; const h = MM.foHire(G, c.key); if (!h.ok) return 'hire ' + h.msg;
     MM.foMandate(G, { strat: 'balanced', autoLim: 5e8 }); MM.foFund(G, 1000e8);
-    for (let i = 0; i < 40 && !MM.UI.mgIcPending().length; i++) MM.advance(G); MM.UI.render(); return MM.UI.mgIcPending().length; });
+    /* 8.6.24부터 APPOINTMENTS 일정 요청(ap.req · 받아들이기/거절)도 같은 메신저 카드로 온다 — 패밀리오피스 결재(fo.* · 승인)가 생길 때까지 진행한다(2026-12-06 시험 수정: 첫 카드가 일정 요청이면 승인 단추가 없어 실패하던 것) */
+    const foPend = () => MM.UI.mgIcPending().filter(e => /^fo\./.test(e.kind) && e.data.act.includes('approve'));
+    for (let i = 0; i < 120 && !foPend().length; i++) MM.advance(G); MM.UI.render(); window.__apCards = MM.UI.mgIcPending().filter(e => /^ap\./.test(e.kind)).length; return foPend().length; });
   ok(fo > 0, '패밀리오피스 결재 사건 생김: ' + fo);
   if (fo > 0) { await page.evaluate(() => { const v = MM.UI.S.v.mg; v.open = true; v.iid = null; v.tab = 'chat'; MM.UI.mgDraw(); });
     await page.screenshot({ path: path.join(SHOTS, 'npcx2-fo-desk.png') });

@@ -171,21 +171,29 @@
       try { const p = window.claude && window.claude.use && window.claude.use('downloads'); if (p && p.then) p.then(d => { if (d && $('#dlbtn')) { UI._dl = d; $('#dlbtn').style.display = ''; } }).catch(() => {}); else if (!window.claude && $('#dlbtn')) { UI._dl = blobDl; $('#dlbtn').style.display = ''; } } catch (e) {} },
     copyExp: () => { const t = $('#exp'); t.select(); const ok = () => UI.toast('복사했습니다.', 'ok'); try { navigator.clipboard.writeText(t.value).then(ok).catch(() => { try { document.execCommand('copy'); ok(); } catch (e) { UI.toast('자동 복사가 막혀 있습니다. 직접 선택해 복사하세요.', 'bad'); } }); } catch (e) { UI.toast('직접 선택해 복사하세요.', 'bad'); } },
     dlSave: () => { if (UI._dl) UI._dl.save({ filename: `market-masters-${MM.dateOf(S.M.day)}.json`, data: $('#exp').value }).then(() => UI.toast('파일 저장을 요청했습니다.', 'ok')).catch(() => UI.toast('파일 저장이 취소되었습니다.', '')); },
-    import: () => UI.modal(`<h3>게임 데이터 불러오기</h3><div class="b"><div class="t2">내보낸 내용을 붙여 넣거나 파일을 고르세요. 진행 중인 게임은 덮어씁니다.</div><input type="file" id="impf" accept=".json,application/json" class="in" style="padding:3px"><textarea class="in" id="imp" placeholder='{"app":"MARKET MASTERS", ...}'></textarea>${UI.backupRow()}</div><div class="f"><button class="btn" data-act="close">취소</button><button class="btn pri" data-act="doImport">불러오기</button></div>`),
+    import: () => UI.modal(`<h3>게임 데이터 불러오기</h3><div class="b"><div class="t2">내보낸 내용을 붙여 넣거나 파일을 고르세요. 진행 중인 게임은 덮어씁니다.</div><input type="file" id="impf" accept=".json,application/json" class="in" style="padding:3px"><textarea class="in" id="imp" placeholder='{"app":"MARKET MASTERS", ...}'></textarea>${UI.backupRow()}<div id="idb-slots"></div></div><div class="f"><button class="btn" data-act="close">취소</button><button class="btn pri" data-act="doImport">불러오기</button></div>`) || (UI.idbSlotsFill && UI.idbSlotsFill()),
+    saveRetry: () => { if (S.sv) S.sv.st = 'idle'; UI.save(true); },
+    saveDl: () => UI.downloadSave(),
+    restoreSlot: el => UI.restoreSlot(el.dataset.v),
+    saveTakeover: () => { UI.claimWriter(true).then(ok => { if (!ok) return; UI.setAuto(false, true); UI.loadNewest().then(r => { if (r.ok) { UI.render(); UI.toast(`이 탭에서 이어합니다 — 저장소의 최신 판(${MM.dateOf(S.M.day)})을 불러왔습니다.`, 'ok'); } UI.showSave(); }); }); },
     impBak: (el) => { let raw = null; try { raw = localStorage.getItem(el.dataset.v === 'rescue' ? UI.RESCUE : UI.BAK); } catch (e) { } if (raw) { $('#imp').value = raw; UI.toast('보관본을 붙여 넣었습니다 — 「불러오기」를 누르세요.', 'ok'); } },
     doImport: () => { const run = txt => { try { UI.setAuto(false, true); UI.load(txt); UI.closeModal(); S.view = 'home'; UI.save(); UI.render(); UI.toast(`불러왔습니다 — ${MM.dateOf(S.M.day)}`, 'ok'); } catch (e) { UI.toast('불러오기 실패: ' + e.message, 'bad'); } }, f = $('#impf').files[0], t = $('#imp').value.trim(); if (t) run(t); else if (f) { const r = new FileReader(); r.onload = () => run(String(r.result)); r.readAsText(f); } else UI.toast('내용을 붙여 넣거나 파일을 고르세요.', 'bad'); }
   });
 
+  /* 시작: 저장소에서 가장 최신의 읽을 수 있는 저장을 고른다(IndexedDB main · localStorage → 직전 · 예비 순). 읽지 못한 원본은 지우지 않고 따로 보관.
+     대용량 저장소(IndexedDB)를 읽는 동안(보통 0.1~0.5초) 「불러오는 중」을 보인다. 다른 탭이 이미 저장 중이면 이 탭은 읽기 전용 */
   UI.boot = function () {
-    UI.shell(); UI.bind(); let ok = false;
-    let raw = null; try { raw = localStorage.getItem(UI.KEY); if (raw) { UI.load(raw); ok = true; S.saved = new Date(); } } catch (e) { ok = false; }
-    if (!ok && raw) {   // 본 저장을 읽지 못했다 — 덮어쓰기 전에 따로 보관하고 예비 칸에서 복구를 시도한다
-      try { localStorage.setItem(UI.KEY + '-unreadable', raw); } catch (e) {}
-      try { const bak = localStorage.getItem(UI.KEY + '-bak'); if (bak) { UI.load(bak); ok = true; S.saved = new Date(); setTimeout(() => UI.toast('저장 파일을 읽지 못해 예비 저장(최대 10분 전)에서 복구했습니다. 읽지 못한 원본은 따로 보관했습니다.', 'bad'), 600); } } catch (e) { ok = false; }
-      if (!ok) setTimeout(() => UI.toast('저장 파일을 읽지 못했습니다. 원본은 지우지 않고 따로 보관했습니다.', 'bad'), 600);
-    }
-    if (ok) { const h = location.hash.slice(1); S.view = UI.views[h] && h !== 'start' ? h : 'home'; } else S.view = 'start';
-    UI.render();
+    UI.shell(); UI.bind(); const v0 = $('#view'); if (v0) v0.innerHTML = '<div class="empty" style="padding:40px">저장을 불러오는 중…</div>';
+    const go = r => {
+      if (r.ok) { const h = location.hash.slice(1); S.view = UI.views[h] && h !== 'start' ? h : 'home'; } else S.view = 'start';
+      UI.render(); UI.showSave && UI.showSave();
+      if (r.ok && r.skipped && r.skipped.length) setTimeout(() => UI.toast(`가장 최근 저장을 읽지 못해 ${r.src === 'idb-prev' ? '직전 저장' : r.src.includes('bak') ? '예비 저장' : '다른 저장 칸'}에서 복구했습니다. 읽지 못한 원본은 지우지 않고 따로 보관했습니다(불러오기 화면).`, 'bad'), 600);
+      if (!r.ok && r.skipped && r.skipped.length) setTimeout(() => UI.toast('저장 파일을 읽지 못했습니다. 원본은 지우지 않고 따로 보관했습니다.', 'bad'), 600);
+      const lost = r.ok && UI.newerLost && UI.newerLost(S.sv.at); if (lost) setTimeout(() => UI.toast(`대용량 저장소의 더 최근 저장(게임 ${MM.dateOf(lost.day)})을 이번에 읽지 못했습니다 — 저장하기 전에 브라우저를 다시 열어 보세요. 지금 판은 자동 저장하지 않고 기다립니다.`, 'bad'), 900);
+      if (lost) { S.sv.st = 'readonly'; UI.showSave(); }
+    };
+    const claim = UI.claimWriter ? UI.claimWriter(false) : Promise.resolve(true);
+    Promise.all([UI.loadNewest ? UI.loadNewest() : Promise.resolve({ ok: false }), claim]).then(([r]) => go(r)).catch(() => go({ ok: false }));
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', UI.boot); else UI.boot();
 })();

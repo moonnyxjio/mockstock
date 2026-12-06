@@ -47,3 +47,11 @@ test('저장 크기: 플레이어가 아무것도 하지 않을 때 1년 진행�
   const s2 = MM.serialize(G).length; for (let i = 0; i < 252 * 3; i++) MM.advance(G); const s5 = MM.serialize(G).length, perYear = (s5 - s2) / 3 / 1024;
   assert.ok(perYear <= 80, `1년당 ${perYear.toFixed(1)}KB`);
 });
+
+test('저장소(MM.SaveStore): IndexedDB가 없는 곳에서는 「쓸 수 없음」으로 답하고, 검사값은 잘림 · 바뀜을 잡는다', async () => {
+  const MM = loadEngine(), S = MM.SaveStore; assert.ok(S, 'js/savestore.js가 엔진과 함께 실린다(DOM 없이)');
+  assert.strictEqual(await S.available(), false); const r = await S.commit('k', 'x', {}); assert.strictEqual(r.ok, false); assert.strictEqual(r.reason, 'unavailable');
+  const big = 'a'.repeat(5e5) + 'b' + 'c'.repeat(5e5), h = S.check(big);
+  assert.notStrictEqual(S.check(big.slice(0, -1)), h, '잘림'); assert.notStrictEqual(S.check(big.slice(0, 4000) + 'X' + big.slice(4001)), h, '앞부분 바뀜');
+  const a = S.nextSeq(), b = S.nextSeq(); assert.ok(b > a, '순번은 늘 증가');
+});
