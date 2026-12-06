@@ -26,6 +26,15 @@
 | — | NPC 대사집 VOL.06 — THE MAD BILLIONAIRES | 원고 수령 대기. 받으면 `docs/content/`의 기존 5권 옆에 저장하고 통합 인덱스를 갱신한다 | `docs/content/` |
 | 7 | 기록 동기화 | 진행 | 빌드마다 CHANGELOG · ROADMAP · BUILDS · Airtable |
 
+## NPC REACTIONS — 행동에 맞는 NPC 메시지 (2026-12-06 PRE-LAUNCH F · H-06 · H-08) — [npc-react-f](npc-react-f.md)
+
+- [x] 8.6.41 행동 12종 감지(장부 읽기) → 공식 SEASON 1 대사 반응 · 행동 기록 `MM.npcActs` · 기억 태그 · `act_*` 대화 발동 14종 · `MM.ntfNpcLevel`
+- [x] 8.6.41 반복 억제(대화 1년 · 5회 · 같은 제목 · 같은 화자 5거래일 · 한 사건 연락 하나 / 한마디 126거래일 · 같은 종류 30거래일 · 침묵), 「중요」 규칙, 단체방 화자 이름(H-08)
+- [ ] GPT 원고: `act_*` 다중 턴 대화 · 콜백(`need.tag: act_*`) · 점포 · 가맹 · 패밀리오피스 반응 — 요청 목록은 npc-react-f 6장
+- [ ] 친구 · 연인 · 가족 화자(FRIEND · CAPITAL · HEIR 원형)를 HUMAN FACTOR 인물로 `MM.cxSpeaker` 등록 — 사치품 · 창업 원고 절반이 이 화자
+- [ ] 경매 패찰 반응(D1013) — `P.lx.aucLog` 연결
+- [ ] 사람 플레이로 「NPC가 내 행동을 안다」 체감 확인 (자동 측정만 함)
+
 ## INVESTMENT ONBOARDING — 체험형 첫 투자 튜토리얼 (2026-12-06 창립자 지시 P0, 베타테스터 피드백) — [learn-onboarding](learn-onboarding.md)
 
 - [x] 시작 세 갈래 · 체험형 12단계 · 핵심 조작 6단계 · 건너뛰기/끝내기/이전/나중에/설명 다시 보기 · 저장 · 재접속 · 도움말(?) 재실행 · 판단 도우미 · 학습 모듈 구조 · 한/영(튜토리얼 범위) — 8.6.40
