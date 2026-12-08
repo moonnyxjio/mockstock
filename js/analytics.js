@@ -119,7 +119,11 @@
     if (a.cls === 'fx') return sc.fx;
     if (a.cls === 'crypto') return sc.crypto;
     if (a.cls === 'cmd') { const u = sym === 'OIL' ? sc.oil : sym === 'GOLD' ? sc.gold : sym === 'SILV' ? 0.7 * sc.gold + 0.02 * sc.dy : sym === 'COPR' ? 0.05 * sc.dy : sym === 'NGAS' ? 0.25 * sc.oil : sym === 'LITH' ? 0.04 * sc.dy : 0; return (1 + u) * (1 + sc.fx) - 1; }
-    const e = MM.ETFS.find(x => x.sym === sym), all = { secs: null };
+    const all = { secs: null };
+    /* 8.7.7: 신규 상장(ipo — 내 회사 · 세계 NPC 회사의 상장 주식)은 재무 모형(M.cos)이 없다 → 상장 주식 전체 바스켓(베타 1)으로 근사한다.
+       예전에는 ETF 표에서 찾다가 없어서 오류가 났고, 이런 종목을 보유하면 PORTFOLIO › 위험 분석이 그려지지 않아 포트폴리오 화면이 열리지 않았다. */
+    if (a.cls === 'ipo' || (a.cls === 'stock' && !M.cos[sym])) return Math.max(-0.95, basket(all));
+    const e = MM.ETFS.find(x => x.sym === sym); if (!e) return Math.max(-0.95, basket(all));
     return e.kind === 'eq' ? basket(e) : e.kind === 'bond' ? bond(M.assets[e.under]) : e.kind === 'cmd' ? (1 + sc.gold) * (1 + sc.fx) - 1 : Math.max(-0.95, e.mult * basket(all));
   };
 

@@ -309,9 +309,19 @@
     if (!same || !v.mount || !S.auto || Date.now() - lastMount >= 1000 || !UI.charts.length) return null;
     const els = UI.chartEls; if (!els.length || els.some(e => !e.id || !main.contains(e))) return null; return els.slice();
   };
+  /* 8.7.7 안전망: 한 화면(또는 탭)이 그리다 오류를 내면 앱 전체가 멈추지 않게 안내 패널을 대신 그린다. 오류는 콘솔에 그대로 남긴다(시험이 잡도록).
+     탭 상태(S.v.*.tab)는 저장되지 않는 화면 상태라, 「처음 탭으로」는 시작 때 값으로 되돌리기만 한다 — 게임 저장은 건드리지 않는다. */
+  const TAB0 = {}; for (const k in S.v) if (S.v[k] && typeof S.v[k] === 'object' && 'tab' in S.v[k]) TAB0[k] = S.v[k].tab;
+  UI.safeRender = function (v) {
+    try { return v.render(); } catch (e) {
+      console.error('render 오류', S.view, e);
+      return `<div class="grid"><section class="pn c12"><div class="empty" style="line-height:1.7">이 화면을 그리는 중 오류가 났습니다 (${esc(String(S.view).toUpperCase())}). 게임 저장에는 영향이 없습니다.<br><small class="t3">${esc(e && e.message)}</small><br>
+        <button class="btn pri" data-act="renderReset" style="margin-top:10px">처음 탭으로 다시 열기</button> <button class="btn" data-act="nav" data-v="home" style="margin-top:10px">HOME</button></div></section></div>`;
+    }
+  };
   UI.render = function () {
     const main = $('#view'), same = main.dataset.v === S.view, v = UI.views[S.view];
-    UI.header(); const body = v.render(), html = same ? `<div>${body}</div>` : `<div class="vw">${body}</div>`;
+    UI.header(); const body = UI.safeRender(v), html = same ? `<div>${body}</div>` : `<div class="vw">${body}</div>`;
     if (same && html === lastBody && main.firstChild) { if (v.mount && !keepCharts(main, same, v)) { UI.killCharts(); v.mount(); lastMount = Date.now(); } }
     else {
       const keep = {}, ae = document.activeElement, fid = ae && ae.id && main.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT') ? ae.id : null;
@@ -343,6 +353,7 @@
     set: e => { let v = e.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false; else if (e.dataset.num) v = +v; UI.setPath(e.dataset.k, v); if (e.dataset.nav) UI.nav(e.dataset.nav); else UI.render(); },
     tog: e => { UI.setPath(e.dataset.k, !UI.getPath(e.dataset.k)); UI.render(); },
     watch: e => { const w = S.P.watch, s = e.dataset.sym, i = w.indexOf(s); if (i >= 0) w.splice(i, 1); else w.push(s); UI.save(); UI.render(); },
+    renderReset: () => { for (const k in TAB0) S.v[k].tab = TAB0[k]; UI.render(); },
     adv: e => UI.advance(+e.dataset.n), auto: () => UI.setAuto(!S.auto),
     close: () => UI.closeModal(), ok: () => { const f = UI._ok; UI.closeModal(); if (f) f(); },
     brk: e => { $('#brk').classList.remove('on'); S.v.nw.sel = +e.dataset.id; S.v.nw.f = 'all'; UI.nav('news'); },
