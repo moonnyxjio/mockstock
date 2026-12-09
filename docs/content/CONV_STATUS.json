@@ -4,15 +4,15 @@
   {
    "vol": 1,
    "file": "docs/content/conv-vol01.md",
-   "sha": "1f6c3bbddb606da2",
-   "received": "8.6.28+20261206m",
+   "sha": "4c8d1de8fd34e91a",
+   "received": "8.7.7+20261208a",
    "validated": "pass",
    "paths": 624,
    "convs": 78,
    "active": 78,
    "inactive": 0,
    "retired": 0,
-   "integrated": "8.6.28+20261206m",
+   "integrated": "8.7.7+20261208a",
    "state": {
     "MM-KO-C0001": "active",
     "MM-KO-C0002": "active",
@@ -107,6 +107,29 @@
      "at": "2026-12-06"
     }
    ]
+  },
+  {
+   "vol": 2,
+   "file": "docs/content/conv-vol02.md",
+   "sha": "3f83079cd857e7d3",
+   "received": "8.7.8+20261209a",
+   "validated": "pass",
+   "paths": 102,
+   "convs": 6,
+   "active": 6,
+   "inactive": 0,
+   "retired": 0,
+   "integrated": "8.7.8+20261209a",
+   "state": {
+    "MM-KO-C0079": "active",
+    "MM-KO-C0080": "active",
+    "MM-KO-C0081": "active",
+    "MM-KO-C0082": "active",
+    "MM-KO-C0083": "active",
+    "MM-KO-C0084": "active"
+   },
+   "reasons": {},
+   "history": []
   }
  ]
 }

@@ -1,0 +1,14 @@
+{
+  "format": "CONV_GRAPH_SPEC",
+  "source": "Claude official (2026-12-09 창립자 지시)",
+  "expected": 6,
+  "blocked": {},
+  "tags": {
+    "income_cat": "아파트 화단 고양이 「김 부장」 이야기",
+    "macro_bike": "3주째 안 탄 자전거와 헬멧 후보 열한 개"
+  },
+  "nudge": {},
+  "notes": [
+    "PHASE A 1차 6편. 다음: 같은 권에 이어서 C0085~"
+  ]
+}

@@ -3,6 +3,10 @@
 담당: NPC 대화 엔진 · LIVE MESSENGER · 원고 자동 통합 · 대화 QA 세션. 규격: [CONV_GRAPH_SPEC](CONV_GRAPH_SPEC.md) · 다른 엔진 연결: [CX_INTEGRATION](../CX_INTEGRATION.md).
 엔진(`js/talk.js`)은 원고 때문에 고치지 않는다. 원고를 다시 쓰지 않는다.
 
+## 0-0. 2026-12-09 공정 변경 — Claude 직접 생산
+
+창립자 지시로 Claude가 원고 생산 · 검수 · 통합 · 배포를 직접 한다(GPT READY를 기다리지 않음). 경로 · 집계 · 다음 작업은 [CONV_PRODUCTION](CONV_PRODUCTION.md), 말투 기준은 [CHARACTER_PROFILES](CHARACTER_PROFILES.md). 아래 공장 인수 절차는 GPT가 READY를 다시 낼 때를 위해 그대로 둔다.
+
 ## 0. 현행 — GPT 콘텐츠 공장 → content 브랜치 → Actions → 인수 (2026-12-06, 창립자 지시)
 
 GPT 예약 작업이 `gpt/ci-content-factory`에 원고 · 개정 패치를 쓰고 `docs/content/factory/<이름>.ready.json`(READY)을 발행한다. 운영 계약: 그 브랜치의 `docs/content/factory/README.md`.
